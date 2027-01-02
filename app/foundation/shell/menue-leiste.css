@@ -1,0 +1,384 @@
+/*
+ * MENÜLEISTE (Chris, 2.1.): sechs Bereiche plus Zahnrad, Namen immer lesbar, die Seiten klappen daneben auf.
+ * Die Leiste klebt links am Fensterrand; der Rahmen rechts (`.app-shell`) rückt um ihre Breite `--rw` ein.
+ * Phone (bis 760 px): eine Zeile oben, das Feld darunter über die ganze Breite.
+ */
+.foundation-shell-layout.is-bc-rail .foundation-sidebar.oly-menue {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  width: 9.5rem;
+  height: 100vh;
+  height: 100dvh;
+  max-height: none;
+  box-sizing: border-box;
+  padding: 0.6rem 0.5rem 0.75rem;
+  overflow: visible;
+  scrollbar-gutter: auto;
+  border: 0;
+  border-right: 1px solid var(--bc-linie, rgba(244, 230, 196, 0.13));
+  border-radius: 0;
+  background: #080b11 !important;
+  font-family: var(--fb-zahl, var(--schrift-zahl));
+  color: var(--bc-tinte, #eef2f8);
+}
+.oly-menue button,
+.oly-menue a.foundation-sidebar-item {
+  font: inherit;
+  cursor: pointer;
+}
+.oly-menue button:focus-visible,
+.oly-menue a:focus-visible {
+  outline: 2px solid var(--bc-gold, #f0c35a);
+  outline-offset: 1px;
+}
+
+/* ── Kopf: Wappen, Team, Menü für Spielstände und Team-Wahl ── */
+.oly-menue .oly-menue-kopf {
+  position: relative;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--bc-linie, rgba(244, 230, 196, 0.13));
+}
+.oly-menue .foundation-rail-wappen {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  min-width: 0;
+  padding: 0.1rem;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+}
+.oly-menue .foundation-rail-wappen-bild,
+.oly-menue .foundation-rail-wappen img {
+  width: 2.5rem;
+  height: 2.5rem;
+  flex: none;
+  object-fit: cover;
+  border-radius: 0.55rem;
+  border: 1px solid var(--fb-linie-2, rgba(244, 230, 196, 0.25));
+}
+.oly-menue .foundation-rail-wappen-name {
+  min-width: 0;
+  font-family: var(--fb-haus, var(--schrift-haus));
+  font-weight: 400;
+  font-size: 0.95rem;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+  color: var(--fb-creme, #f4e6c4);
+}
+.oly-menue .foundation-rail-menue {
+  display: none;
+  position: absolute;
+  left: 0;
+  top: calc(100% + 4px);
+  z-index: 6;
+  gap: 0.6rem;
+  width: 17rem;
+  padding: 0.7rem;
+  border: 1px solid var(--fb-linie-2, rgba(244, 230, 196, 0.25));
+  border-radius: 9px;
+  background: var(--fb-f1, #10151f);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+}
+.oly-menue .foundation-rail-menue[data-offen="1"] {
+  display: grid;
+}
+.oly-menue .foundation-rail-menue .foundation-sidebar-brand strong {
+  font-family: var(--fb-haus, var(--schrift-haus));
+  font-weight: 400;
+  color: var(--fb-creme, #f4e6c4);
+}
+
+/* ── Angeheftete Seiten ── */
+.oly-menue .oly-menue-pins {
+  display: grid;
+  gap: 1px;
+  padding-bottom: 0.4rem;
+  border-bottom: 1px solid var(--bc-linie, rgba(244, 230, 196, 0.13));
+}
+.oly-menue .oly-menue-pins > span {
+  padding: 0 0.5rem;
+  font-size: 0.8rem;
+  color: var(--bc-stumm, #7a869c);
+}
+.oly-menue .oly-menue-pin {
+  padding: 0.22rem 0.5rem;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  font-size: 0.98rem;
+  line-height: 1.2;
+}
+.oly-menue .oly-menue-pin:hover {
+  background: var(--bc-flaeche-2, #121824);
+}
+.oly-menue .oly-menue-pin.is-active {
+  color: var(--bc-gold, #f0c35a);
+}
+
+/* ── Die Bereiche ── */
+.oly-menue .oly-menue-bereiche {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  gap: 2px;
+  min-height: 0;
+}
+.oly-menue .oly-menue-bereich.is-hilfe {
+  margin-top: auto;
+}
+.oly-menue .oly-menue-knopf {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0 0.45rem 0 0.55rem;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+}
+.oly-menue .oly-menue-knopf:hover,
+.oly-menue .oly-menue-knopf[aria-expanded="true"] {
+  background: var(--bc-flaeche-2, #121824);
+}
+.oly-menue .oly-menue-knopf.is-active {
+  background: linear-gradient(180deg, rgba(240, 195, 90, 0.2), rgba(240, 195, 90, 0.06));
+  color: var(--bc-gold, #f0c35a);
+  font-weight: 700;
+}
+.oly-menue .oly-menue-knopf.is-active::before {
+  content: "";
+  position: absolute;
+  left: -0.5rem;
+  top: 0.5rem;
+  bottom: 0.5rem;
+  width: 3px;
+  border-radius: 0 2px 2px 0;
+  background: var(--bc-gold, #f0c35a);
+}
+.oly-menue .oly-menue-symbol {
+  width: 1.3rem;
+  height: 1.3rem;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.oly-menue .oly-menue-name {
+  font-size: 1.08rem;
+  white-space: nowrap;
+}
+.oly-menue .oly-menue-zahl {
+  display: grid;
+  place-items: center;
+  flex: none;
+  min-width: 1.1rem;
+  height: 1.1rem;
+  margin-left: auto;
+  padding: 0 3px;
+  border-radius: 999px;
+  background: var(--bc-warn, #ff6058);
+  color: #fff;
+  font: 700 0.72rem/1 var(--bc-zahl, var(--schrift-zahl));
+}
+
+/* ── Das aufgeklappte Feld ── */
+.oly-menue .oly-menue-feld {
+  display: none;
+  position: fixed;
+  left: 9.5rem;
+  top: 8px;
+  z-index: 5;
+  width: 25rem;
+  max-height: calc(100dvh - 16px);
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 0.75rem;
+  border: 1px solid var(--fb-linie-2, rgba(244, 230, 196, 0.25));
+  border-radius: 0 12px 12px 12px;
+  background: var(--fb-f1, #10151f);
+  color: var(--bc-tinte, #eef2f8);
+  box-shadow: 14px 14px 40px rgba(0, 0, 0, 0.6);
+}
+.oly-menue .oly-menue-feld[data-offen="1"] {
+  display: block;
+}
+.oly-menue .oly-menue-feld-kopf {
+  display: grid;
+  margin-bottom: 0.55rem;
+}
+.oly-menue .oly-menue-feld-kopf strong {
+  font-family: var(--fb-haus, var(--schrift-haus));
+  font-weight: 400;
+  font-size: 1.35rem;
+  color: var(--fb-creme, #f4e6c4);
+}
+.oly-menue .oly-menue-feld-kopf span {
+  font-size: 0.95rem;
+  color: var(--bc-stumm, #9aa6bc);
+}
+.oly-menue ul {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.oly-menue .oly-menue-zeile {
+  display: flex;
+  align-items: stretch;
+  border: 1px solid var(--bc-linie, rgba(244, 230, 196, 0.13));
+  border-radius: 9px;
+}
+.oly-menue .oly-menue-zeile:hover,
+.oly-menue .oly-menue-zeile:focus-within {
+  border-color: var(--bc-gold, #f0c35a);
+}
+.oly-menue .oly-menue-zeile.is-dragging {
+  opacity: 0.5;
+}
+.oly-menue .oly-menue-zeile .foundation-sidebar-item {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 0.5rem;
+  align-items: center;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0.45rem 0.6rem 0.45rem 1.1rem;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  text-decoration: none;
+}
+.oly-menue .oly-menue-zeile .foundation-sidebar-item.is-active {
+  background: linear-gradient(180deg, rgba(240, 195, 90, 0.2), rgba(240, 195, 90, 0.06));
+}
+.oly-menue .oly-menue-zeile .foundation-sidebar-item-label {
+  grid-column: 1;
+  font-size: 1.12rem;
+  font-weight: 700;
+}
+.oly-menue .oly-menue-info {
+  grid-column: 1;
+  font-size: 0.92rem;
+  line-height: 1.2;
+  color: var(--bc-stumm, #9aa6bc);
+}
+.oly-menue .oly-menue-zeile .oly-menue-zahl,
+.oly-menue .oly-menue-zeile .foundation-sidebar-item-badge {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+.oly-menue .oly-menue-zeile .foundation-sidebar-drag-handle {
+  position: absolute;
+  left: 0.25rem;
+  top: 50%;
+  transform: translateY(-50%);
+  opacity: 0;
+  cursor: grab;
+}
+.oly-menue .oly-menue-zeile:hover .foundation-sidebar-drag-handle {
+  opacity: 0.55;
+}
+.oly-menue .oly-menue-stern {
+  flex: none;
+  width: 2.4rem;
+  border: 0;
+  border-radius: 0 9px 9px 0;
+  background: transparent;
+  color: var(--bc-stumm, #7a869c);
+  font-size: 1.15rem;
+}
+.oly-menue .oly-menue-stern[aria-pressed="true"] {
+  color: var(--bc-gold, #f0c35a);
+}
+
+/* ── Der Rahmen neben der Leiste ── */
+@media (min-width: 761px) {
+  .foundation-shell.app-shell:has(.foundation-shell-layout.is-bc-rail) {
+    --rw: 9.5rem;
+    width: auto;
+    max-width: none;
+    margin-left: var(--rw);
+    margin-right: 0;
+  }
+  .foundation-shell-layout.is-bc-rail {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .foundation-shell-layout.is-bc-rail .foundation-shell-main {
+    max-width: none;
+    min-width: 0;
+  }
+}
+
+@media (max-width: 760px) {
+  .foundation-shell-layout.is-bc-rail {
+    display: block;
+    padding-top: 3.25rem;
+  }
+  .foundation-shell-layout.is-bc-rail .foundation-sidebar.oly-menue {
+    right: 0;
+    width: auto;
+    height: 3.25rem;
+    flex-direction: row;
+    align-items: center;
+    /* rechts Platz für die Bug-Flagge (fixed, oben rechts) */
+    padding: 4px 52px 4px 6px;
+    border-width: 0 0 1px 0;
+  }
+  .oly-menue .oly-menue-kopf {
+    padding: 0;
+    border: 0;
+  }
+  .oly-menue .foundation-rail-wappen-name,
+  .oly-menue .oly-menue-pins,
+  .oly-menue .oly-menue-name {
+    display: none;
+  }
+  .oly-menue .oly-menue-bereiche {
+    flex-direction: row;
+    justify-content: space-around;
+  }
+  .oly-menue .oly-menue-bereich.is-hilfe {
+    margin-top: 0;
+  }
+  .oly-menue .oly-menue-knopf {
+    padding: 0 0.5rem;
+  }
+  .oly-menue .oly-menue-knopf.is-active::before {
+    display: none;
+  }
+  .oly-menue .oly-menue-zahl {
+    position: absolute;
+    top: 0;
+    right: 0;
+  }
+  .oly-menue .oly-menue-feld {
+    left: 0;
+    right: 0;
+    top: 3.25rem !important;
+    width: auto;
+    max-height: calc(100dvh - 3.25rem);
+    border-radius: 0 0 12px 12px;
+  }
+}

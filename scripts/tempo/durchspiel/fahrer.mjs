@@ -58,6 +58,12 @@ const getJson = (url) =>
   });
 const stand = () => getJson(`${STAND}/stand`);
 
+/** Menüpunkte liegen im aufgeklappten Bereich der Leiste (2.1.): Bereich überfahren, dann die Seite klicken. */
+const menueKlick = async (page, id) => {
+  await page.locator(`[data-menue-bereich]:has([data-testid="foundation-nav-${id}"]) .oly-menue-knopf`).first().hover({ timeout: 30000 });
+  await klick(page.locator(`[data-testid="foundation-nav-${id}"]`));
+};
+
 let standProc;
 const PID_DATEI = `${D}/server.pid`;
 /** Start wie auf dem echten Server (Schalter aus der compose-Datei). */
@@ -445,7 +451,7 @@ async function handgriff(s, l) {
     merke(`SACKGASSE-Stelle: „Erste Transfers“ hält auf, Umweg über Leiste/„Klassisch“ (Spieltag ${s.spieltag})`);
     if (l.url.includes("view=matchdayArena")) {
       if (!has("arena-prematch-lineup-cta")) return false;
-      return tue("Leiste: Taktik", () => klick(page.locator('[data-testid="foundation-nav-lineup"]')), 30000);
+      return tue("Leiste: Taktik", () => menueKlick(page, "lineup"), 30000);
     }
     if (l.url.includes("view=lineup")) {
       const sp = page.getByRole("button", { name: "Lineup bereit speichern" }).filter({ visible: true });
@@ -456,7 +462,7 @@ async function handgriff(s, l) {
       }
       return tue("Taktik: Klassisch", () => klick(page.getByRole("button", { name: "Klassisch" })), 20000);
     }
-    return tue("Leiste: Arena", () => klick(page.locator('[data-testid="foundation-nav-matchdayArena"]')), 120000);
+    return tue("Leiste: Arena", () => menueKlick(page, "matchdayArena"), 120000);
   }
   if (has("lineup-modern") && !/ABGEBEN$/.test(l.takt) && !/ARENA|SPIELTAG|AUSWERT|ZUR |ZUM /.test(l.takt)) {
     const beste = page.getByRole("button", { name: "Beste Aufstellung" });
@@ -476,7 +482,7 @@ async function handgriff(s, l) {
   }
   if (has("lineup-modern") && /ABGEGEBEN$/.test(l.takt)) {
     merke(`SACKGASSE-Stelle: Taktik „Abgegeben“, Leertaste/Weiter ohne Wirkung, gehe über die Leiste zur Arena (Spieltag ${s.spieltag})`);
-    return tue("Leiste: Arena", () => klick(page.locator('[data-testid="foundation-nav-matchdayArena"]')), 60000);
+    return tue("Leiste: Arena", () => menueKlick(page, "matchdayArena"), 60000);
   }
   if (has("tm-abschliessen")) {
     const v = page.locator('[data-testid="tm-verhandeln"]'), a = page.locator('[data-testid="tm-abschliessen"]');
@@ -487,7 +493,7 @@ async function handgriff(s, l) {
   }
   if (s.phase === "next_season_ready" && !l.url.includes("view=seasonV2") && !l.woche && !l.dialoge.length) {
     merke(`SACKGASSE-Stelle: next_season_ready, „Weiter“ führt nicht zu „Neue Saison starten“; gehe über die Leiste zur Saison (von ${l.url.replace(/&team=.*/, "")})`);
-    return tue("Leiste: Saison", () => klick(page.locator('[data-testid="foundation-nav-seasonV2"]')), 30000);
+    return tue("Leiste: Saison", () => menueKlick(page, "seasonV2"), 30000);
   }
   if (l.url.includes("view=seasonV2") && !l.woche) {
     if (!erledigt.verhandelt[s.season + "-kopf"]) {

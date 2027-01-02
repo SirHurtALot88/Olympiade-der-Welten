@@ -15,9 +15,9 @@ const depth = lies("app/foundation/team-modern/TeamDepthChart.tsx");
 const css = lies("app/foundation/team-modern/team-modern.css");
 
 describe("Team-Seite: Verdrahtung", () => {
-  it("Schiene und Primaernavigation heissen „Team“, nicht „Teams“", () => {
-    expect(lies("lib/foundation/foundation-nav-config.ts")).toMatch(/\{ id: "teams", label: "Team",/);
-    expect(lies("lib/foundation/tabs/foundation-page-module-helpers.tsx")).toMatch(/\{ id: "teams", label: "Team",/);
+  it("Schiene und Primaernavigation heissen „Kader“, nicht „Teams“", () => {
+    expect(lies("lib/foundation/foundation-nav-config.ts")).toMatch(/\{ id: "teams", label: "Kader",/);
+    expect(lies("lib/foundation/tabs/foundation-page-module-helpers.tsx")).toMatch(/\{ id: "teams", label: "Kader",/);
   });
 
   it("der Host rendert TeamModern, der alte Neue Look haengt nicht mehr im Pfad", () => {

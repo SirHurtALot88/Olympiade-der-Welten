@@ -80,6 +80,7 @@ import {
 import { getTeamAnnualLoanInstallment, getTeamOutstandingDebt } from "@/lib/finance/loan-service";
 import { groupGameEncyclopediaEntriesByCategory } from "@/lib/ui/game-encyclopedia";
 import { getFoundationBreadcrumb } from "@/lib/foundation/foundation-breadcrumb";
+import { baueMenueKurzinfo } from "@/lib/foundation/menue-kurzinfo";
 import { RanksRankCell } from "@/components/foundation/RanksRankCell";
 import { RivalTag } from "@/components/foundation/RivalTag";
 import { getActiveTeamRivalTeamIds } from "@/lib/rivalries/team-rivalries";
@@ -1161,13 +1162,13 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
     ligaDraftTor.aktiv
       ? { group: "Markt", view: "Draft" }
       : activeView === "trainingCompact" && trainingLook === "modern" && breadcrumbBasis
-      ? { group: "Team · Training und Gebäude", view: "Entwicklung" }
+      ? { group: "Mannschaft · Training und Gebäude", view: "Entwicklung" }
       : // Fremdes Team (Überblick, F1): der Seitentitel heißt „Teamprofil“, nicht nur „Team“.
         activeView === "teamProfile" && breadcrumbBasis && !teamProfileCanManage
         ? { ...breadcrumbBasis, view: "Teamprofil" }
         : // Office (22.12.): eigene Überschrift, die sechs Kacheln darunter sind die Reiter.
           officeKopf && breadcrumbBasis
-          ? { group: "Verein", view: "Office" }
+          ? { group: "Verein", view: "Vorstand" }
           : breadcrumbBasis;
   // Regieband (18.11.): goldene Kopfzeile (Gruppe, bei Teamseiten das Team) über dem Seitentitel.
   const newLookBreadcrumb = newLookBreadcrumbData ? (
@@ -1557,6 +1558,17 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
         activeView={activeView as FoundationViewId}
         attentionByViewId={foundationNavAttention}
         zahlByViewId={inboxSchienenZahl > 0 ? { inboxV2: inboxSchienenZahl } : undefined}
+        onOpenStart={() => {
+          navigateHomeTab("overview");
+          setFoundationView("homeV2", setActiveView, { push: true });
+        }}
+        officeAktiv={activeView === "homeV2" && homeV2Tab === "office"}
+        menueKurzinfo={() => {
+          const kasse = kopfzeilenKasse({ gameState, selectedTeamId: selectedTeam?.teamId, activeOwnerId: effectiveActiveOwnerId, ausStandRow: selectedStandingRow?.cash ?? null });
+          const teamId = eigenesKopfzeilenTeamId(gameState, selectedTeam?.teamId, effectiveActiveOwnerId);
+          return baueMenueKurzinfo({ gameState, teamId, ungelesen: inboxSchienenZahl, kasseLabel: kasse != null ? formatNlCoins(kasse) : null });
+        }}
+        menueTastenAus={ligaDraftTor.aktiv}
         seasonLabel={canonicalSeasonLabel}
         matchdayDisplayLabel={currentMatchdayDisplayLabel}
         currentMatchday={gameState.season.currentMatchday}
