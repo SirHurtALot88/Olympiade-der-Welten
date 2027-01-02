@@ -167,7 +167,7 @@ export function VerkaeufePage({ tabelle: start, heute, quoten, bestellungen, pla
           <MaterialQuote werte={werte} />
         </div>
       </div>
-      <div className="bst-sub">Grafiken und Kennzahlen zählen nur abgeschlossene Monate, der laufende steht in der Tabelle unten. Ab Januar 2027 rechnet „Netto“ und „Gewinn“ ohne Umsatzsteuer, davor galten Bruttowerte (Kleinunternehmer). Umsatz und Verkaufskosten trägst du so ein, wie eBay sie zeigt (brutto); die Umsatzsteuer rechnet LEC heraus, die Verkaufskosten ohne ihre 19 % Vorsteuer.</div>
+      <div className="bst-sub">Grafiken und Kennzahlen zählen nur abgeschlossene Monate, der laufende steht in der Tabelle unten. Ab Januar 2027 rechnet „Netto“ und „Gewinn“ ohne Umsatzsteuer, davor galten Bruttowerte (Kleinunternehmer). Umsatz und Verkaufskosten kommen jeden Morgen um 6 Uhr bis gestern automatisch von eBay (blau, vorläufig, brutto wie bei eBay); zum Monatsabschluss holen wir den genauen Wert aus „Prüfen Sie Ihren Umsatz“. Was von Hand eingetragen ist, hat Vorrang und wird nie überschrieben. Die Umsatzsteuer rechnet LEC heraus, die Verkaufskosten ohne ihre 19 % Vorsteuer.</div>
       {t.notizen.length > 0 && <div className="bst-sub">{t.notizen.join(" · ")}</div>}
       <div className="vk-tools">
         <span>Gelb = Eingabe (Zahl oder Rechnung wie =10+20). Mit Enter oder beim Verlassen der Zelle gespeichert, jede Änderung bleibt im Protokoll.</span>
