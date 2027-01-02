@@ -51,7 +51,9 @@ import { wochenKopfDaten, WOCHEN_PHASE_NAME } from "@/lib/foundation/saison-woch
 import { kalenderFuer } from "@/lib/season/saison-kalender";
 import { offenerSaisonstartSchritt, type SaisonstartSchritt, type SaisonstartWahl } from "@/lib/foundation/saisonstart-wahlen";
 import { fordereSeitenReiterAn, hoereAufSeitenReiter } from "@/lib/foundation/seiten-reiter-anfrage";
-import { HISTORIE_REITER, TAKTIK_REITER, scoutingReiterFuer } from "@/lib/foundation/suche-ziele";
+import { HistorieKopf } from "@/components/foundation/historie/historie-bits";
+import { getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
+import { TAKTIK_REITER, scoutingReiterFuer } from "@/lib/foundation/suche-ziele";
 import { sponsorWahlVorSpieltagEinsOffen } from "@/lib/foundation/game-flow-controller";
 import { sponsorNachDraftFuer } from "@/lib/resolve/sponsor-nach-draft";
 import { SCHRITT_NAME, anderesOffenesTeam, eigeneOffenText, startOffen, wartetAufText, type StartSchrittOffen } from "@/app/foundation/draft-modern/start-offen";
@@ -1847,19 +1849,8 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
               }}
             />
           ) : activeView === "seasonArchive" || activeView === "erinnerungsfotos" || activeView === "historyV2" || activeView === "history" || activeView === "allTimeTable" || activeView === "recordsLegends" ? (
-            // Historie (Mockup 18.11.): drei Reiter im Regieband statt zwei Schienenpunkten unter Markt und Team.
-            <FoundationSubNav
-              className="foundation-shell-subnav"
-              items={HISTORIE_REITER.map(({ id, label }) => ({ id, label }))}
-              activeId={activeView === "erinnerungsfotos" ? "fotos" : activeView === "seasonArchive" ? "archiv" : activeView === "allTimeTable" ? "ewig" : activeView === "recordsLegends" ? "rekorde" : "transfers"}
-              onSelect={(id) =>
-                setFoundationView(
-                  id === "ewig" ? "allTimeTable" : id === "rekorde" ? "recordsLegends" : id === "transfers" ? "historyV2" : id === "fotos" ? "erinnerungsfotos" : "seasonArchive",
-                  setActiveView,
-                  { push: true },
-                )
-              }
-            />
+            // Historie: die Reiter stehen im Kopf der Seite (HistorieKopf).
+            null
           ) : activeView === "lineup" || activeView === "lineupV2" ? (
             <FoundationSubNav
               className="foundation-shell-subnav"
@@ -3809,6 +3800,14 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
 
           {activeView === "leagueLeaders" ? <FoundationLeagueLeadersHost {...foundationLeagueLeadersHostProps} onOpenTeam={(teamId: string) => openTeamProfileById(teamId)} /> : null}
 
+          {activeView === "seasonArchive" || activeView === "erinnerungsfotos" || activeView === "historyV2" || activeView === "history" || activeView === "allTimeTable" || activeView === "recordsLegends" ? (
+            <HistorieKopf
+              aktiv={activeView === "erinnerungsfotos" ? "fotos" : activeView === "seasonArchive" ? "archiv" : activeView === "allTimeTable" ? "ewig" : activeView === "recordsLegends" ? "rekorde" : "transfers"}
+              onReiter={(reiter) => setFoundationView(reiter.view, setActiveView, { push: true })}
+              wappen={getStaticTeamLogoUrl(activeManagerTeamId ?? "") ?? gameState?.teams.find((t: Team) => t.teamId === activeManagerTeamId)?.logoPath ?? null}
+              teamName={gameState?.teams.find((t: Team) => t.teamId === activeManagerTeamId)?.name}
+            />
+          ) : null}
           {activeView === "recordsLegends" ? <FoundationRecordsLegendsHost {...foundationLeagueLeadersHostProps} onOpenTeam={(teamId: string) => openTeamProfileById(teamId)} /> : null}
           {activeView === "allTimeTable" ? <FoundationAllTimeTableHost {...foundationAllTimeTableHostProps} /> : null}
           {activeView === "seasonArchive" ? <FoundationSeasonArchiveHost {...foundationSeasonArchiveHostProps} /> : null}
