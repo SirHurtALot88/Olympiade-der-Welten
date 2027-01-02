@@ -431,7 +431,7 @@
     if(f.art==="ruf")return 2;
     if(/STACHELN|REINGETRETEN|BEUTE|K\.O\.|bleibt/.test(f.text))return 5;
     if(/fängt|dagegen|ausgewichen/.test(f.text))return 4;
-    if(/STOSS|Gezerre|FINISHER/.test(f.text))return 3;
+    if(/STOSS|Gezerre|FINISHER|reicht/.test(f.text))return 3;
     return f.text[0]==="−"?1:0;
   }
   function mdiTextWahl(z,now){

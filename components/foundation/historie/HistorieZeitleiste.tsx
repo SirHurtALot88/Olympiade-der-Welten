@@ -5,6 +5,7 @@ import { Fragment } from "react";
 import type { HistorieSaison } from "@/lib/foundation/historie-modern";
 
 import { Cv, Wappen, fmtZahl } from "./historie-bits";
+import { TeamLink } from "@/components/foundation/broadcast";
 
 export type HistorieLiveSaison = {
   seasonId: string;
@@ -155,13 +156,13 @@ export default function HistorieZeitleiste({
                 <small>Saison</small>
                 {nummer}
               </span>
-              {meister ? <Wappen teamId={meister.teamId} name={meister.teamName} klein={false} /> : null}
+              {meister ? <TeamLink id={meister.teamId} className="hi-bl" als="span"><Wappen teamId={meister.teamId} name={meister.teamName} klein={false} /></TeamLink> : null}
               {!tr ? (
                 saison ? (
                   <>
                     <span className="tx meister-tx">
                       <small>Meister</small>
-                      <b>{meister?.teamName ?? "—"}</b>
+                      <b><TeamLink id={meister?.teamId} als="span">{meister?.teamName ?? "—"}</TeamLink></b>
                     </span>
                     {eigen ? (
                       <span className="eig" title="Dein Platz in dieser Saison">

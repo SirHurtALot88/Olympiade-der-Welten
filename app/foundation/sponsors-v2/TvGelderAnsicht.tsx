@@ -4,11 +4,12 @@
  * REITER "TV-GELDER" (22.12.): Weltwirtschaft, Topf der Liga, dein TV-Geld mit dem Stand der Korrektur, Platz fuer Platz (sortierbar) und die Verteilregel.
  * Vorlage: public/mockups/marketing-preisgeld-21-12.html (Ansicht "tv"). Zahlen nur aus `baueTvGelderSeite`.
  */
-import { useState } from "react";
 
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { zahlDe } from "@/lib/sponsors/sponsor-seite-modell";
 import type { TvGelderKlub, TvGelderSeite } from "@/lib/sponsors/tv-gelder-seite";
+import { TeamLink } from "@/components/foundation/broadcast";
+import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
 
 const C = (x: number, stellen = 1) => `${zahlDe(x, stellen)} C`;
 const bis = (von: number, zu: number, stellen = 1) => `${zahlDe(von, stellen)} bis ${zahlDe(zu, stellen)}`;
@@ -261,8 +262,8 @@ function DeinTvGeld({ s }: { s: TvGelderSeite }) {
 }
 
 function Tabelle({ s }: { s: TvGelderSeite }) {
-  const [liga, setLiga] = useState<1 | 2>(s.liga);
-  const [sort, setSort] = useState<{ key: SortKey; auf: boolean }>({ key: "rang", auf: true });
+  const [liga, setLiga] = useSeitenStand<1 | 2>("tvgelder:liga", s.liga);
+  const [sort, setSort] = useSeitenStand<{ key: SortKey; auf: boolean }>("tvgelder:sort", { key: "rang", auf: true });
   const l = s.ligen.find((x) => x.liga === liga) ?? s.ligen[0]!;
   const maxSaison = Math.max(...l.tabelle.map((k) => k.saison), s.offen ? l.max : 0.0001);
   const n = Math.max(1, s.spieltageGesamt);
@@ -309,8 +310,12 @@ function Tabelle({ s }: { s: TvGelderSeite }) {
             <div key={k.teamId} className={`tv-zeile${k.eigen ? " ich" : ""}`}>
               <b className="bc-t">{k.rang == null ? "–" : `${zahlDe(k.rang, Number.isInteger(k.rang) ? 0 : 1)}.`}</b>
               <span className="tv-klub">
-                {k.logo ? <OptimizedMediaImage src={k.logo} alt="" className="tv-logo" fallbackLabel={k.name.slice(0, 2)} /> : null}
-                {k.name}
+                {k.logo ? (
+                  <TeamLink id={k.teamId} className="tv-bl">
+                    <OptimizedMediaImage src={k.logo} alt="" className="tv-logo" fallbackLabel={k.name.slice(0, 2)} />
+                  </TeamLink>
+                ) : null}
+                <TeamLink id={k.teamId}>{k.name}</TeamLink>
               </span>
               <span className="tv-balken">
                 <i className="so" style={{ width: `${(k.sockel / maxSaison) * 100}%` }} />

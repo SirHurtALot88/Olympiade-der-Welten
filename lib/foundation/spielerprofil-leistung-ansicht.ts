@@ -3,6 +3,7 @@
  * Zeilen ohne Einsatz). React-frei, liest nur das fertige Modell aus `spielerprofil-leistung-saison.ts`; hier wird nichts gerechnet,
  * was eine Wertung wäre.
  */
+import { spanneText } from "@/lib/verletzung/verletzungs-spanne";
 import type { SaisonZeile } from "@/lib/foundation/spielerprofil-leistung-saison";
 
 export type LeistungSpalte =
@@ -91,7 +92,7 @@ const spieltage = (n: number) => `${n} ${n === 1 ? "Spieltag" : "Spieltage"}`;
 export function zeilenHinweise(z: SaisonZeile, heute: boolean): Hinweis[] {
   const aus: Hinweis[] = [];
   if (z.art === "gespielt") {
-    if (z.verletzung) aus.push({ text: `${z.verletzung.diagnose ?? "Verletzung"} · fällt ${spieltage(z.verletzung.spieltage)} aus`, ton: "rot" });
+    if (z.verletzung) aus.push({ text: `${z.verletzung.diagnose ?? "Verletzung"} · fällt ${z.verletzung.spanne ? spanneText(z.verletzung.spanne) : spieltage(z.verletzung.spieltage)} aus`, ton: "rot" });
     if (z.sperreAusgeloest) aus.push({ text: z.sperreAusgeloest === "rot" ? "Rote Karte · Sperre" : "5. gelbe Karte · Sperre", ton: "rot" });
     if (z.groessteUeberraschung) aus.push({ text: "größte Überraschung der Saison", ton: "gold" });
     if (z.form?.bremse) {

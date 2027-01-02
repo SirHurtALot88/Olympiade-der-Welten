@@ -8,6 +8,7 @@
  */
 import { useMemo, useState } from "react";
 
+import { zurueckText } from "@/lib/foundation/zurueck-ziel";
 import TeamUeberblick, { type TeamProfilReiterId } from "@/app/foundation/team-ueberblick/TeamUeberblick";
 import { auslandKlubName, istAuslandKlubId } from "@/lib/market/ausland-direktkauf";
 import { auslandLogoUrl } from "@/lib/schatten/ausland-logo";
@@ -163,7 +164,7 @@ export default function TeamProfileClient({ data, onClose, onOpenPlayer, playerR
       dach={
         <>
           <button type="button" className="tsm-dachlink" onClick={onClose} data-testid="team-profil-zurueck">
-            ‹ Zurück
+            ‹ {zurueckText()}
           </button>
           {" · Team"}
           {ligaName ? ` › ${ligaName}` : ""} › {team.name}

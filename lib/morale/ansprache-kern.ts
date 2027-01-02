@@ -130,6 +130,35 @@ export function anspracheGewoehnung(eintraege: readonly AnspracheEintrag[], team
 }
 
 /**
+ * ABNUTZUNG UND FEHLSCHLAG (02.01., Teil `ansprache-abnutzung`, nur neue Spiele). Chris: Ansprachen boosten zu leicht.
+ * Zahlen sind Vorschlaege, ungemessen: je Spieler halbiert jede weitere Ansprache der Saison (egal welcher Ton), im ganzen Klub
+ * wirkt jede 5 % schwaecher als die davor. Auch der passende Ton geht in 15 von 100 Faellen daneben, ein neutraler in 35.
+ */
+export const ANSPRACHE_JE_SPIELER = 0.5;
+export const ANSPRACHE_JE_KLUB = 0.95;
+export const ANSPRACHE_DANEBEN_PROZENT: Record<AnspracheHaltung, number> = { mag: 15, neutral: 35, stoert: 0 };
+export const ANSPRACHE_DANEBEN_MORAL = -3;
+
+export function anspracheAbnutzungAktiv(gameState: GameState, matchdayId = gameState.matchdayState?.matchdayId): boolean {
+  return menschenTeilAktiv(gameState, "ansprache-abnutzung", matchdayId);
+}
+
+/** Anteil der guten Wirkung, der heute noch ankommt (1 = voll). Ohne den Teil gilt die alte Gewoehnung je Ton. */
+export function anspracheStaerke(
+  gameState: GameState,
+  teamId: string,
+  playerId: string,
+  ton: AnspracheTon,
+  eintraege = anspracheEintraege(gameState),
+  matchdayId = gameState.matchdayState?.matchdayId,
+): number {
+  if (!anspracheAbnutzungAktiv(gameState, matchdayId)) return anspracheGewoehnung(eintraege, teamId, playerId, ton);
+  const klub = eintraege.filter((e) => e.teamId === teamId);
+  const spieler = klub.filter((e) => e.playerId === playerId).length;
+  return ANSPRACHE_JE_SPIELER ** spieler * ANSPRACHE_JE_KLUB ** klub.length;
+}
+
+/**
  * Der Hinweis VOR der Wahl (Karte im Profil): nur Charakter, nie eine Zahl. Er nennt zusaetzlich, wenn dieser Ton heute
  * weniger taugt: „Ruhe geben“ hebt ab Form 50 nichts mehr, und derselbe Ton nutzt sich ab (nur die guten Anteile).
  * Wer sich daran stoert, liest weiter den Grund dafuer.
@@ -140,7 +169,10 @@ export function anspracheHinweis(gameState: GameState, teamId: string, player: P
   const pr = pronomen(player);
   const form = gameState.playerFormState?.find((z) => z.playerId === player.id)?.form ?? 50;
   if (ton === "ruhe" && form >= ANSPRACHE_RUHE_UNTER_FORM) return `ist gut in Form, Ruhe bringt ${pr.ihm} wenig`;
-  if (anspracheGewoehnung(anspracheEintraege(gameState), teamId, player.id, ton) < 1) return `kennt ${pr.er} schon, wirkt schwächer`;
+  const schonGehoert = anspracheAbnutzungAktiv(gameState)
+    ? anspracheEintraege(gameState).some((e) => e.teamId === teamId && e.playerId === player.id)
+    : anspracheGewoehnung(anspracheEintraege(gameState), teamId, player.id, ton) < 1;
+  if (schonGehoert) return `kennt ${pr.er} schon, wirkt schwächer`;
   return grund;
 }
 

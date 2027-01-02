@@ -1,3 +1,4 @@
+import { laufendeGuvPosten } from "@/lib/finance/guv-laufend";
 import { ereignisKasseJeTeam } from "@/lib/ereignisse/buch";
 import { barBezahltBeiKauf, ratenGebuchtInSaison } from "@/lib/finance/abloese-raten";
 
@@ -480,6 +481,7 @@ export function buildFinancesViewModel(gameState: GameState, teamId: string | nu
     tvGeldNotiz: tvGeld ? tvGeldNotiz(tvGeld) : null,
     sponsorEventCash: sponsorEventCash.byTeamId.get(teamId) ?? 0,
     ereignisCash: ereignisKasse.get(teamId) ?? 0,
+    laufendePosten: laufendeGuvPosten(gameState, teamId, (gameState.seasonState.sponsorPayoutLogs ?? []).some((l) => l.teamId === teamId && l.seasonId === gameState.season.id && l.phase === "season_end")),
     sponsorEventCount: sponsorEventCash.anzahlByTeamId.get(teamId) ?? 0,
     facilityIncome: (facilityIncome?.total ?? 0) + bau.income,
     marketingCash: marketingSaisonbetrag(gameState, teamId),

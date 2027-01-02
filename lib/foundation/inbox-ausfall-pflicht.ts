@@ -81,7 +81,7 @@ export function buildAusfallPflichtMeldungen(input: AusfallEingabe): GameInboxIt
     art: AusfallArt,
     spieler: Player,
     itemId: string,
-    inhalt: { title: string; description: string; spieltage: number; zurueck: string | null; grund: string; details?: string },
+    inhalt: { title: string; description: string; spieltage: number; zurueck: string | null; grund: string; details?: string; /** Ausfall als Text, bei benannter Verletzung eine Spanne. */ dauerText?: string },
   ) => {
     items.push({
       itemId,
@@ -104,6 +104,7 @@ export function buildAusfallPflichtMeldungen(input: AusfallEingabe): GameInboxIt
         spieltage: inhalt.spieltage,
         zurueck: inhalt.zurueck,
         ...(inhalt.details ? { details: inhalt.details } : {}),
+        ...(inhalt.dauerText ? { dauerText: inhalt.dauerText } : {}),
       },
       status: "open",
       createdAt: input.createdAt,
@@ -147,12 +148,15 @@ export function buildAusfallPflichtMeldungen(input: AusfallEingabe): GameInboxIt
     ) {
       const vonNummer = spieltagNummer(gameState, sicht.injuredAtMatchdayId);
       const bisNummer = spieltagNummer(gameState, sicht.injuryUntilMatchday);
-      const spieltage = vonNummer != null && bisNummer != null && bisNummer > vonNummer ? bisNummer - vonNummer : INJURY_UNAVAILABLE_MATCHDAYS;
-      const rueckNummer = vonNummer != null ? vonNummer + spieltage + 1 : null;
-      const zurueck = rueckNummer != null && rueckNummer <= (gameState.season.matchdayIds?.length ?? 0) ? `Spieltag ${rueckNummer}` : null;
       // V3: mit benannter Verletzung nennt die Meldung Name, Schwere und Ursache; ohne (alter Regelstand) bleibt der Text wie bisher.
       const angabe = verletzungsAngabeFuer(gameState, eintrag.playerId);
-      const bisSaisonende = angabe != null && angabe.restSpieltage == null;
+      const bisSaisonende = angabe != null && angabe.spanne == null;
+      // Unbenannt (alter Regelstand) dauert immer einen Spieltag; benannt steht nur die Spanne da.
+      const gebucht = vonNummer != null && bisNummer != null && bisNummer > vonNummer ? bisNummer - vonNummer : INJURY_UNAVAILABLE_MATCHDAYS;
+      const spieltage = angabe ? (angabe.spanne?.max ?? 0) : gebucht;
+      const rueckNummer = vonNummer != null ? vonNummer + gebucht + 1 : null;
+      const zurueck = angabe ? angabe.zurueckText : rueckNummer != null && rueckNummer <= (gameState.season.matchdayIds?.length ?? 0) ? `Spieltag ${rueckNummer}` : null;
+      const dauerText = angabe ? angabe.restText.replace(/^noch /, "") : spieltagWort(gebucht);
       const karriereAus = istSportinvalide(gameState, eintrag.playerId);
       lege(
         "verletzung",
@@ -164,8 +168,9 @@ export function buildAusfallPflichtMeldungen(input: AusfallEingabe): GameInboxIt
             ? `${spieler.name}${angabe ? `: ${angabe.diagnose} (${angabe.schwereName}, ${angabe.ursacheText})` : " hat sich schwer verletzt"}. Die Karriere ist vorbei: kein Einsatz mehr, Gehalt bis Saisonende, danach endet der Vertrag ohne Kosten.${nachfolgerKommt(gameState) ? " Zur neuen Saison kommt ein Nachfolger." : ""}`
             : `${
             angabe ? `${spieler.name}: ${angabe.diagnose} (${angabe.schwereName}, ${angabe.ursacheText}). ${spieler.name} fällt ` : `${spieler.name} hat sich verletzt und fällt `
-          }${bisSaisonende ? "bis Saisonende" : spieltagWort(spieltage)} aus${zurueck && !bisSaisonende ? ` (wieder einsetzbar ab ${zurueck})` : ""}. In dieser Zeit steht ${spieler.name} nicht für die Einsatzliste zur Verfügung und trainiert nicht.`,
+          }${dauerText} aus${zurueck && !bisSaisonende ? ` (wieder einsetzbar ab ${zurueck})` : ""}. In dieser Zeit steht ${spieler.name} nicht für die Einsatzliste zur Verfügung und trainiert nicht.`,
           spieltage,
+          dauerText,
           zurueck: bisSaisonende ? null : zurueck,
           grund: angabe ? angabe.diagnose : "Verletzung",
           ...(angabe ? { details: `${angabe.schwereName} · ${angabe.ursacheText}` } : {}),

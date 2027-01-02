@@ -51,7 +51,7 @@ export type GuvBlock = "ein" | "aus";
 
 export const GUV_GRUPPEN: Record<GuvGruppeId, { label: string; block: GuvBlock; hover: string }> = {
   tvgeld: { label: "TV-Gelder", block: "ein", hover: "Die TV-Gelder der Liga (Sockel und Leistung). Sie zahlt die Liga, nicht der Sponsor." },
-  sponsoren: { label: "Sponsoren", block: "ein", hover: "Sponsorzahlungen, Sponsor-Ereignisse und die Sponsor-Abrechnung zum Saisonende. In älteren Spielen gehört auch die Rangprämie dazu." },
+  sponsoren: { label: "Sponsoren", block: "ein", hover: "Sponsorzahlungen, Sponsorentermine und die Sponsor-Abrechnung zum Saisonende. In älteren Spielen gehört auch die Rangprämie dazu." },
   arena: { label: "Arena, Marketing, Gebäude", block: "ein", hover: "Tickets, Dauerkarten, Marketing und die Einnahmen der Gebäude." },
   preisgeld: { label: "Preisgeld und Prämien", block: "ein", hover: "Medaillen, Farb-Meister, Vorstandsziele, Siegprämien und der Apron-Ausgleich." },
   abloeseVerkauf: { label: "Ablösen (Verkauf)", block: "ein", hover: "Summe der Erlöse aus der Tafel Abgänge, inklusive Vertragsende." },
@@ -129,6 +129,8 @@ const GRUPPE_VON_ART: Record<KontoauszugArt, GuvGruppeId> = {
   gebaeude_einnahme_saisonende: "arena",
   sponsor_ereignis: "sponsoren",
   ereignis: "sonstiges",
+  marketing_aktion: "sonstiges",
+  vorschuss_rate: "sonstiges",
   apron: "preisgeld",
   vorstandsziele: "preisgeld",
   vorstand_praemien: "preisgeld",
@@ -361,7 +363,7 @@ export function baueTransferChronik(gameState: GameState, teamId: string, eigen:
   const mitTv = ligageldAktiv(gameState);
   const sponsorNameFuer = (laufendeSaison: boolean): { label: string; hover: string } => {
     if (mitTv && !laufendeSaison) return { label: "Sponsor und TV-Gelder", hover: "Sponsor-Zahlungen und TV-Gelder der Liga, in abgelaufenen Saisons zusammen gebucht." };
-    if (ohneRang) return { label: "Sponsor", hover: "Sockel, Sonderziele, Farb-Partner und Sponsor-Ereignisse." };
+    if (ohneRang) return { label: "Sponsor", hover: "Sockel, Sonderziele, Farb-Partner und Sponsorentermine." };
     return GUV_GRUPPEN.sponsoren;
   };
   const jeSaison: ChronikSaison[] = ids.map((seasonId) => {

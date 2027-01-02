@@ -6,6 +6,7 @@ import type { WochenSeitenProps } from "@/app/foundation/saison-woche/types";
 import { readFoundationRoomContextFromLocation, withRoomContextBody } from "@/lib/room/foundation-room-context-client";
 
 import "./postseason.css";
+import { SpielerLink, TeamLink } from "@/components/foundation/broadcast";
 
 export type Antwort = { ok: boolean; status: number; daten: Record<string, unknown> };
 
@@ -29,10 +30,18 @@ export async function sendePostseason(kontext: WochenSeitenProps, url: string, b
   }
 }
 
-export function Logo({ url, className = "" }: { url: string; className?: string }) {
-  return <OptimizedMediaImage className={`dpo-logo ${className}`} src={url} alt="" fallbackLabel="?" loading="eager" />;
+export function Logo({ url, className = "", teamId }: { url: string; className?: string; teamId?: string | null }) {
+  return (
+    <TeamLink id={teamId} als="span" className="durch-link">
+      <OptimizedMediaImage className={`dpo-logo ${className}`} src={url} alt="" fallbackLabel="?" loading="eager" />
+    </TeamLink>
+  );
 }
 
-export function Gesicht({ url, name, className = "" }: { url: string | null; name: string; className?: string }) {
-  return <OptimizedMediaImage className={`dpo-gesicht ${className}`} src={url ?? ""} alt={name} title={name} fallbackLabel={name.slice(0, 2)} loading="eager" />;
+export function Gesicht({ url, name, className = "", playerId }: { url: string | null; name: string; className?: string; playerId?: string | null }) {
+  return (
+    <SpielerLink id={playerId} als="span" className="durch-link">
+      <OptimizedMediaImage className={`dpo-gesicht ${className}`} src={url ?? ""} alt={name} title={name} fallbackLabel={name.slice(0, 2)} loading="eager" />
+    </SpielerLink>
+  );
 }

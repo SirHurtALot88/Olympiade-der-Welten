@@ -1899,7 +1899,7 @@ function bestimmeNichtHaltbareVerlaengerungen(
       // GEHALT_AUS_KASSE: verlaengert wird fuer die naechsten Saisons, der Zuschlag aus der Kasse gilt nur fuer diese.
       const ueberRahmen = rechnung + neu > stand.gehalt.gesamt - (stand.gehalt.ausKasse?.zuschlag ?? 0) + 1e-9;
       const polsterFehlt =
-        gehaltPolsterBedarf({ gehalt: { ...stand.gehalt, ausgegeben: rechnung } }, neu, laufzeit) > (stand.investition.freiAbloese ?? stand.investition.frei) + 1e-9;
+        gehaltPolsterBedarf({ gehalt: { ...stand.gehalt, ausgegeben: rechnung } }, neu, laufzeit) > (stand.investition.freiAbloese ?? stand.investition.frei) - (stand.investition.kredit?.frei ?? 0) + 1e-9;
       if (!gleichOderBilliger && kader >= pflicht && (ueberRahmen || polsterFehlt)) {
         blockiert.add(entry.id);
         continue;
@@ -2825,7 +2825,7 @@ export function previewContractRenewalAction(eingang: {
     negotiationPreview,
     gehaltsBoden,
     vertragsPunkte: vertragsPunkte?.praemie
-      ? { ...vertragsPunkte, praemie: { ...vertragsPunkte.praemie, jeEinsatz: praemieJeEinsatz(neuesGehalt) } }
+      ? { ...vertragsPunkte, praemie: { ...vertragsPunkte.praemie, jeEinsatz: praemieJeEinsatz(neuesGehalt, vertragsPunkte.praemie.neu), gehalt: neuesGehalt } }
       : vertragsPunkte,
     ...(input.action === "release" ? { exitValue: buildContractExitValue(input.save.gameState, player, rosterEntry).exitValue } : {}),
     morale: morale

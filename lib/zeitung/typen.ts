@@ -124,7 +124,8 @@ export type Blatt = {
   };
   menschen: {
     verletzte: number;
-    laengste: Array<{ spieler: BlattSpieler; klub: BlattKlub; spieltage: number }>;
+    /** `dauer`: Restdauer als fertiger Text, Spanne wie im Postfach („12 bis 20 Spieltage“). */
+    laengste: Array<{ spieler: BlattSpieler; klub: BlattKlub; dauer: string }>;
     trainer: Text | null;
   };
   morgen: { titel: Text; text: Text[]; disziplinen: string } | null;

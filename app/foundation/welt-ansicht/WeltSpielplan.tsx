@@ -42,7 +42,9 @@ export default function WeltSpielplan({
   blickId,
   setBlick,
   anzahlTage,
+  onOpenTeam,
 }: {
+  onOpenTeam?: (teamId: string) => void;
   gameState: GameState;
   kontinent: WeltKontinent;
   stufe: 1 | 2;
@@ -69,6 +71,11 @@ export default function WeltSpielplan({
         <div className="spl-pk">
           <h2>{blick ? `Weg von ${blick.name}` : "Weg"}</h2>
           <span className="sp" />
+          {blick && onOpenTeam ? (
+            <button type="button" className="wlt-teamseite" onClick={() => onOpenTeam(blick.klubId)} data-testid="welt-teamseite">
+              Teamseite ›
+            </button>
+          ) : null}
           <span className="wlt-info" data-bc-tip={WELT_INFO} tabIndex={0}>i</span>
         </div>
         <div className="spl-wl" style={{ overflow: "auto" }}>

@@ -355,3 +355,13 @@ Nach Auf- oder Abstieg zählt `startplatz` (und der Rang vor dem ersten Spieltag
 
 - **Vorstandsprognose wie die Abrechnung:** Nach dem letzten Spieltag rechnet die Prognose auf dem Stand nach Sponsor, Apron, Gebäuden und Kreditraten (`lib/board/saisonende-prognose-stand.ts`), in derselben Reihenfolge wie die Buchung. Vorher gilt der heutige Stand, weil Einnahmen der kommenden Spieltage noch fehlen. Für den Browser rechnet der Server (`nebelKasse.raenge[team].zielCashPrognose`).
 - **KI-Handgeld nicht ins Minus** (Stempel `klubPlanRegel`, nur neue Spiele): Ein Vorvertragsangebot der KI braucht den tiefsten vorhergesagten Kassenstand bis nach der Abrechnung (`kassenPrognose(...).tief`) minus Reserviertes. Menschen wie bisher.
+
+## Topstars bringen Fans (02.01., Stempel `topstarFans`, nur neue Spiele)
+
+Chris, 02.01.2027: „1-5% ist auch okay.“ (zum Vorschlag „Ein Topstar soll bis etwa 5 % mehr Fans bringen, und beim Verkauf gehen sie wieder.“)
+
+- Je Topstar 1 bis 5 % mehr Fans nach Stern-Gewicht (Marketability und Leistung), solange er im Kader steht. Für Mensch und KI gleich.
+- Keine harte Grenze: der zweite Star zählt halb, der dritte ein Viertel (weiche Bremse, `topstarZuschlag` in `lib/arena/fan-modell.ts`).
+- Der Zuschlag kommt auf die Stammfans obendrauf (`ohneTopstar`, `arena-stand.ts`): Saisonstart, Anker, Saison-Schranke und KI-Trend rechnen ohne ihn; er ist ein eigener Posten in den Fan-Gründen.
+- Der einmalige Sprung beim Kauf bzw. Verkauf eines Stars (Fan-Modell, 23.11.) bleibt.
+- Rückweg `OLY_TOPSTAR_FANS=alt` (ab dem nächsten Spieltag), Notbremse `alt-sofort`.

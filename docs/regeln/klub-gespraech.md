@@ -49,3 +49,20 @@ Verärgerung, wenn ein „Nicht bieten“ bekannt wird, Bündnis. Leihe, KI-Abma
 ## Code
 
 `lib/klub/klub-gespraech.ts` (Server), `klub-handel-{lesen,bewertung,abschluss,folgen}.ts`, `app/api/klub/gespraech/`, `app/foundation/verhandlung/KlubGespraech.tsx`.
+
+## Anzeige je Posten (S1, Chris 02.01.)
+
+Jeder Posten zeigt **ganze Punkte** (grob 1 Punkt = 1 C), eine Farbe (grün, gelb) und einen kurzen Grund; nie Nachkommastellen, sonst
+verrät der Bericht den Marktwert. Gilt sofort, auch in laufenden Spielen.
+
+**Chris, 02.01.:** „bringt ihnen wenig und dann trotzdem 2 punkte??? die würd ich ganz raus lassen und eher 2-3 geben für nen spieler
+an dem die wirklich doll interese haben weil dafür geht scouting ja schnell gneug das könnten sie selber dann ja auch machen“
+
+- **Posten ohne Nutzen gibt es nicht** (nicht eingeklappt, nicht annehmbar). Bericht, Vorkaufsrecht und Nicht bieten nur zu Spielern,
+  die der Empfänger will. Nur unter Menschen entscheidet der Mitspieler selbst.
+- **Bericht an einen KI-Klub:** Wunschziel 3 Punkte, „interessiert“ 2, Spitze seines nächsten Gegners 1.
+- Rechnung: `berichtNutzen` (`klub-handel-bewertung.ts`), Anzeige `klub-gespraech-punkte.ts`, `klub-wille.ts`.
+
+### Regel `klubNutzen` (Stempel `seasonState.klubNutzen`, nur neue Spiele; Rückweg `OLY_KLUB_NUTZEN=alt`)
+
+Die KI liest die Berichte aus Klubgesprächen bei der Formkarten-Wahl.

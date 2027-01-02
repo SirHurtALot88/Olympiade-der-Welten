@@ -49,6 +49,9 @@ const sek = (ms) => (ms / 1000).toFixed(0) + "s";
 const ALLE_BILDER = flag("alle-bilder"); // Aufnahme auch ohne Fund (zum Pruefen des Waechters selbst)
 mkdirSync(OUT, { recursive: true });
 
+/** Seit 2.1. liegen die Menüpunkte im aufgeklappten Bereich der Leiste: erst den Bereich überfahren. */
+const oeffneMenueFeld = (page, id) => page.locator(`[data-menue-bereich]:has([data-testid="foundation-nav-${id}"]) .oly-menue-knopf`).first().hover({ timeout: 20000 }).catch(() => {});
+
 // ---- Ansichten: aus der Navigation ableiten, nicht raten ------------------------------------------------------------------
 function ansichtenAusNavigation() {
   const src = readFileSync(path.join(W, "lib/foundation/foundation-nav-config.ts"), "utf8");
@@ -418,6 +421,7 @@ async function main() {
             // Klick kann vor der Hydration verpuffen: bis zu dreimal klicken, sonst per URL laden.
             for (let v = 0; v < 3 && !geklickt; v++) {
               await schliesseBriefing(page);
+              await oeffneMenueFeld(page, a.id);
               await btn.first().click({ timeout: 20000 });
               geklickt = await page.waitForSelector(`[data-testid="foundation-nav-${a.id}"][aria-current="page"]`, { timeout: v === 0 ? 25000 : 15000 }).then(() => true).catch(() => false);
             }
@@ -430,7 +434,7 @@ async function main() {
             const antwort = await page.goto(urlFuer(a.id), { waitUntil: "domcontentloaded", timeout: TIMEOUT });
             await anmelden(page);
             if (/\/login/.test(page.url()) === false && antwort && antwort.status() >= 400) sammler.push({ art: "http", selektor: "GET " + urlFuer(a.id).replace(URL_BASIS, ""), text: String(antwort.status()), detail: "" });
-            await page.getByTestId(`foundation-nav-${ansichten.find((x) => x.schiene)?.id || "homeV2"}`).first().waitFor({ state: "visible", timeout: TIMEOUT }).catch(() => {});
+            await page.getByTestId("foundation-area-today").first().waitFor({ state: "visible", timeout: TIMEOUT }).catch(() => {});
           }
           erste = false;
           await schliesseBriefing(page, 3000);
@@ -440,7 +444,7 @@ async function main() {
             const holeReiter = () => page.evaluate(() => {
               const sicht = (e) => { const b = e.getBoundingClientRect(); const st = getComputedStyle(e); return b.width > 4 && b.height > 4 && st.visibility !== "hidden" && st.display !== "none"; };
               document.querySelectorAll("[data-sw-reiter]").forEach((e) => e.removeAttribute("data-sw-reiter"));
-              const kandidaten = [...document.querySelectorAll('[role="tab"], [data-testid*="reiter"], [data-testid*="-tab-"], [data-testid$="-tab"]')].filter((e) => sicht(e) && !e.closest(".foundation-sidebar, nav.foundation-sidebar"));
+              const kandidaten = [...document.querySelectorAll('[role="tab"], [data-testid*="reiter"], [data-testid*="-tab-"], [data-testid$="-tab"]')].filter((e) => sicht(e) && !e.closest(".foundation-sidebar"));
               const gesehen = new Set();
               const aus = [];
               kandidaten.forEach((e, i) => {

@@ -5,6 +5,7 @@ import { NamenText } from "@/app/foundation/shared/NamenText";
 import type { BeziehungenAnzeige, BeziehungsZeile } from "@/lib/beziehungen/beziehungen-anzeige";
 import { SpielerKreis } from "@/app/foundation/legacy-lineup-lab/SpielerKreis";
 import { Tafel } from "./bausteine";
+import { TeamLink } from "@/components/foundation/broadcast";
 
 /**
  * REITER „BEZIEHUNGEN“ der Spielerakte (Scheibe B3, 16.12.; Mockup `public/mockups/beziehungen-15-12.html`, Reiter 1; Konzept Abschnitt 6).
@@ -40,7 +41,7 @@ function Karte({ zeile, onOpenPlayer, eingehendFuer }: { zeile: BeziehungsZeile;
       <SpielerKreis klasse="spr-bz-por" spielerId={zeile.spielerId} url={zeile.portraitUrl} name={zeile.name} />
       <span className="spr-bz-kopf">
         <b className="spr-bz-name">{zeile.name}</b>
-        <small>{zeile.teamName ?? "Vertragslos"}</small>
+        <small>{zeile.teamName ? <TeamLink id={zeile.teamId} als="span">{zeile.teamName}</TeamLink> : "Vertragslos"}</small>
       </span>
       <span className="spr-bz-stufe">
         <strong style={{ color: zeile.farbe }} data-testid={`bz-stufe-${zeile.spielerId}`}>{zeile.stufeName}</strong>

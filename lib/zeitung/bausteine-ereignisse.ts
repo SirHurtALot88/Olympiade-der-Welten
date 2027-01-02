@@ -11,6 +11,7 @@
  * Privat bleibt privat: aus dem Ereignisbuch nur die Antworten, die der Brief selbst als öffentlich beschreibt; Freunde nur
  * aus der bekannten Vorgeschichte; bei Sensation und Absturz nie der Rang nach Werten, nur eine grobe Stufe (Nebel).
  */
+import { spanneDativ } from "@/lib/verletzung/verletzungs-spanne";
 import type { TransferHistoryEntry } from "@/lib/data/olyDataTypes";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { einordneSpieler } from "@/lib/zeitung/einordnung";
@@ -953,7 +954,7 @@ function k12Verletzt({ lage }: Umfeld): Kandidat[] {
   const P = v ? lage.saison.spieler(v.spielerId) : null;
   if (!v || !P) return [];
   const K = klub(lage, v.klubId);
-  const dauer = v.spieltage === 1 ? "am nächsten Spieltag" : `in den nächsten ${zahlwort(v.spieltage)} Spieltagen`;
+  const dauer = v.dauer.min !== v.dauer.max ? `in den nächsten ${spanneDativ(v.dauer)}` : v.dauer.max === 1 ? "am nächsten Spieltag" : `in den nächsten ${zahlwort(v.dauer.max)} Spieltagen`;
   const weitere = faelle.filter((x) => x.klubId === v.klubId).length - 1;
   return [
     {

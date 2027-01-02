@@ -16,6 +16,8 @@ import { VerhandlungUeberblick } from "./VerhandlungUeberblick";
 import type { VertragsKontext } from "./verhandlung-entwurf";
 import type { SpielerprofilModell } from "./use-spielerprofil-modell";
 import "./verhandlungsfenster.css";
+import { TeamLink } from "@/components/foundation/broadcast";
+import { useZuBeiTeamseite } from "@/app/foundation/verhandlung/use-zu-bei-teamseite";
 
 const ohneC = (wert: number) => geld(wert, 1).replace(/\s*C$/, "");
 
@@ -45,6 +47,7 @@ export function VerhandlungsFenster({ data, gameState, modell, weg, onZu, onAnTi
   useEffect(() => {
     zu.current = onZu;
   }, [onZu]);
+  useZuBeiTeamseite(onZu);
   const wegMitSchluss = useMemo<AngebotWeg>(() => {
     const spieler = weg.spieler;
     if (!spieler) return weg;
@@ -86,7 +89,7 @@ export function VerhandlungsFenster({ data, gameState, modell, weg, onZu, onAnTi
           <div className="vf-pk">
             <h2>Dein Angebot</h2>
             <span className="vf-sp" />
-            <span className="vf-marke">an {data.teamName ?? "das Team"}</span>
+            <span className="vf-marke">an {data.teamName ? <TeamLink id={data.teamId} als="span">{data.teamName}</TeamLink> : "das Team"}</span>
             {amTisch ? (
               <button
                 type="button"

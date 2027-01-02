@@ -55,6 +55,7 @@ import "./scouting-auftraege.css";
 import { AlterWorteChips } from "@/app/foundation/spielerprofil/AlterWorte";
 import { alterHinweis } from "@/lib/alter/alter-anzeige";
 import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
+import { SpielerLink, TeamLink } from "@/components/foundation/broadcast";
 
 export type ScoutAuftraegeSeiteProps = {
   gameState: GameState;
@@ -402,6 +403,7 @@ export default function ScoutAuftraegeSeite(props: ScoutAuftraegeSeiteProps) {
   );
 
   /* ---------------------------------------------------------------- Mitte: Fundliste */
+  const teamIdVon = (playerId: string) => gameState.rosters.find((r) => r.playerId === playerId)?.teamId ?? null;
   const zeile = (z: ScoutFundZeile) => (
     <div
       key={z.playerId + (z.knapp ? "k" : "f")}
@@ -411,11 +413,11 @@ export default function ScoutAuftraegeSeite(props: ScoutAuftraegeSeiteProps) {
       data-player-id={z.playerId}
     >
       <span className="sau-sp">
-        <Portrait id={z.playerId} name={z.name} />
+        <SpielerLink id={z.playerId} als="span" className="durch-link"><Portrait id={z.playerId} name={z.name} /></SpielerLink>
         <span className="sau-nm" title={z.name}>
           <b><PassendText as="span" className="sau-nm-t" mindest={0.7}><NamenLink onOpen={() => (onOpenPlayer ? onOpenPlayer(z.playerId) : onOpenMarket(z.playerId))} titel={`${z.name} · Spielerprofil öffnen`} testId="sau-fund-name">{z.name}</NamenLink></PassendText>{z.neu ? <u className="sau-neu-marke">NEU</u> : null}</b>
           <small><KlassenFarbTag className={z.className} mitAchse={false} /> · {z.alter != null ? <span title={alterHinweis(z.alter, z.alterWorte)} data-testid="sau-fund-alter">{z.alter} J. · </span> : null}{z.race}</small>
-          <small className="sau-team" title={z.vergeben ? `Spielt gerade bei ${z.teamName ?? "einem Team"}` : "Zurzeit ohne Team"} data-testid="sau-fund-team">{z.vergeben ? z.teamName ?? "im Kader eines Teams" : "ohne Team"}</small>
+          <small className="sau-team" title={z.vergeben ? `Spielt gerade bei ${z.teamName ?? "einem Team"}` : "Zurzeit ohne Team"} data-testid="sau-fund-team">{z.vergeben ? <TeamLink id={teamIdVon(z.playerId)} als="span">{z.teamName ?? "im Kader eines Teams"}</TeamLink> : "ohne Team"}</small>
           <AlterWorteChips worte={z.alterWorte} praefix="sau-fund" />
         </span>
       </span>
@@ -513,10 +515,10 @@ export default function ScoutAuftraegeSeite(props: ScoutAuftraegeSeiteProps) {
       {aktuellerFund ? (
         <>
           <div className="scm-kopf3">
-            <Portrait id={aktuellerFund.playerId} name={aktuellerFund.name} />
+            <SpielerLink id={aktuellerFund.playerId} als="span" className="durch-link"><Portrait id={aktuellerFund.playerId} name={aktuellerFund.name} /></SpielerLink>
             <div>
               <span className={`scm-mk ${aktuellerFund.knapp ? "q" : "p"}`}>{aktuellerFund.knapp ? (modell.kurzberichte.some((k) => k.playerId === aktuellerFund.playerId) ? "Kurzbericht, passt nicht" : "Knapp daneben") : "Fund"}</span>
-              <h3>{aktuellerFund.name}</h3>
+              <h3><SpielerLink id={aktuellerFund.playerId} als="span">{aktuellerFund.name}</SpielerLink></h3>
               <small className="scm-sub"><KlassenFarbTag className={aktuellerFund.className} mitAchse={false} /> · {aktuellerFund.race}</small>
             </div>
           </div>

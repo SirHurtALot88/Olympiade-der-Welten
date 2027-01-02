@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
 import type { KlassenListenZeile } from "@/lib/training/klassen-liste";
+import { SpielerLink } from "@/components/foundation/broadcast";
 
 /** KLASSEN-AUSGLEICH: wer zum Saisonstart von welcher in welche Klasse gegangen ist, mit Grund. Eigene Spieler zuerst, ganze Liga per Schalter. */
 export default function KlassenWechselKarte({ zeilen, onOpenPlayerDetails }: { zeilen: KlassenListenZeile[]; onOpenPlayerDetails?: (input: { playerId: string }) => void }) {
@@ -34,7 +35,7 @@ export default function KlassenWechselKarte({ zeilen, onOpenPlayerDetails }: { z
                   {z.name}
                 </button>
               ) : (
-                <strong>{z.name}</strong>
+                <strong><SpielerLink id={z.playerId}>{z.name}</SpielerLink></strong>
               )}
               <span className="nl-klassenwechsel-team">{alle ? z.teamKurz : ""}</span>
               <span className="nl-klassenwechsel-weg">

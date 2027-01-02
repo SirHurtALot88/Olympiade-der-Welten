@@ -11,12 +11,12 @@ import FoundationMeldungen, { type FoundationMeldung } from "@/app/foundation/sh
 import FoundationSidebar from "@/app/foundation/shell/FoundationSidebar";
 import type { FoundationViewId } from "@/lib/foundation/foundation-view-routing";
 import FoundationTaktgeber, { type FoundationTaktgeberProps } from "@/app/foundation/shell/FoundationTaktgeber";
-import { useNavRailPinned } from "@/lib/ui/nav-rail-preference";
 import { useTooltipImBild } from "@/lib/foundation/tooltip-im-bild";
 import { useTastaturSteuerung } from "@/lib/foundation/use-tastatur-steuerung";
 import "@/components/foundation/broadcast/broadcast.css";
 import "@/components/foundation/broadcast/rahmen.css";
 import "@/components/foundation/broadcast/hausschrift.css";
+import "@/app/foundation/shell/menue-leiste.css";
 
 type FoundationShellProps = {
   activeView: FoundationViewId;
@@ -70,13 +70,6 @@ type FoundationShellProps = {
   // hier nur Platzierung.
   teamPicker?: ReactNode;
   /**
-   * Icon-Schiene (Broadcast-Fundament, `components/foundation/broadcast/broadcast.css`): die
-   * Seitenleiste ist 64 px schmal, zeigt nur Symbole und fährt bei Hover/Fokus als Überlagerung
-   * aus. Seit 18.11. der Standard für ALLE Ansichten; `false` stellt die breite Seitenleiste wieder
-   * her. „Beschriftung immer zeigen“ (pro Browser gespeichert) hält sie dauerhaft ausgeklappt.
-   */
-  compactRail?: boolean;
-  /**
    * Taktgeber im Regieband (18.11.): Status und „Weiter“ in EINEM Baustein. Ersetzt den früheren
    * Statuschip + Weiter-Knopf; die Aktivitätsliste steht im Ablauf-Aufklapper des Taktgebers.
    */
@@ -97,8 +90,16 @@ type FoundationShellProps = {
   /** Wappen des aktiven Teams (Schienenkopf). */
   teamCrest?: ReactNode;
   teamName?: string | null;
-  /** Office öffnen (Punkt unten in der Schiene). */
+  /** Office öffnen (Menüpunkt „Vorstand“). */
   onOpenOffice?: () => void;
+  /** Startseite öffnen (Menüpunkt „Start“), auch aus dem Office heraus. */
+  onOpenStart?: () => void;
+  /** Das Office ist offen: dann gilt „Vorstand“ als aktiver Menüpunkt, nicht „Start“. */
+  officeAktiv?: boolean;
+  /** Aktuelle Kurzinfos der Menüpunkte; wird erst beim Aufklappen gerechnet. */
+  menueKurzinfo?: () => Partial<Record<string, string>>;
+  /** Zahlentasten 1 bis 6 abschalten (der Draft belegt sie selbst). */
+  menueTastenAus?: boolean;
   /** Meldungen für die Bauchbinde unten rechts; in der Arena zurückgehalten. */
   meldungen?: FoundationMeldung[];
   onOpenMeldungen?: () => void;
@@ -141,7 +142,6 @@ export default function FoundationShell({
   activities = [],
   teamPicker,
   viewTitle,
-  compactRail = true,
   takt,
   nurAnsicht,
   onSearch,
@@ -152,10 +152,13 @@ export default function FoundationShell({
   teamCrest,
   teamName,
   onOpenOffice,
+  onOpenStart,
+  officeAktiv = false,
+  menueKurzinfo,
+  menueTastenAus = false,
   meldungen = [],
   onOpenMeldungen,
 }: FoundationShellProps) {
-  const [railPinned, setRailPinned] = useNavRailPinned();
   // Text-Tooltips (`data-bc-tip`) bleiben immer im Bild (Chris, 21.12.).
   useTooltipImBild();
   const seasonContextLabel =
@@ -202,7 +205,7 @@ export default function FoundationShell({
   const arenaVoll = istArena && !arenaRahmen && buehneDa;
   // BILDRATE (16.12.): rahmen.css fragte "Schiene eingeklappt UND Arena-Vollbild?" per :has() auf dem Layout; das zwingt den Browser bei jeder
   // Aenderung in der Arena zur Stil-Neuberechnung der ganzen Seite. Gleicher Zustand jetzt als Attribut am Wurzelelement (gleiche Wirkung).
-  const arenaVollSchiene = arenaVoll && compactRail;
+  const arenaVollSchiene = arenaVoll;
   useLayoutEffect(() => {
     if (!arenaVollSchiene) return undefined;
     const wurzel = document.documentElement;
@@ -268,7 +271,7 @@ export default function FoundationShell({
   return (
     <FoundationBandSlotProvider>
     <InfoSlotProvider>
-    <div ref={rahmenRef} className={`foundation-shell-layout${isPending ? " is-nav-pending" : ""}${compactRail ? " is-bc-rail" : ""}${compactRail && railPinned ? " is-rail-pinned" : ""}${arenaVoll ? " is-arena-voll" : ""}${istArena && arenaRahmen ? " is-arena-rahmen" : ""}`} data-testid="foundation-shell-layout">
+    <div ref={rahmenRef} className={`foundation-shell-layout${isPending ? " is-nav-pending" : ""} is-bc-rail${arenaVoll ? " is-arena-voll" : ""}${istArena && arenaRahmen ? " is-arena-rahmen" : ""}`} data-testid="foundation-shell-layout">
       <FoundationSidebar
         activeView={activeView}
         onNavigate={onNavigate}
@@ -279,7 +282,10 @@ export default function FoundationShell({
         teamCrest={teamCrest}
         teamName={teamName}
         onOpenOffice={onOpenOffice}
-        rail={compactRail ? { pinned: railPinned, onPinnedChange: setRailPinned } : undefined}
+        onOpenStart={onOpenStart}
+        officeAktiv={officeAktiv}
+        kurzinfo={menueKurzinfo}
+        tastenAus={menueTastenAus || istArena}
       />
       {istArena && arenaVoll ? (
         <button

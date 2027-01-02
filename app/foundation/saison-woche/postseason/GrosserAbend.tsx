@@ -12,6 +12,7 @@ import "@/app/foundation/saison-woche/postseason/postseason.css";
 import { figurPoseUrl, getFigurSpriteForPlayer } from "@/lib/data/figurenSprites";
 import { disziplinName, spielerKopf, teamKopf, type AbendDaten, type Schicksal, type TabellenZeile } from "@/lib/foundation/saison-woche/postseason-modell";
 import { einsatzlisteKulisseBild } from "@/lib/lineups/einsatzliste-kulisse-bild";
+import { SpielerLink, TeamLink } from "@/components/foundation/broadcast";
 
 const AKTE = [
   { kurz: "Tabelle", titel: "Der große Abend", unter: (saison: string) => `${saison} ist zu Ende. Zuerst die Tabelle.`, weiter: "Weiter zu den Ehrungen" },
@@ -89,10 +90,10 @@ export default function GrosserAbend({
 
       <footer>
         <div className="dpo-abend__neben">
-          <Logo url={teamKopf(gameState, teamId).logoUrl} />
+          <Logo url={teamKopf(gameState, teamId).logoUrl} teamId={teamId} />
           {andere.map((m) => (
             <span key={m.id}>
-              <Logo url={teamKopf(gameState, m.teamIds[0]!).logoUrl} />
+              <Logo url={teamKopf(gameState, m.teamIds[0]!).logoUrl} teamId={m.teamIds[0]} />
               {m.name} {m.offline ? "ist gerade nicht da" : "sitzt neben dir"}
             </span>
           ))}
@@ -157,19 +158,19 @@ function Tabelle({ kontext, daten, schicksal }: { kontext: WochenSeitenProps; da
         {daten.meister ? (
           <>
             <OptimizedMediaImage className="dpo-meister__preis" src={eigeneLiga === 1 ? "/sprites/feier/pokal-liga1.png" : "/sprites/feier/schale-liga2.png"} alt="" fallbackLabel="" loading="eager" />
-            <Logo url={daten.meister.logoUrl} />
-            <b>{daten.meister.name}</b>
+            <Logo url={daten.meister.logoUrl} teamId={daten.meister.teamId} />
+            <b><TeamLink id={daten.meister.teamId} als="span">{daten.meister.name}</TeamLink></b>
             <small>Meister der Liga {daten.meister.liga}</small>
           </>
         ) : null}
       </section>
       <section className={`dpo-ich is-${schicksal.art}`}>
-        <Logo url={team.logoUrl} />
+        <Logo url={team.logoUrl} teamId={team.teamId} />
         <h2>{schicksal.titel}</h2>
         <p>{schicksal.satz}</p>
         <div className="dpo-figuren">
           {figuren.slice(0, 4).map((f) => (
-            <OptimizedMediaImage key={f.id} className="dpo-figur" src={f.url} alt={f.name} title={f.name} fallbackLabel="" loading="eager" />
+            <SpielerLink key={f.id} id={f.id} als="span" className="durch-link"><OptimizedMediaImage className="dpo-figur" src={f.url} alt={f.name} title={f.name} fallbackLabel="" loading="eager" /></SpielerLink>
           ))}
         </div>
       </section>
@@ -199,8 +200,8 @@ function Tabelle({ kontext, daten, schicksal }: { kontext: WochenSeitenProps; da
               <tr key={z.teamId} className={`${z.teamId === teamId ? "is-ich" : ""}${z.aufstieg ? " is-auf" : ""}${z.abstieg ? " is-ab" : ""}`}>
                 <td>{z.rang ?? "–"}</td>
                 <td>
-                  <Logo url={z.logoUrl} />
-                  {z.name}
+                  <Logo url={z.logoUrl} teamId={z.teamId} />
+                  <TeamLink id={z.teamId} als="span">{z.name}</TeamLink>
                 </td>
                 <td>{z.punkte?.toLocaleString("de-DE") ?? "–"}</td>
               </tr>
@@ -230,17 +231,17 @@ function Ehrungen({ kontext, daten, onAuf }: { kontext: WochenSeitenProps; daten
               <p>Nicht vergeben</p>
             ) : auf ? (
               <>
-                <Gesicht url={spieler.portraitUrl} name={sieger.name} />
-                <b>{sieger.name}</b>
+                <Gesicht url={spieler.portraitUrl} name={sieger.name} playerId={sieger.playerId} />
+                <b><SpielerLink id={sieger.playerId} als="span">{sieger.name}</SpielerLink></b>
                 <span>
-                  {sieger.teamId ? teamKopf(gameState, sieger.teamId).name : "Ohne Klub"}
+                  {sieger.teamId ? <TeamLink id={sieger.teamId} als="span">{teamKopf(gameState, sieger.teamId).name}</TeamLink> : "Ohne Klub"}
                   {sieger.wert ? `, ${sieger.wert}` : ""}
                 </span>
                 {a.platz.some((p) => !p.wert) ? <small>Werte verdeckt: Gehälter fremder Spieler kennst du nicht.</small> : null}
                 <ul>
                   {a.platz.slice(1).map((p, i) => (
                     <li key={p.playerId}>
-                      {i + 2}. {p.name}
+                      {i + 2}. <SpielerLink id={p.playerId} als="span">{p.name}</SpielerLink>
                       {p.wert ? <em>{p.wert.split(" ")[0]}</em> : null}
                     </li>
                   ))}
@@ -286,7 +287,7 @@ function Momente({ kontext, daten }: { kontext: WochenSeitenProps; daten: AbendD
               <button type="button" onClick={() => void waehle(m.playerId, m.disciplineId, m.matchdayId)} aria-pressed={an}>
                 <span className="dpo-foto">
                   <OptimizedMediaImage className="dpo-foto__szene" src={einsatzlisteKulisseBild(m.disciplineId) ?? "/sprites/feier/buehne-liga2.png"} alt={disziplinName(gameState, m.disciplineId)} fallbackLabel="" loading="eager" />
-                  <Gesicht url={m.spieler.portraitUrl} name={m.spieler.name} />
+                  <Gesicht url={m.spieler.portraitUrl} name={m.spieler.name} playerId={m.playerId} />
                 </span>
                 <b>{m.titel}</b>
                 <small>{m.satz}</small>

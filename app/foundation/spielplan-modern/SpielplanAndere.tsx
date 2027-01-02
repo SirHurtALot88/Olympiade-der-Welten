@@ -9,6 +9,7 @@ import { rohText, type SpPaarung, type SpSlot, type SpTag } from "@/lib/foundati
 
 import { DiszMarke, podArt, Wappen, type SpKontext } from "./spielplan-teile";
 import { formatPunkte } from "@/lib/standings/punkte-format";
+import { TeamLink } from "@/components/foundation/broadcast";
 
 function Zelle({ ctx, tag, p, slot }: { ctx: SpKontext; tag: SpTag; p: SpPaarung; slot: SpSlot }) {
   const { modell } = ctx;
@@ -52,8 +53,14 @@ export default function SpielplanAndere({ ctx, tag, nahIds }: { ctx: SpKontext; 
         <span className={`tp bc-t${nah ? " nah" : ""}`} data-bc-tip={`Tabellenplatz heute${nah ? ". Gold: Team aus der Tabellennähe." : ""}`}>
           {t?.tabellenRang != null ? `${t.tabellenRang}.` : ""}
         </span>
-        <Wappen team={t} />
-        <b>{t?.name ?? id}</b>
+        <TeamLink id={id} als="span" className="spl-bildlink">
+          <Wappen team={t} />
+        </TeamLink>
+        <b>
+          <TeamLink id={id} als="span">
+            {t?.name ?? id}
+          </TeamLink>
+        </b>
       </span>
     );
   };

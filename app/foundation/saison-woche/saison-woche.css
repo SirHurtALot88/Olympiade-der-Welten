@@ -90,3 +90,5 @@
 .dwo-warten i { display: block; width: 100%; height: 6px; border-radius: 3px; background: linear-gradient(90deg, transparent, #f0c45c, transparent) 0 0 / 40% 100% no-repeat #232b38; animation: dwo-laeuft 1.3s linear infinite; }
 .dwo-warten small { opacity: 0.75; }
 @keyframes dwo-laeuft { from { background-position: -60% 0; } to { background-position: 160% 0; } }
+/* Bild-Link ins Profil (02.01.): der Link hat keinen eigenen Kasten, das Bild liegt wie vorher. */
+.bc-name.durch-link { display: contents !important; }

@@ -74,7 +74,9 @@ export function legeSommerGeldAn(vorher: GameState, nachher: GameState): GameSta
     const kasseVorher = vorher.teams.find((t) => t.teamId === teamId)?.cash ?? 0;
     const grundlage = team.cash - kasseVorher - neueKredite(vorher, nachher, teamId);
     const satz = resolveVorstandFreigabe(nachher, teamId).anteil;
-    const rest = Math.max(0, berechneVorstandBudgetStand(vorher, teamId).investition.frei);
+    // Freies Kreditgeld laeuft selbst weiter (`kredit-geld.ts`) und darf nicht noch einmal als Rest in den Sommer-Topf.
+    const vorTopf = berechneVorstandBudgetStand(vorher, teamId).investition;
+    const rest = Math.max(0, vorTopf.frei - (vorTopf.kredit?.frei ?? 0));
     // Ein Minus aus der Abrechnung geht voll vom Rest ab, der Satz kürzt nur ein Plus.
     const ausAbrechnung = grundlage > 0 ? satz * grundlage : grundlage;
     // Stand der Saison beim Anlegen, noch ohne Topf gerechnet: nur was DANACH ausgegeben oder verkauft wird, zählt gegen ihn.

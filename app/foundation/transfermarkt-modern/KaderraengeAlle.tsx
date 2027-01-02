@@ -2,9 +2,11 @@
 
 /**
  * KADERRÄNGE IM VERHANDLUNGSTISCH (Chris, 24.12.: „rechts wo kaderränge sind, könntest du gut alle 20 doch einfach sauber hin machen“):
- * alle Disziplinen in vier Spalten (Kraft, Tempo, Kopf, Auftritt), Rang vorher → nachher. Spaltenkopf in Kennfarbe, der neue Rang in der
- * Richtungsfarbe (grün besser, rot schlechter, grau gleich; `docs/regeln/farbkonzept.md`).
+ * alle Disziplinen in vier Spalten (Kraft, Tempo, Kopf, Auftritt), Rang vorher → nachher. Spaltenkopf in Kennfarbe, beide Ränge in den
+ * Stufenfarben nach Platz in der Liga (Chris, 02.01.: „ranks auch in unseren farben“), dazu ein kleiner Pfeil für besser/schlechter.
  */
+import { rangStufe } from "@/app/foundation/draft-modern/draft-liga";
+import { stufenKlasse } from "@/lib/foundation/stufen-farbe";
 import { ACHSEN_REIHENFOLGE, achseDerDisziplin, DISZIPLINEN_GEORDNET } from "@/lib/market/disziplin-reihenfolge";
 import type { RangWirkung } from "@/lib/market/transfermarkt-kaderstaerke";
 import type { MarktAchse } from "@/lib/market/transfermarkt-sicht";
@@ -34,10 +36,15 @@ export default function KaderraengeAlle({ wirkungen, namen, testId }: { wirkunge
               const name = namen[w.disziplinId] ?? w.disziplinId;
               const richtung = rangRichtung(w);
               const nachher = rangText(w.nachherBest, w.nachherSchlecht);
+              const farbe = (rang: number) => (w.ligaGroesse ? stufenKlasse(rangStufe(rang, w.ligaGroesse)) : "");
+              const nachherFarbe = farbe(w.nachherSchlecht);
               return (
                 <div key={w.disziplinId} title={`${name}: Platz deines Kaders in der Liga (1 = bester), vorher ${w.vorher}., nachher ${nachher}`}>
                   <span>{name}</span>
-                  <b className="t"><s>{w.vorher}.</s> → <i className={richtung}>{nachher}</i></b>
+                  <b className="t">
+                    <s className={farbe(w.vorher)}>{w.vorher}.</s> → <i className={nachherFarbe || richtung}>{nachher}</i>
+                    {richtung === "null" ? null : <i className={`kr4-pfeil ${richtung}`} aria-label={richtung === "plus" ? "besser" : "schlechter"}>{richtung === "plus" ? "▲" : "▼"}</i>}
+                  </b>
                 </div>
               );
             })}

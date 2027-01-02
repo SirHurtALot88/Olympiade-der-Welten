@@ -4,7 +4,6 @@
  * SPIELER NEBEN DER LISTE (24.12.): Kopf, dein Angebot, Werte, beste Disziplinen und Ränge des Teams an einer Stelle, statt Fenster
  * und eigener Profilseite. Zahlen und Nebel wie in der Liste und am Verhandlungstisch.
  */
-import { laufzeitForderungsFaktor } from "@/lib/contracts/laufzeit-forderung";
 import { VertragsPunkteFeld } from "@/app/foundation/transfermarkt-modern/VertragsPunkteFeld";
 import { BekanntBlock } from "@/app/foundation/shared/KaderBekannte";
 import ApronHinweis from "@/app/foundation/shared/ApronHinweis";
@@ -29,6 +28,8 @@ import { OVR_SPALTE, ovrAusSicht } from "./draft-ovr";
 import { potenzialMitte, POTENZIAL_SPALTE } from "./draft-potenzial";
 import { VertragWahl, type DraftLaufzeitSicht } from "./DraftVertrag";
 import { GEHALT_SCHRITT, type DraftAngebot } from "./useDraftAngebot";
+import { TeamLink } from "@/components/foundation/broadcast";
+import { NamenLink } from "@/components/foundation/broadcast";
 
 const ACHSEN_NAME: Record<MarktAchse, string> = { pow: "Kraft", spe: "Tempo", men: "Kopf", soc: "Sozial" };
 const BESTE = 4;
@@ -124,8 +125,10 @@ function AngebotKasten({ k, z, angebot, onDetails }: { k: DraftKontext; z: Draft
   const summe = Math.max(1, chancen[0]! + chancen[1]! + chancen[2]!);
   const wunsch = stand?.laufzeit?.wunsch ?? neg?.contractPreference?.idealLength ?? null;
   const mindest = stand?.laufzeit?.mindest ?? null;
-  // Je Länge selbst gerechnet (dieselbe Funktion wie am Tisch): `stand` gehört nach einem Klick noch zur vorigen Länge.
-  const aufschlagFuer = (j: number) => (stand?.laufzeit ? laufzeitForderungsFaktor(stand.laufzeit, j) - 1 : 0);
+  // Gegenüber seinem Wunsch, aus seinen echten Forderungen je Länge (Server): so passt die Zahl immer zum Gehalt oben.
+  const jeLaenge = neg?.forderungJeLaufzeit ?? null;
+  const basis = wunsch != null ? jeLaenge?.[wunsch - 1] ?? null : null;
+  const prozentFuer = (j: number) => (basis && jeLaenge?.[j - 1] != null ? Math.round((jeLaenge[j - 1]! / basis - 1) * 100) : null);
   const er = pronomen(z.item.gender);
   return (
     <div className={`dsb-angebot${antwort ? ` ${antwort.art}` : angebot.sperre ? " nein" : ""}`} data-testid="draft-angebot" aria-busy={angebot.laedt || angebot.beschaeftigt}>
@@ -141,11 +144,11 @@ function AngebotKasten({ k, z, angebot, onDetails }: { k: DraftKontext; z: Draft
       <BudgetZeile mein={mein} ablöse={stand?.purchasePrice ?? null} gehalt={antwort?.gegenGehalt ?? neg?.yearlySalarySchedule?.[0]?.salary ?? gehalt} pruefung={angebot.pruefung} />
       <div className="dsb-jahre" role="group" aria-label="Vertragslänge">
         {[1, 2, 3, 4, 5].map((j) => {
-          const aufschlag = aufschlagFuer(j);
+          const prozent = prozentFuer(j);
           return (
-          <button key={j} type="button" className={angebot.laenge === j ? "an" : ""} aria-pressed={angebot.laenge === j} onClick={() => angebot.setzeLaenge(j)} title={`${saisonsText(j)} (Taste ${j})`} data-testid={`draft-angebot-laenge-${j}`}>
+          <button key={j} type="button" className={angebot.laenge === j ? "an" : ""} aria-pressed={angebot.laenge === j} onClick={() => angebot.setzeLaenge(j)} title={`${saisonsText(j)} (Taste ${j})${jeLaenge?.[j - 1] != null ? ` · Forderung ${betragC(jeLaenge[j - 1]!)}, Prozent gegenüber seinem Wunsch` : ""}`} data-testid={`draft-angebot-laenge-${j}`}>
             <b>{j}</b>
-            <small>{j === wunsch ? "Wunsch" : mindest != null && j < mindest ? "zu kurz" : angebot.laenge === j && Math.abs(aufschlag) > 0.004 ? `${aufschlag > 0 ? "+" : "−"}${Math.round(Math.abs(aufschlag) * 100)} %` : j === 1 ? "Saison" : "Saisons"}</small>
+            <small>{j === wunsch ? "Wunsch" : mindest != null && j < mindest ? `zu kurz${prozent != null && prozent > 0 ? ` +${prozent} %` : ""}` : prozent != null ? (prozent === 0 ? "±0 %" : `${prozent > 0 ? "+" : "−"}${Math.abs(prozent)} %`) : j === 1 ? "Saison" : "Saisons"}</small>
           </button>
           );
         })}
@@ -199,8 +202,8 @@ function Vergleich({ k, a, b }: { k: DraftKontext; a: DraftZeile; b: DraftZeile 
         const bild = k.portrait(z.item.playerId);
         return (
           <div key={z.item.playerId} className="dsb-vgl-kopf" style={{ gridColumn: i === 0 ? 1 : 3, gridRow: 1 }}>
-            {bild ? <OptimizedMediaImage key={bild} className="dsb-por" src={bild} alt={z.item.name} loading="eager" /> : null}
-            <h3>{z.item.name}</h3>
+            {bild ? <NamenLink als="span" className="durch-link" onOpen={() => k.profil(z.item.playerId)} titel="Spielerprofil öffnen"><OptimizedMediaImage key={bild} className="dsb-por" src={bild} alt={z.item.name} loading="eager" /></NamenLink> : null}
+            <h3><NamenLink als="span" onOpen={() => k.profil(z.item.playerId)} titel="Spielerprofil öffnen">{z.item.name}</NamenLink></h3>
           </div>
         );
       })}
@@ -290,7 +293,7 @@ export function DraftSpielerBlatt({
           </button>
         ) : null}
         <div className="dsb-wer">
-          <h3>{it.name}</h3>
+          <h3><NamenLink als="span" onOpen={() => k.profil(it.playerId)} titel="Spielerprofil öffnen">{it.name}</NamenLink></h3>
           <div className="dsb-info">
             <KlassenFarbTag className={it.className} mitAchse={false} />
             <span>{it.race}</span>
@@ -312,7 +315,7 @@ export function DraftSpielerBlatt({
 
       {weg ? (
         <div className={`dsb-angebot ${weg.teamId === mein.teamId ? "" : "nein"}`}>
-          <b className="dsb-gross">{weg.teamId === mein.teamId ? "Dein Spieler" : `Weg an ${k.teamName(weg.teamId)}`}</b>
+          <b className="dsb-gross">{weg.teamId === mein.teamId ? "Dein Spieler" : <>Weg an <TeamLink id={weg.teamId} als="span">{k.teamName(weg.teamId)}</TeamLink></>}</b>
         </div>
       ) : abgesagt ? (
         <div className="dsb-angebot nein" data-testid="draft-angebot-abgesagt">

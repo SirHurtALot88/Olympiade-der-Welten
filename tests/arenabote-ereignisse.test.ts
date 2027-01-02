@@ -187,7 +187,7 @@ describe("Arenabote: nichts doppelt auf einer Seite", () => {
 });
 
 describe("Arenabote: eigene Verletzte (W9)", () => {
-  const verletzte = [{ klubId: "Zero Heroes", spielerId: "x1", spieltage: 3, diagnose: null }];
+  const verletzte = [{ klubId: "Zero Heroes", spielerId: "x1", spieltage: 3, dauer: { min: 3, max: 3 }, diagnose: null }];
   const mitVerletzten = (menschen: string[]) => {
     const l = lage({ menschen });
     // K12 ordnet den Verletzten ein (02.01.: Folge des Ausfalls) und schaut dafür in den Kader.

@@ -4,7 +4,7 @@
  * BESTENLISTE, Spieler ewig: Kopfkacheln, ewige Rangliste (die ersten 100) und Top 25 je Disziplin.
  * Vorlage: public/mockups/bestenlisten-22-12/ewig-spieler.html (PR 3062).
  */
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 
 import { WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
 import { AWARD_PUNKTE, SPIELER_PUNKTE } from "@/lib/foundation/medaillen-punkte";
@@ -21,7 +21,6 @@ import {
   Krone,
   Medaille,
   Pokal,
-  Portrait,
   S,
   Spaltenkopf,
   TipInhalt,
@@ -35,7 +34,11 @@ import {
   type Sort,
   type Spalte,
   type TipZeile,
+  WappenLink,
+  PortraitLink,
 } from "@/app/foundation/bestenliste/teile";
+import { SpielerLink } from "@/components/foundation/broadcast";
+import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
 
 type Props = {
   modell: BlSpielerModell;
@@ -253,11 +256,11 @@ const top6 = (liste: BlSpieler[], titel: string, wert: (s: BlSpieler) => React.R
 );
 
 export default function SpielerEwig({ modell, teams, ownTeamId, onSpieler }: Props) {
-  const [sort, setSort] = useState<Sort>({ k: "pp", d: -1 });
-  const [zeige, setZeige] = useState<Zeige>("alle");
-  const [bereich, setBereich] = useState<BlAchse | "alle">("alle");
-  const [disziplin, setDisziplin] = useState<string | null>(null);
-  const [dwert, setDwert] = useState<"pp" | "mp" | "schnitt">("pp");
+  const [sort, setSort] = useSeitenStand<Sort>("bl:spielerEwig:sort", { k: "pp", d: -1 });
+  const [zeige, setZeige] = useSeitenStand<Zeige>("bl:spielerEwig:zeige", "alle");
+  const [bereich, setBereich] = useSeitenStand<BlAchse | "alle">("bl:spielerEwig:bereich", "alle");
+  const [disziplin, setDisziplin] = useSeitenStand<string | null>("bl:spielerEwig:disziplin", null);
+  const [dwert, setDwert] = useSeitenStand<"pp" | "mp" | "schnitt">("bl:spielerEwig:dwert", "pp");
 
   const { spieler, disziplinen, saisons } = modell;
   const ctx = useMemo<TipCtx>(() => ({ teams, disziplinen }), [teams, disziplinen]);
@@ -394,37 +397,37 @@ export default function SpielerEwig({ modell, teams, ownTeamId, onSpieler }: Pro
         />
         <Kachel
           titel="Meiste Player Points"
-          bild={beste ? <Portrait s={beste} /> : null}
+          bild={beste ? <PortraitLink s={beste} playerId={beste.playerId} /> : null}
           wert={beste ? z(beste.pp) : "–"}
-          unter={beste ? <><em>{beste.name}</em> · {beste.e} Einsätze</> : null}
+          unter={beste ? <><em><SpielerLink id={beste.playerId}>{beste.name}</SpielerLink></em> · {beste.e} Einsätze</> : null}
           inhalt={top6(basis.nachPp, "Meiste Player Points", (s) => z(s.pp), ctx)}
         />
         <Kachel
           titel="Medaillen und Awards"
-          bild={nachPunkte ? <Portrait s={nachPunkte} /> : null}
+          bild={nachPunkte ? <PortraitLink s={nachPunkte} playerId={nachPunkte.playerId} /> : null}
           wert={nachPunkte ? z(nachPunkte.punkte) : "–"}
-          unter={nachPunkte ? <><em>{nachPunkte.name}</em> · {nachPunkte.plaetze.gold ?? 0} Gold</> : null}
+          unter={nachPunkte ? <><em><SpielerLink id={nachPunkte.playerId}>{nachPunkte.name}</SpielerLink></em> · {nachPunkte.plaetze.gold ?? 0} Gold</> : null}
           inhalt={top6(basis.nachMp, "Meiste Punkte aus Medaillen und Awards", (s) => <>{z(s.punkte)} <small>{z(s.mp)} + {s.awardPunkte}</small></>, ctx, LEGENDE_AWARDS.map((a) => `${a.l} ${a.w}`).join(", "))}
         />
         <Kachel
           titel="Meiste Goldmedaillen"
-          bild={gold && (gold.plaetze.gold ?? 0) > 0 ? <Portrait s={gold} /> : null}
+          bild={gold && (gold.plaetze.gold ?? 0) > 0 ? <PortraitLink s={gold} playerId={gold.playerId} /> : null}
           wert={gold && (gold.plaetze.gold ?? 0) > 0 ? <>{gold.plaetze.gold} <small>×</small></> : "–"}
-          unter={gold && (gold.plaetze.gold ?? 0) > 0 ? <em>{gold.name}</em> : "noch kein Gold"}
+          unter={gold && (gold.plaetze.gold ?? 0) > 0 ? <em><SpielerLink id={gold.playerId}>{gold.name}</SpielerLink></em> : "noch kein Gold"}
           inhalt={top6(basis.meistGold.filter((s) => (s.plaetze.gold ?? 0) > 0), "Meiste Goldmedaillen", (s) => `${s.plaetze.gold} ×`, ctx, "Gold = Platz 1 im Starterfeld eines Spieltags.")}
         />
         <Kachel
           titel="Meiste Einsätze"
-          bild={eins ? <Portrait s={eins} /> : null}
+          bild={eins ? <PortraitLink s={eins} playerId={eins.playerId} /> : null}
           wert={eins ? eins.e : "–"}
-          unter={eins ? <><em>{eins.name}</em> · {spanne(eins)}</> : null}
+          unter={eins ? <><em><SpielerLink id={eins.playerId}>{eins.name}</SpielerLink></em> · {spanne(eins)}</> : null}
           inhalt={top6(basis.meistEins, "Meiste Einsätze", (s) => s.e, ctx, "Höchstens ein Einsatz je Spieltag.")}
         />
         <Kachel
           titel="Beste Saison aller Zeiten"
-          bild={rekord ? <Portrait s={rekord.s} /> : null}
+          bild={rekord ? <PortraitLink s={rekord.s} playerId={rekord.s.playerId} /> : null}
           wert={rekord ? <>{z(rekord.x.pp)} <small>PP</small></> : "–"}
-          unter={rekord ? <><em>{rekord.s.name}</em> · {S(rekord.x.nr)}</> : "nach dem ersten Saisonende"}
+          unter={rekord ? <><em><SpielerLink id={rekord.s.playerId}>{rekord.s.name}</SpielerLink></em> · {S(rekord.x.nr)}</> : "nach dem ersten Saisonende"}
           inhalt={
             rekord ? (
               <TipInhalt titel="Beste Saisons aller Zeiten" zeilen={basis.beste.slice(0, 6).map(({ s, x }, i) => ({ l: `${i + 1}. ${s.name} · ${S(x.nr)} · ${teamName(ctx, x.teamId)}`, w: z(x.pp) }))} fuss="Nur abgeschlossene Saisons." />
@@ -433,16 +436,16 @@ export default function SpielerEwig({ modell, teams, ownTeamId, onSpieler }: Pro
         />
         <Kachel
           titel="Bester Schnitt je Einsatz"
-          bild={schnitt ? <Portrait s={schnitt} /> : null}
+          bild={schnitt ? <PortraitLink s={schnitt} playerId={schnitt.playerId} /> : null}
           wert={schnitt ? z(schnitt.schnitt, 2) : "–"}
-          unter={schnitt ? <><em>{schnitt.name}</em> · ab {basis.mindestEinsaetze} Einsätzen</> : `ab ${basis.mindestEinsaetze} Einsätzen`}
+          unter={schnitt ? <><em><SpielerLink id={schnitt.playerId}>{schnitt.name}</SpielerLink></em> · ab {basis.mindestEinsaetze} Einsätzen</> : `ab ${basis.mindestEinsaetze} Einsätzen`}
           inhalt={top6(basis.schnitt, "Bester Schnitt je Einsatz", (s) => z(s.schnitt, 2), ctx, `Gewertet ab ${basis.mindestEinsaetze} Einsätzen.`)}
         />
         <Kachel
           titel={eigenes?.name ?? "Mein Team"}
           mein
-          bild={<Wappen team={eigenes} className="bl-pt" />}
-          wert={meine[0] ? <>{basis.rang.get(meine[0].key)!.pp}. <small>{meine[0].name}</small></> : "–"}
+          bild={<WappenLink team={eigenes} teamId={ownTeamId} className="bl-pt" />}
+          wert={meine[0] ? <>{basis.rang.get(meine[0].key)!.pp}. <small><SpielerLink id={meine[0].playerId}>{meine[0].name}</SpielerLink></small></> : "–"}
           unter={meine[0] ? `${meine.filter((s) => basis.rang.get(s.key)!.pp <= 100).length} Spieler unter den ersten 100` : "noch keine Einsätze"}
           inhalt={
             meine.length ? (
@@ -497,7 +500,7 @@ export default function SpielerEwig({ modell, teams, ownTeamId, onSpieler }: Pro
                     </Tz>
                     <Tz className="li" inhalt={<TipStationen ctx={ctx} s={s} />}>
                       <span className="bl-stat">
-                        {wappen.map((t, i) => <Wappen key={t} team={teams.get(t)} className={i ? "bl-wp frueher" : "bl-wp"} />)}
+                        {wappen.map((t, i) => <WappenLink key={t} team={teams.get(t)} teamId={t} className={i ? "bl-wp frueher" : "bl-wp"} />)}
                         {vorn.length > 3 ? <i>+{vorn.length - 3}</i> : null}
                       </span>
                     </Tz>
@@ -597,7 +600,7 @@ export default function SpielerEwig({ modell, teams, ownTeamId, onSpieler }: Pro
                     <div className={`bl-lz${istMein(s) ? " mein" : ""}${s.status !== "aktiv" ? " alt" : ""}`} key={s.key}>
                       <span className="mi"><span className={`bl-rg r${i + 1}`}>{i + 1}</span></span>
                       <Tz className="li klick" inhalt={<TipWer ctx={ctx} s={s} rang={basis.rang.get(s.key)!} />} onClick={oeffne(s)} ausrichtung="links"><Wer s={s} /></Tz>
-                      <Tz className="mi" inhalt={<TipStationen ctx={ctx} s={s} />}><Wappen team={s.teamId ? teams.get(s.teamId) : undefined} /></Tz>
+                      <Tz className="mi" inhalt={<TipStationen ctx={ctx} s={s} />}><WappenLink team={s.teamId ? teams.get(s.teamId) : undefined} teamId={s.teamId} /></Tz>
                       <span>{c.e}</span>
                       <Tz className={`staerke${dwert === "pp" ? " sortsp" : ""}`} inhalt={<TipInhalt titel={`${disz.name} · ${s.name}`} zeilen={[...s.saisons.filter((x) => x.disz.get(disz.id)?.e).map((x) => ({ l: `${S(x.nr)} · ${teamName(ctx, x.teamId)} · ${x.disz.get(disz.id)!.e} Einsätze`, w: z(x.disz.get(disz.id)!.pp) })), { l: `${c.e} Einsätze`, w: z(c.pp), summe: true }]} />}>{z(c.pp)}</Tz>
                       <span className={dwert === "schnitt" ? "sortsp" : ""}>{z(c.pp / c.e, 2)}</span>

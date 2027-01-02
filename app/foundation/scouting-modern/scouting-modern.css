@@ -215,3 +215,5 @@
 .scm-wz.scm-gz { grid-template-columns: 2.9em minmax(0, 1.3fr) minmax(0, 0.9fr) minmax(0, 1.5fr) 6.2em minmax(0, 1fr) 4em 5em; }
 .scm-wz .qu { min-width: 0; color: var(--bc-tinte); font-size: 0.92em; line-height: 1.15; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
 .scm-pan-gz .scm-wl .scm-wz { min-height: 3.3em; }
+/* Bild-Link ins Profil (02.01.): der Link hat keinen eigenen Kasten, das Bild liegt wie vorher. */
+.bc-name.durch-link { display: contents !important; }

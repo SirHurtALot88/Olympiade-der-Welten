@@ -79,7 +79,7 @@ const vorsaison = (rang: boolean) => ({
 function spielstand(rang = true): GameState {
   return {
     season: { id: "season-2", name: "Saison 2", matchdayIds: ["m1", "m2"] },
-    seasonState: { seasonId: "season-2", seasonSnapshots: [vorsaison(rang)], awardsRegel: awardsRegelFuerNeueSaison("season-2"), standings: {} },
+    seasonState: { seasonId: "season-2", seasonSnapshots: [vorsaison(rang)], awardsRegel: awardsRegelFuerNeueSaison("season-2"), mvsErsatz: { seasonId: "season-2", ursprung: "neu", wechsel: [{ ab: null, format: "neu" }] }, standings: {} },
     rosters: IDS.map((playerId, i) => ({ playerId, teamId: "T1", salary: i + 1 })),
     players: IDS.map((id) => ({ id, name: `Spieler ${id}`, ovr: 60, rating: 60 })),
     teams: [{ teamId: "T1", name: "Team Eins", shortCode: "T1", logoPath: null }],
@@ -123,6 +123,13 @@ describe("Rangfolge aus der Vergabe-Rechnung", () => {
 });
 
 describe("Ansichts-Modell des Reiters", () => {
+  it("altes Spiel: die nach MVS vergebene Krone wird nicht mehr gezeigt", () => {
+    const gs = spielstand();
+    delete (gs.seasonState as { mvsErsatz?: unknown }).mvsErsatz;
+    const m = baueAwardsReiterModell(gs, "a", { saisonStand: saisonStand(gs), betrachterTeamId: null });
+    expect(m.zeilen.some((z) => z.id === "rb-mvs")).toBe(false);
+  });
+
   it("vergangene Saison: Medaille mit Vergleich, Rang ohne Podest, Sieger des Rueckblicks, Meisterschale", () => {
     const a = baue("a");
     expect(a.saisons.map((s) => s.kurz)).toEqual(["S1"]);
@@ -189,7 +196,7 @@ describe("Ansichts-Modell des Reiters", () => {
     const a = baue("a");
     const z = fasseAwardsZusammen(a);
     expect(z.liga).toMatchObject({ gold: 1, silber: 0, gesamt: 1 });
-    expect(z.titel.map((t) => t.label)).toEqual(["MVS-Krone", "Meisterschale"]);
+    expect(z.titel.map((t) => t.label)).toEqual(["Medaillen-Krone", "Meisterschale"]);
     expect(z.besteSaison).toMatchObject({ kurz: "S1", n: 3 });
     expect(vitrine(a).map((p) => p.id)).toEqual(["mvp", "rb-mvs", "meister"]);
     expect(a.wirkung).toMatchObject({ moral: 8, werbewert: 10 });

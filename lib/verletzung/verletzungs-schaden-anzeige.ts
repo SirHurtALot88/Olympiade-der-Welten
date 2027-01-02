@@ -66,6 +66,20 @@ export function schadenAnsichtVon(eintrag: VerletzungsSchadenRecord): SchadenAns
   };
 }
 
+/**
+ * Klartext je Attribut: „32 → 19, erholt sich auf 25“. `wert` ist der heutige, schon gesenkte Wert. Ist nichts mehr offen,
+ * bleibt es beim heutigen Wert. `null`, wenn an diesem Attribut kein Abzug steht.
+ */
+export function attributSchadenText(schaeden: readonly SchadenAnsicht[], attribut: string, wert: number | null): string | null {
+  const zeilen = schaeden.flatMap((s) => s.attribute.filter((a) => a.attribut === attribut));
+  const heute = zeilen.reduce((s, a) => s + a.heute, 0);
+  if (wert == null || heute <= 0) return null;
+  const ganz = (w: number) => Math.round(w).toLocaleString("de-DE");
+  const ziel = ganz(wert + heute - zeilen.reduce((s, a) => s + a.bleibt, 0));
+  const pfeil = `${ganz(wert + heute)} → ${ganz(wert)}`;
+  return ziel === ganz(wert) ? `${pfeil}, bleibt so` : `${pfeil}, erholt sich auf ${ziel}`;
+}
+
 /** Alle Folgeschaeden eines Spielers des eigenen Klubs, juengster zuerst; leer fuer Fremde oder ohne Regel. */
 export function verletzungsSchaedenFuer(gameState: GameState | null | undefined, playerId: string, viewerTeamId: string | null | undefined): SchadenAnsicht[] {
   if (!gameState || !viewerTeamId || !verletzungsSchadenAktivFuer(gameState)) return [];

@@ -111,6 +111,7 @@
 .kre tbody tr.kre-sel td:first-child { box-shadow: inset calc(0.22 * var(--spu)) 0 0 var(--kre-gold); }
 .kre tbody tr.kre-mein-zeile td { background: rgba(98, 211, 148, 0.07); }
 .kre tbody tr.kre-mein-zeile.kre-sel td { background: rgba(240, 195, 90, 0.12); }
+.kre .bc-name.kre-bl { display: inline-flex; flex: none; line-height: 0; overflow: visible; }
 .kre-nm { display: flex; align-items: center; gap: calc(0.6 * var(--spu)); min-width: 0; }
 .kre-ph { width: calc(2 * var(--spu)); height: calc(2 * var(--spu)); border-radius: calc(0.4 * var(--spu)); border: 1px solid var(--bc-linie); object-fit: cover; flex: none; background: var(--bc-flaeche-2, #1a2231); display: inline-block; }
 .kre-nm b { display: block; white-space: nowrap; min-width: 0; padding-right: 0.3em; font: 700 calc(1.12 * var(--spu)) / 1 var(--bc-haus); font-style: italic; color: var(--bc-creme); overflow: hidden; text-overflow: ellipsis; }

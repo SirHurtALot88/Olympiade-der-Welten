@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { TEAM_SEITE_EREIGNIS } from "@/lib/foundation/profil-ruf";
 
 import "./liga-geld.css";
 
@@ -20,8 +21,14 @@ export default function LigaGeldKnopf({ gameState, teamId, className = "lgd-knop
       e.stopPropagation();
       setOffen(false);
     };
+    // Ein Klick auf einen Klubnamen öffnet die Teamseite; das Fenster läge sonst davor.
+    const zu = () => setOffen(false);
     window.addEventListener("keydown", taste, true);
-    return () => window.removeEventListener("keydown", taste, true);
+    window.addEventListener(TEAM_SEITE_EREIGNIS, zu);
+    return () => {
+      window.removeEventListener("keydown", taste, true);
+      window.removeEventListener(TEAM_SEITE_EREIGNIS, zu);
+    };
   }, [offen]);
   return (
     <>

@@ -15,9 +15,9 @@ const depth = lies("app/foundation/team-modern/TeamDepthChart.tsx");
 const css = lies("app/foundation/team-modern/team-modern.css");
 
 describe("Team-Seite: Verdrahtung", () => {
-  it("Schiene und Primaernavigation heissen „Team“, nicht „Teams“", () => {
-    expect(lies("lib/foundation/foundation-nav-config.ts")).toMatch(/\{ id: "teams", label: "Team",/);
-    expect(lies("lib/foundation/tabs/foundation-page-module-helpers.tsx")).toMatch(/\{ id: "teams", label: "Team",/);
+  it("Schiene und Primaernavigation heissen „Kader“, nicht „Teams“", () => {
+    expect(lies("lib/foundation/foundation-nav-config.ts")).toMatch(/\{ id: "teams", label: "Kader",/);
+    expect(lies("lib/foundation/tabs/foundation-page-module-helpers.tsx")).toMatch(/\{ id: "teams", label: "Kader",/);
   });
 
   it("der Host rendert TeamModern, der alte Neue Look haengt nicht mehr im Pfad", () => {
@@ -45,8 +45,8 @@ describe("Team-Seite: Karten", () => {
     expect(modern).toMatch(/vkSichtbar: eigenesTeam/);
   });
 
-  it("MVS (nur noch in der Liste, 27.12.), PP und Achsenwerte laufen über die gemeinsamen Formatierer", () => {
-    expect(modern).toContain("formatMvsKarte(s.mvs)");
+  it("PP und Achsenwerte laufen über die gemeinsamen Formatierer", () => {
+    expect(modern).not.toContain("MVS");
     expect(modern).toContain("formatPpKarte(s.pps)");
     expect(modern).toContain("formatAchsenWert(werte[a])");
   });

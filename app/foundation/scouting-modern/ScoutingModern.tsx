@@ -36,6 +36,7 @@ import "./scouting-modern.css";
 import { traitAnzeige } from "@/lib/traits/trait-anzeige";
 import { tastenBereich, tastenListe } from "@/lib/foundation/tastatur-fenster";
 import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
+import { SpielerLink } from "@/components/foundation/broadcast";
 
 const STUFEN = [
   { level: 0, label: "Gesichtet" },
@@ -483,7 +484,7 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
                         ▼
                       </button>
                     </span>
-                    <Portrait id={e.playerId} name={e.playerName} />
+                    <SpielerLink id={e.playerId} als="span" className="durch-link"><Portrait id={e.playerId} name={e.playerName} /></SpielerLink>
                     <span className="nm">
                       <b>
                         <NamenLink als="span" onOpen={() => onOpenPlayer(e.playerId)} titel={`${e.playerName} · Spielerprofil öffnen`} testId="scouting-name">
@@ -679,10 +680,10 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
     return (
       <div className="scm-kopf3">
         <i className="bg" style={{ backgroundImage: `url(${getPlayerPortraitBrowserUrl(e.playerId, null, null)})` }} />
-        <Portrait id={e.playerId} name={e.playerName} gross />
+        <SpielerLink id={e.playerId} als="span" className="durch-link"><Portrait id={e.playerId} name={e.playerName} gross /></SpielerLink>
         <div>
           <Mk klasse={s.klasse}>{s.label}</Mk> <Mk>{scoutingNebelAus ? "Vollständig (Nebel aus)" : STUFEN[Math.max(0, Math.min(5, e.effectiveScoutingLevel))].label}</Mk>
-          <h3>{e.playerName}</h3>
+          <h3><SpielerLink id={e.playerId} als="span">{e.playerName}</SpielerLink></h3>
           <KlasseZeile klasse={e.className} rasse={e.race} />
           {extra}
         </div>
@@ -778,7 +779,7 @@ export default function ScoutingModern(props: ScoutingHubV2ClientProps) {
           const s = statusVon(e);
           return (
             <button key={e.playerId} type="button" data-testid="scouting-mini" aria-current={gewaehlt?.playerId === e.playerId ? "true" : undefined} className={`scm-mini${gewaehlt?.playerId === e.playerId ? " an" : ""}`} onClick={() => waehle(e.playerId)}>
-              <Portrait id={e.playerId} name={e.playerName} />
+              <SpielerLink id={e.playerId} als="span" className="durch-link"><Portrait id={e.playerId} name={e.playerName} /></SpielerLink>
               <span>
                 <b>
                   <NamenLink als="span" onOpen={() => onOpenPlayer(e.playerId)} titel={`${e.playerName} · Spielerprofil öffnen`} testId="scouting-mini-name">

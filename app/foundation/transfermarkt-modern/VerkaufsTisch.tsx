@@ -27,6 +27,8 @@ import type { FoundationRoomContext } from "@/lib/room/foundation-room-context-c
 import { betragC, de } from "./tm-format";
 import { AbschiedZeile, BoardBilanzZeile, KaderraengeWennErGeht, useVerkaufsKontext, VerkaufsSpielerSpalte } from "./verkaufs-kontext";
 import "./transfermarkt-modern.css";
+import { SpielerLink } from "@/components/foundation/broadcast";
+import { useZuBeiTeamseite } from "@/app/foundation/verhandlung/use-zu-bei-teamseite";
 
 /**
  * VERKAUFSFENSTER (Chris 29.11., Mockup `public/mockups/team-seite-modern-28-11.html`, Fenster „Verkaufen“): dasselbe Fenster wie der
@@ -66,6 +68,7 @@ export default function VerkaufsTisch(props: VerkaufsTischProps) {
   const [aufloesenOffen, setAufloesenOffen] = useState(false);
   const [interesseOffen, setInteresseOffen] = useState(false);
   useEscSchliesst(!beschaeftigt && !aufloesenOffen && !interesseOffen, props.onSchliessen);
+  useZuBeiTeamseite(props.onSchliessen);
 
   const { info, besteDisziplin, bild, gehalt, laufzeit, vertragBis, mw, preis } = useVerkaufsKontext({ subject, preview, gameState, teamId });
   const restgehalt = preview?.buyoutCost ?? 0;
@@ -172,7 +175,7 @@ export default function VerkaufsTisch(props: VerkaufsTischProps) {
         <div className="dlg kurz">
           <div className="dk">
             <em>{frisch ? "Verkauf gesperrt" : preview?.aufloesung ? (vormerkModus ? "Auflösung zusagen" : "Auflösung") : vormerkModus && !mitVermittler ? "Verkauf zusagen" : "Verkauf"}</em>
-            <h2>{subject.playerName}</h2>
+            <h2><SpielerLink id={subject.playerId} als="span">{subject.playerName}</SpielerLink></h2>
             <span className="sp" />
             {/* In der Kopfzeile, damit die Verkaufsspalte keine Höhe verliert. */}
             {interesse ? <WerIhnWillKopf ansicht={interesse} onOeffnen={() => setInteresseOffen(true)} /> : null}

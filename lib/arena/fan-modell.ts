@@ -43,6 +43,12 @@ export const FAN_KONFIG = {
   stern: 1200,
   /** Stern-Gewichte darunter zaehlen nicht. */
   sternMin: 0.05,
+  /** TOPSTAR-ZUSCHLAG (02.01., Regel `topstarFans`): Prozent mehr Fans bei Stern-Gewicht 1, solange der Spieler im Kader steht. */
+  topstarMaxProzent: 5,
+  /** Wer weniger braechte, ist kein Topstar. */
+  topstarMinProzent: 1,
+  /** Weiche Bremse statt Deckel: der zweite Star zaehlt so viel, der dritte das Quadrat davon usw. */
+  topstarFolgeFaktor: 0.5,
   /** Schranke je Saison, Anteil am Saisonstart. */
   minSaison: 0.85,
   maxSaison: 1.3,
@@ -72,6 +78,29 @@ export function sternGewicht(marketability: number, leistungPerz: number): numbe
 /** Fan-Wirkung eines Zu- oder Abgangs: Kauf positiv, Verkauf (auch Vertragsende) negativ. */
 export function sternFans(gewicht: number, kauf: boolean): number {
   return (kauf ? 1 : -1) * gewicht * FAN_KONFIG.stern;
+}
+
+/** Topstar-Zuschlag eines Kaders: je Star 1 bis 5 % nach Stern-Gewicht, jeder weitere halb so viel wie sein Platz davor. Rein. */
+export function topstarZuschlag(kader: Record<string, { w: number; n: string }>): { bonus: number; stars: Array<{ id: string; n: string; prozent: number }> } {
+  const stars = Object.entries(kader)
+    .map(([id, m]) => ({ id, n: m.n, prozent: m.w * FAN_KONFIG.topstarMaxProzent }))
+    .filter((s) => s.prozent >= FAN_KONFIG.topstarMinProzent)
+    .sort((a, b) => b.prozent - a.prozent || a.id.localeCompare(b.id))
+    .map((s, i) => ({ ...s, prozent: Math.round(s.prozent * FAN_KONFIG.topstarFolgeFaktor ** i * 10) / 10 }));
+  return { bonus: Math.round(stars.reduce((sum, s) => sum + s.prozent, 0) * 10) / 1000, stars };
+}
+
+const prozentText = (p: number) => p.toLocaleString("de-DE", { maximumFractionDigits: 1 });
+
+/** Die eine sichtbare Zeile zum Zuschlag ("+7,1 % Fans durch Tyrael, Inarios") und die Erklaerung fuer den Hover; `null` ohne Topstar. */
+export function topstarAnzeige(stand: { bonus: number; stars: ReadonlyArray<{ n: string; prozent: number }> } | undefined): { zeile: string; hover: string } | null {
+  if (!stand || stand.bonus <= 0 || stand.stars.length === 0) return null;
+  const namen = stand.stars.slice(0, 2).map((s) => s.n).join(", ");
+  const rest = stand.stars.length - 2;
+  return {
+    zeile: `+${prozentText(stand.bonus * 100)} % Fans durch ${namen}${rest > 0 ? ` und ${rest} weitere` : ""}`,
+    hover: `${stand.stars.map((s) => `${s.n}: +${prozentText(s.prozent)} %`).join(" · ")}. Gilt, solange sie im Kader stehen. Jeder weitere Topstar zählt halb so viel.`,
+  };
 }
 
 export type SpieltagFanEingabe = {

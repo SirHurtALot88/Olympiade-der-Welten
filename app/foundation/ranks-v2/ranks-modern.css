@@ -46,6 +46,7 @@
 .rk-pk { flex: none; display: flex; align-items: center; gap: 0.5em; padding: 0.5em 0.75em; border-bottom: 1px solid var(--bc-linie); min-height: 2.85em; }
 .rk-pk h2 { margin: 0; font: 400 1.2em/1 var(--bc-haus); color: var(--bc-creme); white-space: nowrap; }
 .rk-sp { flex: 1; }
+.bc-name.rk-bl { display: inline-flex; flex: none; line-height: 0; overflow: visible; }
 .rk-hin { font-size: 0.84em; color: var(--bc-stumm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rk-bereich { color: var(--bc-leise); font-weight: 600; white-space: nowrap; }
 .rk-liga-wahl { display: inline-flex; align-items: center; min-width: 0; align-self: center; }

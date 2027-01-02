@@ -101,6 +101,7 @@ async function begleiten() {
   const tick = agent.begleiter({ commit: process.env.OLY_LOKAL_COMMIT ?? "" });
   // Eigener Takt: auch waehrend einer langen Uebertragung zeigt das Spiel, dass der Abgleich laeuft.
   agent.lebenszeichen();
+  void agent.bilder();
   setInterval(() => agent.lebenszeichen(), 10_000).unref();
   let ende = false;
   const beenden = async () => {

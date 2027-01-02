@@ -7,6 +7,8 @@ import "./arena-hud-bruecke.css";
 import { getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
 import { getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
 import type { DisciplineTeamResolvePreview } from "@/lib/resolve/legacy-matchday-resolve-types";
+import { SpielerLink } from "@/components/foundation/broadcast";
+import "@/app/foundation/battle-arena/arena-links.css";
 
 /**
  * ARENA OHNE MOTOR-SPIEL IM NEUEN HUD-RAHMEN (16.12., Chris: „bei allen 20 Disziplinen das neue Layout/HUD, auch wenn die Disziplin
@@ -71,7 +73,9 @@ function Spielerliste({ zeile, verdeckt }: { zeile: ZeileOderNull; verdeckt: boo
       {spieler.map((s) => (
         <li key={`${s.playerId}-${s.slotIndex}`} className={s.isCaptain ? "bk-kapitaen" : undefined} title={s.isCaptain ? "Kapitän" : undefined}>
           <span className="bk-slot">{s.slotIndex + 1}</span>
-          <span className="bk-name">{s.playerName}</span>
+          <span className="bk-name">
+            <SpielerLink id={s.playerId} als="span" className="ba-link">{s.playerName}</SpielerLink>
+          </span>
           <span className="bk-balken" aria-hidden>
             <i style={{ width: verdeckt ? "0%" : `${Math.min(100, (Math.abs(s.pointsAwarded ?? 0) / hoechst) * 100)}%` }} />
           </span>

@@ -2,6 +2,7 @@
  * SPORT UND MENSCHEN (Z01 bis Z28, Abschnitt 9.2). Jede Funktion liefert Kandidaten nur, wenn es etwas zu melden gibt.
  * Fassungen sind fertige Saetze; eingesetzt werden nur Namen und Zahlen. Eine Pointe je Meldung, keine ueber Verletzungen.
  */
+import { spanneDativ } from "@/lib/verletzung/verletzungs-spanne";
 import { andereLigaAbschluss, endstandSaetze } from "@/lib/zeitung/bausteine-sonder";
 import { z14 } from "@/lib/zeitung/vorschau";
 import { folge, frisch, klub, naechsterGegner, rangSprung, sortiert, summeJeSpieler, verlauf, zeile, type Kandidat, type Lage } from "@/lib/zeitung/baustein";
@@ -556,7 +557,7 @@ function z23(lage: Lage): Kandidat[] {
           satz`Verletzung ${K.bei}: ${P.n} fehlt.`,
           e.rolle === "leistungstraeger" ? satz`${K.Nom} ${K.v("verliert", "verlieren")} eine Stütze: ${P.n}.` : satz`Ausfall ${K.bei}.`,
         ]);
-        const dauer = v.spieltage === 1 ? "am nächsten Spieltag" : `in den nächsten ${zahlwort(v.spieltage)} Spieltagen`;
+        const dauer = v.dauer.min !== v.dauer.max ? `in den nächsten ${spanneDativ(v.dauer)}` : v.dauer.max === 1 ? "am nächsten Spieltag" : `in den nächsten ${zahlwort(v.dauer.max)} Spieltagen`;
         const diagnose = v.diagnose ? ` Diagnose: ${v.diagnose}.` : "";
         const rest = lage.tag.verletzte.length - 1;
         return {

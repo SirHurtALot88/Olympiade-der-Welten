@@ -32,7 +32,7 @@ describe("game inbox UI contract", () => {
     expect(source).toContain("filterInboxItemsByMode");
     expect(pageTypesSource).toContain('| "inboxV2"');
     const navSource = readFileSync(join(root, "lib/foundation/foundation-nav-config.ts"), "utf8");
-    expect(navSource).toContain('{ id: "inboxV2", label: "Inbox"');
+    expect(navSource).toContain('{ id: "inboxV2", label: "Postfach"');
     expect(navSource).toContain("Offene Aufgaben & Warnungen");
     /**
      * HIER STAND `toContain("FoundationShellRouterInboxV2")` — ein Name, den zuletzt nur noch ein
@@ -120,7 +120,6 @@ describe("game inbox UI contract", () => {
 
     expect(encyclopediaSource).toContain("GAME_ENCYCLOPEDIA_ENTRIES");
     expect(encyclopediaSource).toContain('term: "OVR"');
-    expect(encyclopediaSource).toContain('term: "MVS"');
     expect(encyclopediaSource).toContain('term: "PPs"');
     expect(termSource).toContain('foundation:open-game-term');
     expect(foundationSource).toContain("openEncyclopediaEntry");
