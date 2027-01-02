@@ -2,6 +2,7 @@
  * DIE INNENSEITEN (02.01.): Tabellen, Ergebnisse, Wechselliste, Ausland, Verletzte, Extrablatt. Rein aus gebuchten Zahlen zum
  * Spieltag `nr`, deshalb auch fuer alte Ausgaben baubar. Oeffentlich ist nur, was hier steht (keine Kassen, Gehaelter, Leihen).
  */
+import { managerZiele } from "@/lib/namen/manager";
 import { bauzeitFuerStufe } from "@/lib/facilities/bauzeit-tabelle";
 import { FACILITY_CATALOG_BY_ID } from "@/lib/facilities/facility-catalog";
 import { gedaechtnisVon } from "@/lib/text/textbausteine";
@@ -206,7 +207,7 @@ export function baueBlatt({ haupt, neben, andere, nr, juengste }: BlattEingabe):
       const inhalt = k.baue("F");
       const plan = gs.seasonState.disciplineSchedule?.find((e) => e.matchdayId === naechster);
       const disziplinen = [plan?.discipline1, plan?.discipline2].flatMap((d) => (d ? [d.displayName ?? d.disciplineId] : [])).join(" und ");
-      const ziele = [...haupt.klubs.values(), ...haupt.andere.values()].map((x) => ({ art: "klub" as const, id: x.id, name: x.name }));
+      const ziele = [...[...haupt.klubs.values(), ...haupt.andere.values()].map((x) => ({ art: "klub" as const, id: x.id, name: x.name })), ...managerZiele(gs)];
       morgen = { titel: verlinkeText(inhalt.titel, ziele), text: inhalt.text.map((t) => verlinkeText(t, ziele)), disziplinen };
     }
   }

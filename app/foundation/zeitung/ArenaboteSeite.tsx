@@ -79,12 +79,12 @@ function Schrift({ text, ziele }: { text: Text; ziele: Ziele }) {
           <span key={i}>{i > 0 && typeof text[i - 1] !== "string" ? s.slice(zeichen(s).length) : s}</span>
         ) : (
           <span key={i} className={`arb-halt${s.info ? " mit-karte" : ""}`}>
-            <button type="button" className="arb-name" onClick={() => (s.art === "spieler" ? ziele.onOpenPlayer(s.id) : ziele.onOpenTeam(s.id))}>
+            <button type="button" className="arb-name" onClick={() => (s.art === "spieler" ? ziele.onOpenPlayer(s.id) : ziele.onOpenTeam(s.klubId ?? s.id))}>
               {s.name}
             </button>
             {s.kuerzel ? <small className="arb-kz"> {s.kuerzel}</small> : null}
             {zeichen(text[i + 1])}
-            {s.art === "spieler" && s.info ? <NamenKarte name={s.name} info={s.info} /> : null}
+            {s.art !== "klub" && s.info ? <NamenKarte name={s.name} info={s.info} /> : null}
           </span>
         ),
       )}
@@ -551,7 +551,7 @@ function Marktseite({ a, b, ziele, knopf }: { a: Ausgabe; b: Blatt; ziele: Ziele
           <div>
             <h2>{b.markt.anzahl === 1 ? "Ein Wechsel ist fest" : `${b.markt.anzahl} Wechsel sind fest`}</h2>
             <p>
-              Zusammen {cbetrag(b.markt.summe)}. {b.markt.ausland ? `${b.markt.ausland} davon gehen ins Ausland.` : ""} {neu.length ? `Neu dabei: ${neu.map((z) => z.spieler.name).join(", ")}.` : ""}
+              Zusammen {cbetrag(b.markt.summe)}. {b.markt.ausland ? `${b.markt.ausland} davon gehen ins Ausland.` : ""} {neu.length ? <>Neu dabei: <Schrift text={[...neu.flatMap((z, i): Text => [...(i ? [", "] : []), { art: "spieler", id: z.spieler.id, name: z.spieler.name }]), "."]} ziele={ziele} /></> : null}
             </p>
             <WechselTabelle zeilen={b.markt.zeilen} ziele={ziele} />
           </div>

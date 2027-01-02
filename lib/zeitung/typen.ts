@@ -4,7 +4,7 @@
  */
 
 /** Ein Textstueck: Klartext oder ein anklickbarer Spieler- bzw. Klubname. */
-export type Stueck = string | { art: "spieler" | "klub"; id: string; name: string; /** Klubkuerzel hinter einem Spielernamen. */ kuerzel?: string; /** Karte beim Drueberfahren (nur Geschichten). */ info?: NamenInfo };
+export type Stueck = string | { art: "spieler" | "klub" | "manager"; id: string; name: string; /** Nur Manager: der Klub, dessen Seite der Klick oeffnet. */ klubId?: string; /** Klubkuerzel hinter einem Spielernamen. */ kuerzel?: string; /** Karte beim Drueberfahren (nur Geschichten). */ info?: NamenInfo };
 export type NamenInfo = { klasse: string | null; verein: string | null; bild: string | null; initialen: string };
 export type Text = Stueck[];
 
