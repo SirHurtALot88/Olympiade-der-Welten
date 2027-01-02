@@ -103,7 +103,8 @@
         // Konzept "schon trägt" -- kein neuer rr()-Aufruf.
         const eigenePunkte=(r?r.punkte:0)+(serviert?TENNIS_AUFSCHLAG_H:0);
         const gegnerPunkte=(rg?rg.punkte:eigenePunkte)+(!serviert&&serverSeite!=null?TENNIS_AUFSCHLAG_H:0);
-        const vorsprung=Math.abs(eigenePunkte-gegnerPunkte);
+        // Bei ausgelosten Baellen kann auch die Seite mit weniger Punkten gewinnen: dann kein Vorsprung (kein Ass/Winner).
+        const vorsprung=tennisBallLos()&&r&&rg&&(eigenePunkte<gegnerPunkte)===warGewinner?0:Math.abs(eigenePunkte-gegnerPunkte);
         const geometrie=tennisPlatzGeometrie();
         const gegnerSeite=1-u.side; // 0=oben/topY, 1=unten/botY (s. zeichneTennis() fyOben/fyUnten)
         const cornerHash=kuerHash(u.id,u.aktuell*7+2), stilHash=kuerHash(u.id,u.aktuell*7+5);
@@ -781,11 +782,18 @@
       const pa=ra.punkte+(server===0?TENNIS_AUFSCHLAG_H:0);
       const pb=rb.punkte+(server===1?TENNIS_AUFSCHLAG_H:0);
       let gewinner;
-      if(pa>pb)gewinner=0;
+      if(tennisBallLos())gewinner=tennisBallZahl(i+"|"+r+"|"+a.n+"|"+b.n+"|"+ra.marge+"|"+rb.marge)<1/(1+Math.exp(-(pa-pb)/TENNIS_BALL_SPANNE))?0:1;
+      else if(pa>pb)gewinner=0;
       else if(pb>pa)gewinner=1;
       else gewinner=(ra.marge??0)>=(rb.marge??0)?0:1;
       ra.punktGewinner=gewinner; rb.punktGewinner=gewinner;
       ra.aufschlag=server; rb.aufschlag=server;
+    }
+    // Ausgeloste Baelle: Verlauf und Vorteil zaehlen in Baellen, damit Kurve, Druckmesser und Banner zum Ausgang passen.
+    if(tennisBallLos()){
+      let lauf=0; const verlauf=[];
+      for(let r=0;r<art.rundenN;r++){ const ra=a.runden[r]; if(ra&&ra.punktGewinner!=null)lauf+=ra.punktGewinner===0?1:-1; verlauf.push(lauf); }
+      a.vorteil=lauf; b.vorteil=-lauf; a.verlauf=verlauf; b.verlauf=verlauf.map(v=>-v);
     }
   }
 

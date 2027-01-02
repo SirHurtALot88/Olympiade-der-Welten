@@ -1,3 +1,4 @@
+import { tennisBallUmschlag } from "@/lib/resolve/tennis-ball";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -209,6 +210,8 @@ export function berechneArenaEingabeHash(input: {
       ...(input.disciplineId === "hockey" && hockeyModusFuer(input.gameState, input.matchdayId) === "shootout" ? { hockeyModus: "shootout" } : {}),
       // FORMAT-VARIANTEN (29.11., lib/resolve/format-varianten.ts): Spurt nur in einer Saison mit Ziehung -- ohne Ziehung behaelt
       // der Spurt-Vorlauf seinen Hash (der Motor zieht dann per Saat, wie vorher). Hockey und Breaking laufen ueber ihre Felder.
+      // TENNIS-BALL (02.01., lib/resolve/tennis-ball.ts): nur fuer Tennis und nur unter "neu".
+      ...(input.disciplineId === "tennis" ? tennisBallUmschlag(input.gameState, "tennis", input.matchdayId) : {}),
       ...(input.disciplineId === "spurt" ? spurtFormatUmschlag(input.gameState, input.matchdayId) : {}),
       // SPURT TACKLE NUR BEI NAEHE (23.12., lib/resolve/spurt-tackle-naehe.ts): nur unter "neu" -- ein Vorlauf mit der alten Reichweite behaelt seinen Hash.
       ...(input.disciplineId === "spurt" ? spurtTackleNaeheUmschlag(input.gameState, input.matchdayId) : {}),

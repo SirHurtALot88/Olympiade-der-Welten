@@ -77,6 +77,8 @@ Ein Konzept, das eine dieser Fragen mit Nein beantwortet, wird Chris nicht vorge
 - **Die letzten 10 % kommen später:** Kommentare, Sprachaufnahmen und teure Animationen.
 - **Stand 30.12.:** Alle 20 haben eine neue isometrische Bühne und eine Anzeige; im Mittel rund die Hälfte des Ziels (29.12.: 52 %). Tauziehen (Gewichtheben, drei Züge) gibt es in neuen Spielen. Groß fehlen noch: Wagen (Battlefield), Rundlauf (Tennis), Boulder-Halle (Climbing), Lebendschach, Football mit Graben und Korb, Casting (Showcase). Verletzungen im Bild, Freundschaften und Anweisungen fehlen in den meisten Disziplinen. Das Climbing-Format „Mauersturm“ (2 gegen 2 bis 6 gegen 6: zwei Burgen zugleich, je Team wirft einer beim Gegner mit begrenztem Vorrat und berät sich, neutrale Schiris werfen auf beide gleich, Kletterer warnen, schirmen und helfen einander) ist seit 31.12. in neuen Spielen an (`abnahme-arena.md`). Im Projektordner: `plan/disziplin-fassungen-30-12.md`.
 
+**Tennis** (Chris, 02.01., neue Spiele): Wer einen Ballwechsel gewinnt, wird nach dem Punktabstand ausgelost. Der Stärkere bleibt klar vorn, ein Außenseiter holt aber Bälle und manchmal sein Einzel (`abnahme-arena.md`).
+
 ## Arena als Sportübertragung
 
 - **Sie fühlt sich an wie eine moderne Sportübertragung (vor allem Formel 1, dazu NBA 2K).** Keine Zufallszahlen über den Köpfen. Stand, Position, Zeit und Rückstand stehen in Tabellen bzw. Einblendungen.
