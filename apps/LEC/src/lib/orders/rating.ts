@@ -164,6 +164,21 @@ export interface OrderRating {
   hint: string | null;
 }
 
+/** eBay-Käuferversand ins Ausland: Grundsatz plus 0,25 € je weiterem Artikel (Chris, 02.01.2027). */
+export const VERSAND_JE_WEITEREM_ARTIKEL = 0.25;
+/** Höchster Grundsatz im Ausland (9,99 €); mehr als Grundsatz + 0,25 € je weiterem Artikel kann ein Käufer nicht gezahlt haben. */
+const VERSAND_GRUNDSATZ_MAX = 9.99;
+
+/**
+ * Glaubwürdiger Käuferversand? Bei mehreren Artikeln darf er höchstens 9,99 € + 0,25 € je weiterem Artikel sein. Ein Wert darüber (Billbee hatte am 02.01.2027
+ * kurz 14 × 6,49 € für 14 Karten) ist ein Importfehler: er wird nicht übernommen, der echte Wert kommt beim nächsten Abruf.
+ */
+export function versandPlausibel(versand: number | null | undefined, stueck: number): boolean {
+  if (versand == null) return true;
+  if (!(stueck >= 2)) return true;
+  return versand <= VERSAND_GRUNDSATZ_MAX + VERSAND_JE_WEITEREM_ARTIKEL * (stueck - 1) + 0.005;
+}
+
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
 export function starsForProfit(profit: number): StarCount | null {
@@ -265,7 +280,9 @@ export function rateOrder(input: OrderRatingInput): OrderRating {
   // Verpackung: bei Regelbesteuerung netto (Vorsteuer), Porto (Briefmarken) ohne USt unveraendert.
   const packaging = u ? shipping.packaging / (1 + u.satz) : shipping.packaging;
   // Versand, den der Kaeufer zahlt: Wert aus Billbee, sonst bei Ausland der uebliche Satz, im Inland nichts.
-  const shippingIncome = input.shippingPaid != null && input.shippingPaid >= 0 ? input.shippingPaid : foreign ? shipSettings.foreignBuyerPays : 0;
+  // Rückfall ohne echten Wert (oder bei unglaubwürdigem Wert): Grundsatz plus 0,25 € je weiterem Artikel.
+  const echt = input.shippingPaid != null && input.shippingPaid >= 0 && versandPlausibel(input.shippingPaid, units);
+  const shippingIncome = echt ? (input.shippingPaid as number) : foreign ? shipSettings.foreignBuyerPays + VERSAND_JE_WEITEREM_ARTIKEL * Math.max(0, units - 1) : 0;
   // eBay-Provision auf den Gesamtbetrag der Bestellung, also Artikel PLUS Versand vom Kaeufer (Chris, 08.12.2026: „die eBay-Gebuehren
   // fallen doch auch auf den Versand an“). Vorher nur auf den Artikelpreis; bei Auslandsbestellungen mit 9,99 € Versand fehlte so rund 0,60 €.
   const { fee, kind } = orderFee(revenue + shippingIncome, settings, placedAt, promo);
