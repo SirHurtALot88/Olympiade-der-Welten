@@ -405,7 +405,9 @@ async function main() {
         if (a.schiene && geladen) {
           await schliesseBriefing(page);
           const knopf = page.getByTestId(`foundation-nav-${a.id}`);
-          if (await knopf.count()) {
+          // Nur sichtbare Menueknoepfe klicken: Eintraege in zugeklappten Gruppen stehen im Baum, und jeder Klickversuch
+          // kostete dort 30 s Warten je Ansicht (PR #4063: Zeitbudget nach 15 von 35 Ansichten aufgebraucht).
+          if (await knopf.first().isVisible().catch(() => false)) {
             await knopf.first().click({ timeout: 10000 }).catch(() => {});
             geklickt = await page.waitForSelector(`[data-testid="foundation-nav-${a.id}"][aria-current="page"]`, { timeout: 20000 }).then(() => true).catch(() => false);
           }
