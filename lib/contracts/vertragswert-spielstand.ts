@@ -7,6 +7,7 @@
  * EINE RECHENSTELLE: KI-Kauf, KI-Verlaengerung, Verkaufsplaner, Vertragsaufloesung und die Verhandlungsansicht des Menschen lesen
  * diese Funktionen (gezeigt = gebucht). Regel-Stempel `seasonState.wirtschaftsRegeln.vertragsPlan` (`vertragsPlanAktiv`).
  */
+import { potenzialStaerkeFuer } from "@/lib/resolve/potenzial-staerke";
 import { menschenTeilAktiv } from "@/lib/resolve/menschen-regel";
 import { vertragsendeOhneGeldFuer } from "@/lib/resolve/vertragsende-ohne-geld";
 import { gehaltskurveFaktorFuer } from "@/lib/contracts/gehaltskurve";
@@ -166,7 +167,9 @@ export function vertragswertTeamKontext(gameState: GameState, teamId: string): V
 
 const potenzialMittelCache = new WeakMap<object, number>();
 
-function aktuelleStaerke(player: Player): number {
+function aktuelleStaerke(gameState: GameState, player: Player): number {
+  // Mit dem Stempel `potenzialStaerke` steht das Potenzial auf der Skala der Attribute (`lib/resolve/potenzial-staerke.ts`).
+  if (gameState.seasonState?.potenzialStaerke === "neu") return potenzialStaerkeFuer(gameState, player) ?? 0;
   const werte = [player.coreStats?.pow ?? 0, player.coreStats?.spe ?? 0, player.coreStats?.men ?? 0, player.coreStats?.soc ?? 0].sort((a, b) => b - a);
   return (werte[0]! + werte[1]! + werte[2]!) / 3;
 }
@@ -183,13 +186,13 @@ export function potenzialAbstand(gameState: GameState, player: Player): number |
     for (const rec of gameState.playerPotential ?? []) {
       const p = byId.get(rec.playerId);
       if (!p || typeof rec.hiddenPotentialScore !== "number" || !Number.isFinite(rec.hiddenPotentialScore)) continue;
-      summe += rec.hiddenPotentialScore - aktuelleStaerke(p);
+      summe += rec.hiddenPotentialScore - aktuelleStaerke(gameState, p);
       n += 1;
     }
     mittel = n > 0 ? summe / n : 0;
     potenzialMittelCache.set(quelle, mittel);
   }
-  return pot - aktuelleStaerke(player) - mittel;
+  return pot - aktuelleStaerke(gameState, player) - mittel;
 }
 
 function vorliebeSignal(gameState: GameState, player: Player): number | null {

@@ -997,6 +997,7 @@ services:
       OLY_AUSLAND_AUF_ABSTIEG: ${OLY_AUSLAND_AUF_ABSTIEG:-}
       # potenzial-unsicher (lib/resolve/potenzial-unsicher.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_POTENZIAL_UNSICHER: ${OLY_POTENZIAL_UNSICHER:-}
+      OLY_POTENZIAL_STAERKE: ${OLY_POTENZIAL_STAERKE:-}
       # spieler-wuensche (lib/resolve/spieler-wuensche.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_SPIELER_WUENSCHE: ${OLY_SPIELER_WUENSCHE:-}
       # einsatz-pp (lib/resolve/einsatz-pp.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
