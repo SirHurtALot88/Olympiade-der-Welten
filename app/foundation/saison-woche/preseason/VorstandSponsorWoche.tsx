@@ -246,7 +246,8 @@ export default function VorstandSponsorWoche(props: WochenSeitenProps) {
       kontext={props}
       aufgaben={aufgaben}
       fertigHinweis="dann beginnt Woche 2"
-      nichtsTun={{
+      // Ist alles unterschrieben, gibt es nichts mehr, was ohne dich passiert.
+      nichtsTun={machDu && !vorstandOffen && !sponsorOffen ? null : {
         bild: assistentinPortrait(gameState),
         satz: `Ohne dich unterschreibe ich nichts. Erst ${machDu ? "mit „Mach du“ oben" : "wenn du mir die Woche gibst,"} nehme ich seinen Vorschlag und den Sponsor, der am besten passt.`,
       }}
