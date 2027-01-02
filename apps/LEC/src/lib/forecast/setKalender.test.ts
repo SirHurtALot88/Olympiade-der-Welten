@@ -26,30 +26,32 @@ describe("Set-Kalender", () => {
     expect(feb.einkauf).toBe(0);
   });
 
-  it("Verkaufskurve: Summe 1, 70 % nach 3 und 80 % nach 6 Monaten", () => {
+  it("Verkaufskurve: nichts im Kaufmonat, 20 % bis Monat 3, 55 % bis Monat 6, alles bis Monat 12", () => {
+    expect(VERKAUFSKURVE[0]).toBe(0);
+    expect(summe(VERKAUFSKURVE.slice(0, 4))).toBeCloseTo(0.2, 9);
+    expect(summe(VERKAUFSKURVE.slice(0, 7))).toBeCloseTo(0.55, 9);
     expect(summe(VERKAUFSKURVE)).toBeCloseTo(1, 9);
-    expect(summe(VERKAUFSKURVE.slice(0, 3))).toBeCloseTo(0.7, 9);
-    expect(summe(VERKAUFSKURVE.slice(0, 6))).toBeCloseTo(0.8, 9);
+    expect(VERKAUFSKURVE).toHaveLength(13);
   });
 });
 
 describe("Zusatz-Einkauf", () => {
-  const eingabe = { start: "2027-01", monate: 12, einkaufJeMonat: { "2027-01": 200 }, faktor: 2, qZ: 30, qPV: 10, vstAnteil: 1, diff: true };
+  const eingabe = { start: "2027-01", monate: 13, einkaufJeMonat: { "2027-01": 200 }, faktor: 2, qZ: 30, qPV: 10, vstAnteil: 1, diff: true };
   const r = zusatzWirkung(eingabe);
 
   it("Umsatz folgt der Kurve, das Geld ist im Startmonat negativ", () => {
-    expect(r[0].dUmsatz).toBeCloseTo(200 * 2 * 0.45, 6);
-    expect(r[1].dUmsatz).toBeCloseTo(200 * 2 * 0.15, 6);
+    expect(r[0].dUmsatz).toBe(0);
+    expect(r[1].dUmsatz).toBeCloseTo((200 * 2 * 0.2) / 3, 6);
     expect(r[0].dGeld).toBeLessThan(0);
   });
 
-  it("kumuliert nach 12 Monaten ist die Summe", () => {
+  it("kumuliert nach 12 Monaten nach dem Kauf ist die Summe", () => {
     expect(summe(r.map((x) => x.dUmsatz))).toBeCloseTo(400, 6);
-    expect(r[11].dGeld).toBeCloseTo(summe(r.map((x) => x.dGewinn)), 6);
+    expect(r[12].dGeld).toBeCloseTo(summe(r.map((x) => x.dGewinn)), 6);
     // Voller Vorsteuerabzug: 19/119 × (Umsatz − Einkauf − 85 % Gebühren − 40 % Porto).
     const ust = (19 / 119) * (400 - 200 - 0.85 * 120 - 0.4 * 40);
     expect(summe(r.map((x) => x.dUst))).toBeCloseTo(ust, 6);
-    expect(r[11].dGeld).toBeCloseTo(400 - 200 - 120 - 40 - ust, 6);
+    expect(r[12].dGeld).toBeCloseTo(400 - 200 - 120 - 40 - ust, 6);
   });
 
   it("ohne Umsatzsteuer und vor 2027 ist dUst 0", () => {

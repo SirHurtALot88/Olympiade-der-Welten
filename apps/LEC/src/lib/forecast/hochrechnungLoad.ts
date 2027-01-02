@@ -22,6 +22,8 @@ export interface HochrechnungDaten {
   istQuelle: "ebay-auto" | "tabelle" | "bestellungen";
   /** "YYYY-MM-DD", nur beim automatischen eBay-Wert. */
   standBis: string | null;
+  /** Wareneinkauf im laufenden Monat laut Tabelle (Spalten P und Q). */
+  einkaufIst: number;
   /** Abgeschlossene Monate, ältester zuerst. */
   monate: { monat: string; u: number }[];
 }
@@ -40,9 +42,11 @@ export async function ladeHochrechnung(prisma: PrismaClient, now: Date = new Dat
     const monate = monatsWerte(tabelle, heute).map((w) => ({ monat: w.monat, u: w.umsatz }));
     if (!monate.length) return null;
 
-    const basis = { heuteMonat, tageImMonat: tageImMonat(heuteMonat), monate };
+    const zeile = tabelle.zeilen.find((z) => z.monat === heuteMonat);
+    const einkaufIst = (rechne(zeile?.p) ?? 0) + (rechne(zeile?.q) ?? 0);
+    const basis = { heuteMonat, tageImMonat: tageImMonat(heuteMonat), monate, einkaufIst };
     const gestern = Math.max(1, d - 1);
-    const wert = rechne(tabelle.zeilen.find((z) => z.monat === heuteMonat)?.b);
+    const wert = rechne(zeile?.b);
     if (wert !== null) {
       const marke = marken[heuteMonat];
       const standBis = marke?.b ? marke.standBis : null;
