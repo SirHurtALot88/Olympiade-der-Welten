@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db/client";
+import { angebotStatus } from "@/lib/ebay/angebotStatus";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -13,7 +14,7 @@ export async function GET(req: Request) {
   const [artikel, bestellungen] = await Promise.all([
     prisma.article.findMany({
       where: { isCard: true, AND: woerter.map((w) => ({ OR: [{ nameRaw: { contains: w } }, { setCode: { contains: w } }] })) },
-      select: { id: true, nameRaw: true, setCode: true, rarity: true, stock: true, active: true, hidden: true },
+      select: { id: true, nameRaw: true, setCode: true, rarity: true, stock: true, active: true, hidden: true, ebayActive: true, ebayEndedAt: true, delistMarkedAt: true },
       orderBy: [{ active: "desc" }, { stock: "desc" }, { nameRaw: "asc" }],
       take: 8,
     }),
@@ -29,7 +30,7 @@ export async function GET(req: Request) {
   ]);
 
   return NextResponse.json({
-    artikel: artikel.map((a) => ({ id: a.id, name: a.nameRaw, setCode: a.setCode, rarity: a.rarity, stock: a.stock, aktiv: a.active && !a.hidden })),
+    artikel: artikel.map((a) => ({ id: a.id, name: a.nameRaw, setCode: a.setCode, rarity: a.rarity, stock: a.stock, aktiv: a.active && !a.hidden, ebayActive: a.ebayActive, ebayEndedAt: a.ebayEndedAt?.toISOString() ?? null, delistMarkedAt: a.delistMarkedAt?.toISOString() ?? null, ebayStatus: angebotStatus(a).status, vorgemerkt: angebotStatus(a).vorgemerkt })),
     bestellungen: bestellungen.map((b) => ({ id: b.id, ref: b.ref, am: b.placedAt.toISOString(), titel: b.items.map((i) => i.title).join(" · ") })),
   });
 }

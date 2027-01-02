@@ -49,6 +49,32 @@ describe("reconcileStockFromBillbee", () => {
     expect((await db.prisma.article.findFirst({ where: { nameRaw: B } }))!.stock).toBe(1);
   });
 
+  it("setzt den Bestand eines verwaisten, inaktiven Artikels ohne Billbee-Zeile auf 0, ohne ihn zu löschen; aktive ohne Zeile bleiben", async () => {
+    await seed();
+    const alt = "Yu-Gi-Oh! ABCD-DE003 Gamma Rare NM";
+    await db.prisma.article.create({ data: { packQty: 1, isCard: true, active: false, nameNormalized: normalizeArticleName(alt).normalized, nameRaw: alt, stock: 2 } });
+    const fetchFn = stamm([{ Id: 1, Title: A, StockCurrent: 2 }]);
+    const probe = await reconcileStockFromBillbee(db.prisma, { config: CONFIG, fetchFn, minGapMs: 0, sleep: async () => {}, dryRun: true });
+    expect(probe.verwaistAufNull).toBe(1);
+    expect((await db.prisma.article.findFirst({ where: { nameRaw: alt } }))!.stock).toBe(2);
+    const r = await reconcileStockFromBillbee(db.prisma, { config: CONFIG, fetchFn, minGapMs: 0, sleep: async () => {} });
+    expect(r).toMatchObject({ verwaistAufNull: 1, notInBillbee: 1 });
+    expect((await db.prisma.article.findFirst({ where: { nameRaw: alt } }))).toMatchObject({ stock: 0, active: false });
+    expect((await db.prisma.article.findFirst({ where: { nameRaw: B } }))!.stock).toBe(1);
+    const log = await db.prisma.appSetting.findFirst({ where: { key: { startsWith: "verwaist-bestand-" } } });
+    expect(JSON.parse(log!.value)).toMatchObject([{ name: alt, before: 2 }]);
+  });
+
+  it("nullt auch in Billbee nur deaktivierte, in LEC inaktive Artikel", async () => {
+    await seed();
+    const alt = "Yu-Gi-Oh! ABCD-DE003 Gamma Rare NM";
+    await db.prisma.article.create({ data: { packQty: 1, isCard: true, active: false, nameNormalized: normalizeArticleName(alt).normalized, nameRaw: alt, stock: 2 } });
+    const fetchFn = stamm([{ Id: 1, Title: A, StockCurrent: 2 }, { Id: 3, Title: [{ LanguageCode: "DE", Text: alt }], StockCurrent: 2, IsDeactivated: true }]);
+    const r = await reconcileStockFromBillbee(db.prisma, { config: CONFIG, fetchFn, minGapMs: 0, sleep: async () => {} });
+    expect(r.verwaistAufNull).toBe(1);
+    expect((await db.prisma.article.findFirst({ where: { nameRaw: alt } }))).toMatchObject({ stock: 0, active: false });
+  });
+
   it("hebt den Bestand einer eBay-Bestellung, die Billbee noch nicht gebucht hat, nicht wieder an", async () => {
     await db.prisma.article.create({ data: { packQty: 1, isCard: true, active: true, nameNormalized: normalizeArticleName(A).normalized, nameRaw: A, stock: 0 } });
     const art = (await db.prisma.article.findFirst())!;

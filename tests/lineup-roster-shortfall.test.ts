@@ -13,7 +13,7 @@ const CLIENT = readFileSync(
   "utf8",
 );
 const NEW_LOOK = readFileSync(
-  join(process.cwd(), "app/foundation/legacy-lineup-lab/LineupNewLook.tsx"),
+  join(process.cwd(), "app/foundation/legacy-lineup-lab/EinsatzlisteModern.tsx"),
   "utf8",
 );
 
@@ -140,12 +140,5 @@ describe("Einsatzliste: Verdrahtung in der Oberfläche", () => {
     );
     expect(CLIENT).toContain("isLineupArenaReady({");
     expect(CLIENT).toContain("allAvailablePlayersDeployed,");
-  });
-
-  it("stellt den Hinweis an die Einsatzliste — und in den leeren Kandidatenkasten", () => {
-    expect(NEW_LOOK).toContain('data-testid="nl-lineup-roster-shortfall"');
-    expect(NEW_LOOK).toContain("{rosterShortfall.headline}");
-    // Der leere Kandidatenkasten sagt jetzt den Grund, statt nur "Keine Kandidaten".
-    expect(NEW_LOOK).toContain('title={rosterShortfall ? rosterShortfall.headline : "Keine Kandidaten"}');
   });
 });

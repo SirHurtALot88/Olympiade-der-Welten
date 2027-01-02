@@ -133,6 +133,7 @@ describe("fatigue injury inbox integration", () => {
     expect(isGameInboxDecisionItem(fatigueItem!)).toBe(true);
     expect(isGameInboxDecisionItem(injuryItem!)).toBe(true);
     expect(fatigueItem?.severity === "critical" || fatigueItem?.severity === "warning").toBe(true);
-    expect(injuryItem?.severity).toBe("critical");
+    // Ohne Einsatzliste steht er nicht drin: kein Halt, die fehlende Liste meldet sich selbst (01.01.).
+    expect(injuryItem?.severity).toBe("info");
   });
 });

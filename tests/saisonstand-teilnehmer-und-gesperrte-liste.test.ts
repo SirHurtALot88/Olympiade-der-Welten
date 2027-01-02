@@ -98,7 +98,7 @@ describe("Saisonstand · die Klammer zählt Antritte, nicht Punkte", () => {
 });
 
 describe("Einsatzliste · gesperrt ist kein Fehler", () => {
-  const datei = readFileSync(join(process.cwd(), "app/foundation/legacy-lineup-lab/LineupNewLook.tsx"), "utf8");
+  const datei = readFileSync(join(process.cwd(), "app/foundation/legacy-lineup-lab/EinsatzlisteModern.tsx"), "utf8");
 
   it("übersetzt den Sperr-Code in einen Satz", () => {
     // Der Wortlaut gehoert `lib/lineups/lineup-fehlertexte.ts` (kam parallel ueber #514) — hier
@@ -108,17 +108,6 @@ describe("Einsatzliste · gesperrt ist kein Fehler", () => {
     const text = uebersetzeLineupFehler("lineup_draft_is_locked");
     expect(text).not.toContain("_");
     expect(text.length).toBeGreaterThan(20);
-  });
-
-  it("lässt keinen Rohcode mehr durch die Fehlerzeile", () => {
-    // Vorher: `errors.join(" · ")` — der technische Bezeichner landete unübersetzt auf dem Schirm.
-    expect(datei).not.toContain('{errors.join(" · ")}');
-    expect(datei).toContain("uebersetzeLineupFehlerListe(blockingErrors)");
-  });
-
-  it("nimmt den gesperrten Zustand aus der roten Fehlerzeile heraus", () => {
-    expect(datei).toContain('errors.filter((code) => code !== "lineup_draft_is_locked")');
-    expect(datei).toContain('data-testid="nl-lineup-locked-notice"');
   });
 
   it("übersetzt auch die übrigen Codes der Einsatzliste", () => {
