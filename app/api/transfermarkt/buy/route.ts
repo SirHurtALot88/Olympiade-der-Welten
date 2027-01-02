@@ -2,7 +2,7 @@ export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
 
-import { executeLocalTransfermarktBuy, previewLocalTransfermarktBuy } from "@/lib/market/transfermarkt-local-service";
+import { executeLocalTransfermarktBuy, kaufAntwortDesSpielers, previewLocalTransfermarktBuy } from "@/lib/market/transfermarkt-local-service";
 import type { TransfermarktBuyExecuteResult, TransfermarktBuyPreview } from "@/lib/market/transfermarkt-buy-service";
 import type { ContractShape, GameState } from "@/lib/data/olyDataTypes";
 import { leseVertragsPunkteWahl } from "@/lib/contracts/vertrags-punkte";
@@ -251,6 +251,10 @@ export async function POST(request: Request) {
       summary = previewLocalTransfermarktBuy(tischParams);
       if (verhandlung && verhandlung.sperren.length > 0) {
         summary = { ...summary, canBuy: false, blockingReasons: [...verhandlung.sperren, ...summary.blockingReasons] };
+      }
+      // Draft-Tisch (02.01.): seine Forderung je Laufzeit 1..5, damit die Prozente an den Knöpfen zum gezeigten Gehalt passen.
+      if (verhandlung) {
+        summary = { ...summary, forderungJeLaufzeit: [1, 2, 3, 4, 5].map((laufzeit) => kaufAntwortDesSpielers({ ...tischParams, contractLength: laufzeit }).expectedSalary ?? null) };
       }
       // DRAFT VORRECHNEN (24.12.): mit genau den Konditionen dieser Vorschau die KI-Züge danach vorrechnen, erst nach der Antwort.
       if (verhandlung?.darfPicken && summary.canBuy) {
