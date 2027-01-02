@@ -1,3 +1,4 @@
+import { schliesseMittelFenster } from "@/lib/market/fenster-ueberhang-schluss";
 import { KI_MITTELRUNDE_LAEUFT, MAX_VERSUCHE } from "@/lib/ai/ki-mittelrunde";
 import { holeMittelRundeNach } from "@/lib/ai/ki-mittelrunde-nachholen";
 import { applyAiLegacyLineupBatchLocally, buildAiLegacyLineupPreviewWithModifiers } from "@/lib/ai/ai-legacy-lineup-batch-apply-service";
@@ -598,7 +599,7 @@ async function runLocalMatchdayAutoRunEinmal(
     return result;
   }
 
-  const save = resolveLocalSave(persistence, params.saveId);
+  let save = resolveLocalSave(persistence, params.saveId);
   // KI-EINKAUFSRUNDE ZUR SAISONMITTE OFFEN: erst fertig, dann werten -- sonst schloesse das Fenster ueber einem halben Stand. Liegengeblieben
   // (Neustart) wird sie hier nachgeholt. Skripte (`inline`) warten; der HTTP-Weg antwortet sofort und die Oberflaeche fragt nach.
   if (!dryRun) {
@@ -613,6 +614,15 @@ async function runLocalMatchdayAutoRunEinmal(
       }
       await offen.lauf;
     }
+    // FENSTERSCHLUSS vor den Aufstellungen, nie mitten in der Buchung (02.01.): sonst wurde ein gerade gewerteter Spieler verkauft.
+    const zuVolleKader = schliesseMittelFenster({ saveId: save.saveId, persistence });
+    if (zuVolleKader.length > 0) {
+      result.ok = false;
+      result.status = "blocked";
+      result.blockingReasons.push(...zuVolleKader);
+      return result;
+    }
+    save = resolveLocalSave(persistence, params.saveId);
   }
   const scope = {
     saveId: save.saveId,
@@ -1014,7 +1024,8 @@ async function runLocalMatchdayAutoRunEinmal(
   // die ohnehin verworfen wuerde (Signaturpruefung in `finishArenaVorlauf()`).
   // Wurde der Vorlauf wegen veralteter Eingaben (Fingerabdruck) neu gestartet? Dann sagt ein nicht mehr "ready" stehender Spieltag: neu aufsetzen.
   let vorlaufNachDivergenz = false;
-  if (!dryRun && activeResolve.preview.status === "ready") {
+  // Auch hier zaehlen nur die offenen Seiten, sonst wuerde die zweite Disziplin ohne ihr Arena-Ergebnis gebucht.
+  if (!dryRun && resolveStatusOffeneSeiten === "ready") {
     const arenaModus: ArenaModus = params.options?.arenaModus ?? "inline";
     if (arenaModus !== "aus") {
       // QUICK-SIM (27.10.): NUR dieser Modus nimmt den Node-Runner (`beschleunigeArenaVorlaufPerQuickSim()`,
@@ -1213,13 +1224,16 @@ async function runLocalMatchdayAutoRunEinmal(
     return result;
   }
 
-  if (activeResolve.preview.status !== "ready") {
+  // Wie oben zaehlen nur die offenen Seiten: eine schon gebuchte Disziplin, aus der danach jemand den Klub verlassen hat, sperrt die zweite nicht.
+  const statusVorBuchung = getResolveStatusForSides(activeResolve.preview, offeneSeiten);
+  if (statusVorBuchung !== "ready") {
+    // Nie ohne Grund abbrechen: an Spieltag 11 stand nirgends, warum nichts gebucht wurde.
+    result.blockingReasons.push(`resolve_status:${statusVorBuchung}`);
+    result.ok = false;
+    result.status = "blocked";
     if (vorlaufNachDivergenz) {
       // Der neue Vorlauf steht, die Vorschau dazu aber nicht (Aufstellungen nennen Spieler, die inzwischen gewechselt haben): kein stilles "ok"
       // ohne Buchung. Der Wrapper setzt den Lauf neu auf; ist die Runden-Grenze erreicht, steht der Grund im Ergebnis.
-      result.blockingReasons.push(`resolve_status:${activeResolve.preview.status}`);
-      result.ok = false;
-      result.status = "blocked";
       neuAufsetzenMarke.add(result);
     }
     result.summary.plannedWrites = result.plannedWrites.reduce((sum, item) => sum + item.count, 0);

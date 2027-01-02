@@ -168,7 +168,8 @@ export function berechneZeile(z: VerkaufZeile, vorher: VerkaufZeile | null, heut
     u,
     v: z.marge ? teile(u, e + (m - (vorher ? zahlOder0(vorher.m) : 0)) / 3) : null,
     w: z.marge ? teile(u, e) : null,
-    x: z.marge ? teile(zahlOder0(z.q), b) : null,
+    // Mat-Quote überall brutto (Einkauf geteilt durch den Umsatz, wie er bei eBay steht), auch ab 2027
+    x: z.marge ? teile(zahlOder0(z.q), brutto) : null,
     tage,
   };
 }

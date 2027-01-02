@@ -6,7 +6,9 @@ Chris, 28.12.: „Dass wir gar nicht erst wieder da reinrutschen und irgendwie, 
 `scripts/tempo/waechter/waechter.mjs` spielt an zwei festen Spielständen nach, was ein Mensch klickt, ohne Browser und ohne Build
 (dieselben API-Funktionen wie der Server):
 - **Spieltag** (Stand Spieltag 13): Startseite, Kader, Transfermarkt, Postfach, Aufstellung, Abgeben, Quick-Sim 1 und 2, Abschließen.
-- **Saisonwechsel** (Stand Saisonende, Verträge entschieden): Station `wechsel` aus `station-rechnen.ts`.
+- **Saisonwechsel** (Stand Saisonende, Verträge entschieden): Station `wechsel` aus `station-rechnen.ts`, mit 1000 MB Heap. Mit viel
+  Platz räumt Node erst spät auf, und die Spitze zeigt Müll statt Bedarf. Kommt ein Stand mit 1000 MB nicht durch, ist das auch rot.
+  Aus demselben Grund läuft beim Spieltag der Rechenprozess im Hintergrund mit 400 MB.
 
 Die Ausrüstungs-Saat steht im Spielstand, beide Seiten würfeln also gleich. Läuft in der CI nur mit Label `volle-ci`
 (Job `tempo-waechter`), main und PR abwechselnd auf derselben Maschine.
@@ -20,7 +22,7 @@ Die Ausrüstungs-Saat steht im Spielstand, beide Seiten würfeln also gleich. L�
 | Geschriebene Zeilen und Daten, Antwortgröße je Klick | +10 % | Streuung unter 0,001 %, Luft für kleine neue Felder |
 | Spielstandgröße (vorher, nach Spieltag, nach Wechsel) | +5 % (mind. 200 KB) | in jedem Lauf gleich |
 | Belegter Speicher nach dem Spieltag | +15 % (mind. 40 MB) | Streuung 2 % |
-| Speicherspitzen (Server, Rechenprozess, Wechsel) | +20 % (mind. 150 bis 200 MB) | Streuung 6 % |
+| Speicherspitzen (Server, Rechenprozess, Wechsel) | +20 % (mind. 150 bis 200 MB) | Streuung 6 %, Saisonwechsel 10 % |
 | Ein Klick schlägt fehl | immer | |
 | Wartezeit je Klick gegen main | mehr als 1,5-mal UND 1,5 s länger | Zeiten streuen 10 %, einzelne Ausreißer bis +1,6 s bei kurzen Klicks |
 

@@ -75,6 +75,11 @@ export function formatGameFlowBlocker(reason: string) {
     return GAME_FLOW_BLOCKER_LABELS[reason];
   }
 
+  if (reason.startsWith("kader_ueberhang:")) {
+    const zuViel = Number(reason.split(":")[2]);
+    return `Dein Kader hat ${zuViel} Spieler zu viel. Erst im Transfermarkt verkaufen oder einen Vertrag auflösen, dann schließt das Transferfenster und der Spieltag wird gewertet.`;
+  }
+
   if (reason.startsWith("transfers_pflichtplaetze_offen:")) {
     const offen = Number(reason.slice("transfers_pflichtplaetze_offen:".length));
     return `Noch ${offen} ${offen === 1 ? "Pflichtplatz" : "Pflichtplätze"} offen, deshalb nicht automatisch abgeschlossen.`;
