@@ -71,6 +71,9 @@ export default function Herausforderung({
           {k.schild}
         </em>
       </div>
+      <p className="hf-grund" data-bc-tip={k.erklaerung} tabIndex={0} data-testid="herausforderung-grund">
+        {k.grund}
+      </p>
       <div className="hf-duell">
         {seite(k.forderer, k.david)}
         <blockquote>„{k.spruch}“</blockquote>
@@ -108,7 +111,7 @@ export default function Herausforderung({
           aria-pressed={k.antwort === "staerken"}
           disabled={zu || k.abgewinkt}
           data-testid="herausforderung-staerken"
-          data-bc-tip="Alle Folgen zählen anderthalbfach. Nochmal klicken nimmt es zurück."
+          data-bc-tip={k.staerkenHinweis}
           onClick={() => onAntwort(k.antwort === "staerken" ? null : "staerken")}
         >
           Rücken stärken
@@ -119,7 +122,7 @@ export default function Herausforderung({
           aria-pressed={k.antwort === "bremsen"}
           disabled={zu || k.abgewinkt}
           data-testid="herausforderung-bremsen"
-          data-bc-tip={`Keine Herausforderung. Dein Spieler verliert ${Math.abs(k.bremsenMoral)} Moral.`}
+          data-bc-tip={k.bremsenHinweis}
           onClick={() => onAntwort(k.antwort === "bremsen" ? null : "bremsen")}
         >
           Bremsen

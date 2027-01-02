@@ -114,7 +114,7 @@ export function herausforderungBesteht(gameState: GameState, e: HerausforderungE
  * Was `sicht` (ein Klub) vom Disziplinwert weiß: eigene und offene Werte genau, Fremde im Scouting-Nebel nur die Mitte der
  * Spanne, `null` wenn gar nichts zu erkennen ist. So verrät „David gegen Goliath“ nie mehr als das eigene Scouting.
  */
-function sichtWert(gameState: GameState, sicht: string | null, player: Player, disciplineId: string): number | null {
+export function sichtWert(gameState: GameState, sicht: string | null, player: Player, disciplineId: string): number | null {
   const fremd = sicht ? scoutFremdSichtFuer(gameState, sicht, player) : null;
   if (fremd) {
     const d = fremd.disziplinen[disciplineId];

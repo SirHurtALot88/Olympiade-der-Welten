@@ -25,3 +25,5 @@
 .skal .hf-still { margin: 0; text-align: center; color: #c8d0e0; display: flex; justify-content: center; align-items: center; gap: 0.35em; }
 /* Neben dem Kasten bliebe von der Paarungsliste nur ein Streifen; sie steht auch im Saisonstand. */
 .skal .skal-mitte-spalte.is-herausforderung .skal-paartafel { display: none; }
+.skal .hf-grund { margin: 0; text-align: center; color: #c8d0e0; cursor: help; }
+.skal .hf [data-bc-tip]::after { white-space: pre-line; width: max-content; max-width: 26em; }

@@ -77,3 +77,15 @@ export const ANLASS_ERKLAERUNG: Record<HerausforderungAnlass, string> = {
   nachbarn: "Die beiden stehen in der Bestenliste dicht beieinander.",
   krise: "Zuletzt lief wenig.",
 };
+
+/** Der Grund in Stichworten, sichtbar im Kasten. */
+export const ANLASS_KURZ: Record<HerausforderungAnlass, string> = {
+  fehde: "alte Feindschaft",
+  revanche: "offene Rechnung",
+  alterklub: "gegen den alten Verein",
+  zeitung: "Ärger über die Zeitung",
+  derby: "Derby",
+  lauf: "glänzend in Form",
+  nachbarn: "dicht an dicht in der Bestenliste",
+  krise: "raus aus dem Formtief",
+};
