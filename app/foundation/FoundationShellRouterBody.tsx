@@ -201,6 +201,7 @@ import { canAdvanceMatchdayFromStep } from "@/lib/foundation/resolve-game-flow-a
 import { getSeasonDisciplineSchedule } from "@/lib/season/season-discipline-schedule";
 import { disziplinReihenfolgeAusSpielplan } from "@/lib/season/saisonstand-modern-logik";
 import { eigenesKopfzeilenTeamId, kopfzeilenKasse } from "@/lib/foundation/shell-kasse";
+import StartReiter from "@/app/foundation/start-kalender/StartReiter";
 import FoundationKopfKennzahlen from "@/app/foundation/shell/FoundationKopfKennzahlen";
 import { merkeRanksEinsprung } from "@/lib/foundation/ranks-einsprung";
 import { merkeTeamLigaEinsprung } from "@/lib/foundation/team-liga-einsprung";
@@ -1823,15 +1824,8 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
             />
             ) : null
           ) : activeView === "homeV2" && !officeKopf ? (
-            <FoundationSubNav
-              className="foundation-shell-subnav"
-              items={[
-                { id: "overview", label: "Übersicht" },
-                { id: "office", label: "Office" },
-              ]}
-              activeId={homeV2Tab}
-              onSelect={(id) => navigateHomeTab(id === "office" ? "office" : "overview")}
-            />
+            // Übersicht/Office stehen in Zeile 2 auf der Seite selbst (StartReiter), damit „Weiter“ oben bleibt.
+            null
           ) : /* S5/S5 (Audit Spieltag): die Sidebar-Kopie "Datenansicht"/"Manager"
                  kontrollierte hier nichts — `viewMode`/`onViewModeChange` wurden
                  zwar bis in SeasonStandingsV2Client.tsx durchgereicht, aber nie
@@ -2573,6 +2567,8 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
             ? getTeamOutstandingDebt(gameState, activeManagerTeamId)
             : null;
           return (
+          <>
+          {officeKopf ? null : <StartReiter wappen={homeActiveTeamLogo?.src ?? null} tab={homeV2Tab} onSelect={navigateHomeTab} />}
           <FoundationHomeV2Panel
             active
             tab={homeV2Tab}
@@ -2749,6 +2745,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
               onNavigateInboxItem: navigateToInboxItem,
             }}
           />
+          </>
           );
           })() : null}
 

@@ -8,8 +8,8 @@ import type { GameInboxItem } from "@/lib/data/olyDataTypes";
 import type { Ausgabe } from "@/lib/zeitung/typen";
 import { klartext } from "@/lib/zeitung/sprache";
 
-const BRIEFE = 4;
-const MELDUNGEN = 4;
+const BRIEFE = 3;
+const MELDUNGEN = 3;
 
 export default function PostZeitung(props: {
   briefe: GameInboxItem[];
