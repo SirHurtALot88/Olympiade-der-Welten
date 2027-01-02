@@ -3,6 +3,8 @@
  * Teil `zwei-ja` der Spur Menschen (nur neue Spiele, Rückweg `OLY_MENSCHEN_AUS=zwei-ja`). Nichts wird gespeichert; die teuren Ranglisten
  * liegen in WeakMaps am Kader-Array.
  */
+import { bandZwischen, familieAktiv, familienWort } from "@/lib/beziehungen/familie";
+import { FAMILIE_ZUG } from "@/lib/morale/freundschaft-moral";
 import { einsaetzeDieserSaison } from "@/lib/morale/einsaetze-saison";
 import { presseAnsehenPlaetze } from "@/lib/morale/presse-kern";
 import { istWaehlerisch, LISTE_AUFSTAND } from "@/lib/morale/liste-aufstand";
@@ -132,19 +134,29 @@ const training = (gameState: GameState, teamId: string) =>
 const mindestKader = (gameState: GameState, teamId: string) => identitaet(gameState, teamId)?.playerMin ?? 0;
 
 /** Freunde minus Rivalen eines Spielers in einem Kader (ohne ihn selbst). */
-function umfeldVon(gameState: GameState, index: Index, playerId: string, teamId: string): { freunde: number; rivalen: number } {
+function umfeldVon(gameState: GameState, index: Index, playerId: string, teamId: string): { freunde: number; rivalen: number; familie: string | null } {
   const stand = spielerBeziehungenVon(gameState);
   let freunde = 0;
   let rivalen = 0;
-  if (stand) {
+  let familie: string | null = null;
+  const mitFamilie = familieAktiv(gameState);
+  if (stand || mitFamilie) {
     for (const r of index.kader.get(teamId) ?? []) {
       if (r.playerId === playerId) continue;
       const wert = beziehungFuer(stand, playerId, r.playerId);
-      if (wert >= 30) freunde += 1;
+      // Familie zaehlt vor der Stufe und zieht staerker als Freundschaft (2.1.); mit Zoff schreckt sie ab wie ein Rivale.
+      const band = mitFamilie ? bandZwischen(playerId, r.playerId)?.band : undefined;
+      if (band) {
+        if (wert <= -10) rivalen += 1;
+        else {
+          freunde += FAMILIE_ZUG[band];
+          familie ??= familienWort(playerId, r.playerId);
+        }
+      } else if (wert >= 30) freunde += 1;
       else if (wert <= -30) rivalen += 1;
     }
   }
-  return { freunde, rivalen };
+  return { freunde, rivalen, familie };
 }
 
 /** Ansehen eines Klubs, beim Lesen um die laufende Presse gedrückt (der Index ist je Kader gemerkt und wüsste nichts davon). */
@@ -277,6 +289,7 @@ export function spielerFaktenAus(gameState: GameState, a: ZweiJaAngebot): Spiele
     bindungNeu: paarNeu ? klubWert(paarNeu) : null,
     bindungJetzt: paarJetzt && !bleiben ? klubWert(paarJetzt) : null,
     freundeNeu: neu.freunde - neu.rivalen,
+    familieNeu: neu.familie,
     freundeJetzt: jetzt ? jetzt.freunde - jetzt.rivalen : null,
     saisonsAmOrt: bleiben ? (paarNeu?.s ?? null) : (paarJetzt?.s ?? null),
     moral: moral ?? null,

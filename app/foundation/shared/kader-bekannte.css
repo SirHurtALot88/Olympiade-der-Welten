@@ -25,3 +25,7 @@
 .kb-sicht em.nebel { color: #8fb4d9; }
 .kb-stufe { flex: none; font-weight: 700; font-size: 0.86em; letter-spacing: 0.06em; text-transform: uppercase; padding: 0 0.5em; border-radius: 3px; color: #fff; border: 1px solid var(--kb); background: color-mix(in srgb, var(--kb) 32%, transparent); }
 .kb-liste p { margin: 0.25em 0 0; line-height: 1.3; color: #d5dcea; }
+.kb-familie {
+  display: block;
+  font-weight: 700;
+}

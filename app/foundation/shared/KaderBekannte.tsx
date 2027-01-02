@@ -12,6 +12,8 @@ import { BEZIEHUNG_STUFE_FARBE, BEZIEHUNG_STUFE_NAME, spielerBeziehungenVon, typ
 import { storyAnlass, type LoreGrund } from "@/lib/beziehungen/beziehungen-anzeige";
 import { kaderBekannteKarte, sichtbareBekannte, type Bekannter } from "@/lib/beziehungen/kader-bekannte";
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { FamilieZeichen } from "@/app/foundation/shared/FamilieZeichen";
+import { FAMILIE_FARBE } from "@/lib/beziehungen/familie";
 import "./kader-bekannte.css";
 
 export const BEKANNT_FILTER_TEXT = "kennt jemanden im Kader";
@@ -73,6 +75,11 @@ function BekanntZeilen({ kandidatId, kandidatName, bekannte }: { kandidatId: str
         return (
           <li key={b.mateId} data-testid="kader-bekannt-eintrag">
             <b className="kb-name">{b.mateName}</b>
+            {b.familie ? (
+              <span className="kb-familie" style={{ color: FAMILIE_FARBE }}>
+                <FamilieZeichen /> {kandidatName}: {b.familie}
+              </span>
+            ) : null}
             <div className="kb-sicht">
               <span>{b.mateName} über {kandidatName}</span>
               {b.eigene ? <Stufe stufe={b.eigene} /> : <em>nichts Besonderes</em>}

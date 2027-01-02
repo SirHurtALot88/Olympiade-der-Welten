@@ -6,6 +6,7 @@
  * Laeuft nur auf dem Server (die Lore-Geschichte ist gross). Das „getrennt/zusammen“-Wort rechnet `takt-kabine.ts` ab.
  */
 import type { GameState, Team } from "@/lib/data/olyDataTypes";
+import { bandZwischen, familienWort } from "@/lib/beziehungen/familie";
 import { passungVon, type Passung } from "@/lib/beziehungen/passung";
 import {
   BEZIEHUNG_STUFE_NAME,
@@ -251,6 +252,7 @@ const T32: EreignisVorlage = {
         { label: "Passung", wert: PASSUNG_WORT[urteil.wort] },
         { label: "Warum", wert: warum || "alter Ärger" },
         { label: "Auslöser", wert: moment.art === "ausraster" ? "Ausraster im Wettkampf" : moment.art === "niederlage" ? "gemeinsam verloren" : "Platz verloren" },
+        ...(familienWort(a.id, b.id) ? [{ label: "Familie", wert: `${b.name}: ${familienWort(a.id, b.id)}` }] : []),
       ],
       vorab: [
         { art: "moral", spielerIds: [a.id, b.id], punkte: KABINE_PAAR.krachMoral, wer: "Beide" },
@@ -269,6 +271,8 @@ export function offeneStufen(gameState: GameState, teamId: string): Array<{ a: K
   const stand = spielerBeziehungenVon(gameState);
   if (!stand) return [];
   return paareVon(kader(gameState, teamId)).flatMap(([a, b]) => {
+    // „Zusammengewachsen“ und „jetzt Rivalen“ erzaehlen Fremde, die sich finden: Familie ist das schon (2.1.).
+    if (bandZwischen(a.id, b.id)) return [];
     const eintrag = paarEintrag(stand, a.id, b.id);
     if (!eintrag?.gemeinsam) return [];
     const neu = paarStufen(stand, a.id, b.id).filter((s) => !eintrag.gemeldet?.includes(s));

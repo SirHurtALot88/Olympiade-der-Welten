@@ -5,6 +5,11 @@
  *   1. STAND: je Freund im Kader +1, Bund +2, Rivale -1, Erzfeind -2.
  *   2. ABSCHIED: schickt der Klub einen Freund weg (Verkauf oder Aufloesung) -3, einen Bund -6; laeuft ein Vertrag aus oder endet die
  *      Karriere, halb so viel. Klingt ueber `ABSCHIED_DAUER` Spieltage aus.
+ * FAMILIE (2.1., Teil `familie`, `lib/beziehungen/familie.ts`): das Band zaehlt VOR der Stufe. Ehe/Partner und Eltern-Kind +4 im
+ * Kader und -10 beim Abschied, Geschwister +3 / -8, uebrige Verwandte +2 / -6; zerstritten (Reibung oder schlechter) -3 und kein
+ * Abschiedsschmerz. Familie und Freunde stehen in EINER Staffel. Weiche Bremse statt Deckel: was die Familie im Kader ueber
+ * `FAMILIE_BREMSE_AB` bringt, zaehlt halb.
+ *
  * Je weiterer Freund (oder Rivale, oder Abschied) zaehlt weniger: voll, halb, danach ein Viertel. KEIN Deckel.
  *
  * Der Abschied wird nicht gebucht, sondern aus dem Transferprotokoll (Karriereenden: Vertragsereignisse) GELESEN: so zaehlt jeder Weg
@@ -13,6 +18,7 @@
  *
  * Gilt nur mit dem Teil "freundschaft-moral" im Stempel `menschenRegel` (neue Spiele) und mit der Regel `spielerBeziehungenRegel`.
  */
+import { bandZwischen, familieAktiv, familienWort, familieVon, type FamilienBand } from "@/lib/beziehungen/familie";
 import {
   BEZIEHUNG_VERBLASSEN,
   beziehungsWert,
@@ -30,6 +36,14 @@ import { spielerBeziehungenRegelAktivFuer } from "@/lib/resolve/spieler-beziehun
 export const FREUNDSCHAFT_MORAL_TEIL = "freundschaft-moral";
 export const STAND_PUNKTE = { erzfeind: -2, rivale: -1, freund: 1, bund: 2 } as const;
 export const ABSCHIED_PUNKTE = { freund: -3, bund: -6 } as const;
+/** Familie im selben Kader bzw. Abschied eines Verwandten, je Band. Vorschlaege aus dem Konzept „Die Welt lebt“ (2.1.), ungemessen. */
+export const FAMILIE_STAND: Record<FamilienBand, number> = { paar: 4, "eltern-kind": 4, geschwister: 3, verwandt: 2 };
+export const FAMILIE_ABSCHIED: Record<FamilienBand, number> = { paar: -10, "eltern-kind": -10, geschwister: -8, verwandt: -6 };
+export const FAMILIE_ZERSTRITTEN = -3;
+export const FAMILIE_BREMSE_AB = 6;
+/** Wechsel: wie viele „Freunde“ ein Verwandter im Zielkader wert ist. */
+export const FAMILIE_ZUG: Record<FamilienBand, number> = { paar: 3, "eltern-kind": 3, geschwister: 2, verwandt: 1.5 };
+
 /** Vertragsende und Karriereende wiegen so viel wie dieser Anteil eines Wegschickens. */
 export const ABSCHIED_OHNE_ZUTUN = 0.5;
 /** Nach so vielen Spieltagen ist ein Abschied verdaut (linear, wie ein Ereignis-Brief). */
@@ -71,28 +85,49 @@ const kaderIds = (gameState: GameState, teamId: string): Set<string> =>
 export function freundschaftStandZeilen(gameState: GameState, playerId: string, teamId: string): PlayerMoraleReason[] {
   if (!freundschaftMoralAktiv(gameState)) return [];
   const stand = gameState.seasonState.spielerBeziehungen;
-  if (!stand?.von?.[playerId]) return [];
-  const freunde: Array<{ name: string; punkte: number }> = [];
-  const rivalen: Array<{ name: string; punkte: number }> = [];
+  const familie = familieAktiv(gameState) ? familieVon(playerId) : null;
+  if (!stand?.von?.[playerId] && !familie?.size) return [];
+  type Nahe = { name: string; punkte: number; familie: boolean };
+  const freunde: Nahe[] = [];
+  const rivalen: Nahe[] = [];
   for (const mate of kaderIds(gameState, teamId)) {
     if (mate === playerId) continue;
     const stufe = stufeFuerWert(beziehungsWert(eintragVon(stand, playerId, mate)));
-    if (stufe === "freund" || stufe === "bund") freunde.push({ name: nameVon(gameState, mate), punkte: STAND_PUNKTE[stufe] });
-    else if (stufe === "rivale" || stufe === "erzfeind") rivalen.push({ name: nameVon(gameState, mate), punkte: STAND_PUNKTE[stufe] });
+    const band = familie?.get(mate)?.band;
+    if (band) {
+      const name = `${nameVon(gameState, mate)} (${familienWort(playerId, mate)})`;
+      if (istZerstritten(stufe)) rivalen.push({ name, punkte: FAMILIE_ZERSTRITTEN, familie: true });
+      else freunde.push({ name, punkte: FAMILIE_STAND[band], familie: true });
+    } else if (stufe === "freund" || stufe === "bund") freunde.push({ name: nameVon(gameState, mate), punkte: STAND_PUNKTE[stufe], familie: false });
+    else if (stufe === "rivale" || stufe === "erzfeind") rivalen.push({ name: nameVon(gameState, mate), punkte: STAND_PUNKTE[stufe], familie: false });
   }
-  const zeile = (liste: typeof freunde, reasonId: string, titel: string): PlayerMoraleReason[] => {
-    if (liste.length === 0) return [];
-    liste.sort((a, b) => Math.abs(b.punkte) - Math.abs(a.punkte) || a.name.localeCompare(b.name, "de"));
-    return [
-      {
-        reasonId,
-        label: `${titel}: ${namenListe(liste.map((e) => e.name))}`,
-        valueDelta: rund(staffelSumme(liste.map((e) => e.punkte))),
-        source: "freundschaft",
-      },
-    ];
+  const zeilen = (liste: Nahe[], arten: Array<{ familie: boolean; reasonId: string; titel: string }>): PlayerMoraleReason[] => {
+    // EINE Staffel ueber Familie und Freunde (bzw. Zoff und Rivalen), danach je Zeile aufgeteilt.
+    const sortiert = [...liste].sort((a, b) => Math.abs(b.punkte) - Math.abs(a.punkte) || a.name.localeCompare(b.name, "de"));
+    const gestaffelt = sortiert.map((e, i) => ({ ...e, punkte: e.punkte * STAFFEL[Math.min(i, STAFFEL.length - 1)]! }));
+    return arten.flatMap((art) => {
+      const teil = gestaffelt.filter((e) => e.familie === art.familie);
+      if (teil.length === 0) return [];
+      let summe = teil.reduce((s, e) => s + e.punkte, 0);
+      if (art.familie && summe > FAMILIE_BREMSE_AB) summe = FAMILIE_BREMSE_AB + (summe - FAMILIE_BREMSE_AB) / 2;
+      return [{ reasonId: art.reasonId, label: `${art.titel}: ${namenListe(teil.map((e) => e.name))}`, valueDelta: rund(summe), source: "freundschaft" as const }];
+    });
   };
-  return [...zeile(freunde, "freunde_im_kader", "Freunde im Kader"), ...zeile(rivalen, "rivalen_im_kader", "Rivalen im Kader")];
+  return [
+    ...zeilen(freunde, [
+      { familie: true, reasonId: "familie_im_kader", titel: "Familie im Kader" },
+      { familie: false, reasonId: "freunde_im_kader", titel: "Freunde im Kader" },
+    ]),
+    ...zeilen(rivalen, [
+      { familie: true, reasonId: "familienzoff", titel: "Zoff in der Familie" },
+      { familie: false, reasonId: "rivalen_im_kader", titel: "Rivalen im Kader" },
+    ]),
+  ];
+}
+
+/** Ab Reibung ist ein Verwandter kein Halt mehr, sondern Zoff. */
+function istZerstritten(stufe: string): boolean {
+  return stufe === "reibung" || stufe === "rivale" || stufe === "erzfeind";
 }
 
 /* ---------------------------------------------------------------- Abschied: gegangene Freunde */
@@ -162,21 +197,33 @@ function freundStufe(stand: SpielerBeziehungenStand, a: string, b: string, vorsa
   return stufe === "freund" || stufe === "bund" ? stufe : null;
 }
 
-/** Wer aus dem Kader dieses Klubs ist sein Freund oder mit ihm im Bund? */
-export function freundeImKlub(gameState: GameState, playerId: string, teamId: string): Array<{ playerId: string; stufe: "freund" | "bund" }> {
+export type NaheStufe = "freund" | "bund" | "familie";
+
+/**
+ * Wie nah `a` an `b` steht und was der Abschied von `b` ihn kostet: das Familienband (wenn die Regel gilt) zaehlt vor der Stufe;
+ * zerstrittene Familie trauert nicht. `null` = kein Abschiedsschmerz.
+ */
+function naehe(gameState: GameState, a: string, b: string, vorsaison: boolean): { stufe: NaheStufe; punkte: number } | null {
   const stand = gameState.seasonState.spielerBeziehungen;
-  if (!stand) return [];
+  const band = familieAktiv(gameState) ? bandZwischen(a, b)?.band : undefined;
+  if (band) return istZerstritten(stufeFuerWert(beziehungsWert(eintragVon(stand, a, b)))) ? null : { stufe: "familie", punkte: FAMILIE_ABSCHIED[band] };
+  const stufe = stand ? freundStufe(stand, a, b, vorsaison) : null;
+  return stufe ? { stufe, punkte: ABSCHIED_PUNKTE[stufe] } : null;
+}
+
+/** Wer aus dem Kader dieses Klubs ist sein Freund, mit ihm im Bund oder mit ihm verwandt? */
+export function freundeImKlub(gameState: GameState, playerId: string, teamId: string): Array<{ playerId: string; stufe: NaheStufe; punkte: number }> {
   return gameState.rosters.flatMap((r) => {
     if (r.teamId !== teamId || r.playerId === playerId) return [];
-    const stufe = freundStufe(stand, r.playerId, playerId, false);
-    return stufe ? [{ playerId: r.playerId, stufe }] : [];
+    const nah = naehe(gameState, r.playerId, playerId, false);
+    return nah ? [{ playerId: r.playerId, ...nah }] : [];
   });
 }
 
 /** Die einzelnen (ausgeklungenen) Abschiede, die einen Spieler noch druecken. */
-function abschiede(gameState: GameState, playerId: string, teamId: string): Array<{ playerId: string; punkte: number; stufe: "freund" | "bund" }> {
+function abschiede(gameState: GameState, playerId: string, teamId: string): Array<{ playerId: string; punkte: number; stufe: NaheStufe }> {
   const stand = gameState.seasonState.spielerBeziehungen;
-  if (!stand?.von?.[playerId]) return [];
+  if (!stand?.von?.[playerId] && !(familieAktiv(gameState) && familieVon(playerId).size)) return [];
   const abgaenge = abgaengeVon(gameState, teamId);
   if (abgaenge.length === 0) return [];
   // Wer erst NACH dem Abgang dazukam, hat keinen Abschied erlebt.
@@ -186,9 +233,9 @@ function abschiede(gameState: GameState, playerId: string, teamId: string): Arra
   );
   return abgaenge.flatMap((abgang) => {
     if (abgang.playerId === playerId || dazu > abgang.zeit) return [];
-    const stufe = freundStufe(stand, playerId, abgang.playerId, abgang.vorsaison);
-    if (!stufe) return [];
-    return [{ playerId: abgang.playerId, stufe, punkte: ABSCHIED_PUNKTE[stufe] * abgang.gewicht * (1 - abgang.alter / ABSCHIED_DAUER) }];
+    const nah = naehe(gameState, playerId, abgang.playerId, abgang.vorsaison);
+    if (!nah) return [];
+    return [{ playerId: abgang.playerId, stufe: nah.stufe, punkte: nah.punkte * abgang.gewicht * (1 - abgang.alter / ABSCHIED_DAUER) }];
   });
 }
 
@@ -208,7 +255,7 @@ export function abschiedsZeile(gameState: GameState, playerId: string, teamId: s
 
 /* ---------------------------------------------------------------- Vorschau: wen trifft ein Verkauf? */
 
-export type VerkaufBetroffener = { playerId: string; name: string; stufe: "freund" | "bund"; punkte: number };
+export type VerkaufBetroffener = { playerId: string; name: string; stufe: NaheStufe; punkte: number; /** „Tochter“ usw.: was der Verkaufte fuer ihn ist. */ familie?: string };
 
 /**
  * Wen im Kader trifft der Verkauf dieses Spielers, und um wie viele Moralpunkte zusaetzlich (mit Staffel ueber schon
@@ -216,17 +263,17 @@ export type VerkaufBetroffener = { playerId: string; name: string; stufe: "freun
  */
 export function verkaufTrifft(gameState: GameState, soldPlayerId: string, teamId: string): VerkaufBetroffener[] {
   if (!freundschaftMoralAktiv(gameState)) return [];
-  const stand = gameState.seasonState.spielerBeziehungen;
   const kader = kaderIds(gameState, teamId);
-  if (!stand || !kader.has(soldPlayerId)) return [];
+  if (!kader.has(soldPlayerId)) return [];
   const treffer: VerkaufBetroffener[] = [];
   for (const mate of kader) {
     if (mate === soldPlayerId) continue;
-    const stufe = freundStufe(stand, mate, soldPlayerId, false);
-    if (!stufe) continue;
+    const nah = naehe(gameState, mate, soldPlayerId, false);
+    if (!nah) continue;
     const bisher = abschiede(gameState, mate, teamId).map((e) => e.punkte);
-    const punkte = rund(staffelSumme([...bisher, ABSCHIED_PUNKTE[stufe]]) - staffelSumme(bisher));
-    treffer.push({ playerId: mate, name: nameVon(gameState, mate), stufe, punkte });
+    const punkte = rund(staffelSumme([...bisher, nah.punkte]) - staffelSumme(bisher));
+    const familie = nah.stufe === "familie" ? (familienWort(mate, soldPlayerId) ?? undefined) : undefined;
+    treffer.push({ playerId: mate, name: nameVon(gameState, mate), stufe: nah.stufe, punkte, ...(familie ? { familie } : {}) });
   }
   return treffer.sort((a, b) => a.punkte - b.punkte || a.name.localeCompare(b.name, "de"));
 }

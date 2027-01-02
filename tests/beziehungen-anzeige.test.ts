@@ -62,7 +62,7 @@ describe("Beziehungen-Anzeige (B3)", () => {
   it("verdeckt bei Nebel, ohne Daten zu verraten", () => {
     const stand = bucheBeziehung(null, "p-camille", "p-gear", { laufend: -50 });
     const a = beziehungenAnzeigeFuer(spiel(stand), "p-camille", { nebel: true })!;
-    expect(a).toEqual({ verdeckt: true, freunde: [], rivalen: [], eingehend: [] });
+    expect(a).toEqual({ verdeckt: true, familie: [], freunde: [], rivalen: [], eingehend: [] });
   });
 
   it("Zusammenhalt zaehlt nur deutliche Paare der gelisteten Spieler", () => {

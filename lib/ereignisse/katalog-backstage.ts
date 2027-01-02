@@ -4,6 +4,7 @@
  * Sie fuellen den vorhandenen Spieler-Platz (takt-spieler.ts), also nicht mehr Post. Alle Zahlen sind Startwerte und ungemessen.
  * Abgerechnet werden Wette und Formkarten-Wort in takt-backstage.ts.
  */
+import { bandZwischen } from "@/lib/beziehungen/familie";
 import { beziehungFuer, spielerBeziehungenVon } from "@/lib/beziehungen/spieler-beziehungen";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { ereignisEintraege } from "@/lib/ereignisse/buch";
@@ -117,7 +118,7 @@ function baueGegner(ctx: EreignisKontext): ReturnType<EreignisVorlage["baue"]> {
   const fremde = kader(ctx.gameState, gegnerId);
   const treffer = eigene
     .flatMap((a) => fremde.map((f) => ({ a, f, wert: beziehungFuer(stand, a.id, f.id) })))
-    .filter((x) => x.wert >= BACKSTAGE.freundAb)
+    .filter((x) => x.wert >= BACKSTAGE.freundAb && !bandZwischen(x.a.id, x.f.id))
     .sort((x, y) => y.wert - x.wert)[0];
   if (!treffer) return null;
   const { a, f } = treffer;

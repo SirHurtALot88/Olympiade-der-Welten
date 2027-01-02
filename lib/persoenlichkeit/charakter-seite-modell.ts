@@ -10,6 +10,7 @@
 import { spielerTischAktiv } from "@/lib/contracts/spieler-tisch-stand";
 import { erwarteteRolleImTeam } from "@/lib/contracts/tisch-vertragspunkte";
 import type { GameState, KaderRolle, Player } from "@/lib/data/olyDataTypes";
+import { FAMILIE_FARBE, familienWort, familieVon } from "@/lib/beziehungen/familie";
 import {
   beziehungenVon,
   eintragVon,
@@ -158,12 +159,13 @@ function beziehungsBild(stand: SpielerBeziehungenStand, von: string, zu: string,
   const hin = beziehungsWert(eintragVon(stand, von, zu));
   const zurueckEintrag = eintragVon(stand, zu, von);
   const stufe = stufeFuerWert(hin);
+  const familie = familienWort(von, zu);
   return {
     hin,
     zurueck: zeigeZurueck ? beziehungsWert(zurueckEintrag) : null,
     stufe,
-    stufeName: BEZIEHUNG_STUFE_NAME[stufe],
-    farbe: BEZIEHUNG_STUFE_FARBE[stufe],
+    stufeName: familie ?? BEZIEHUNG_STUFE_NAME[stufe],
+    farbe: familie ? FAMILIE_FARBE : BEZIEHUNG_STUFE_FARBE[stufe],
   };
 }
 
@@ -340,9 +342,12 @@ function eigenSicht(
       if (gegner.length >= 3) break;
     }
   }
-  const benannt = stand ? beziehungenVon(stand, player.id).filter((b) => Math.abs(b.wert) >= 10) : [];
-  const jeStufe = new Map<string, number>();
-  for (const b of benannt) jeStufe.set(BEZIEHUNG_STUFE_NAME[b.stufe], (jeStufe.get(BEZIEHUNG_STUFE_NAME[b.stufe]) ?? 0) + 1);
+  // Verwandte zaehlen als „Familie“ (auch ohne Beziehungseintrag) und stehen vorn, nie unter Bund oder Freund (2.1.).
+  const familie = stand ? [...familieVon(player.id).keys()].filter((id) => gameState.players.some((p) => p.id === id)) : [];
+  const freunde = stand ? beziehungenVon(stand, player.id).filter((b) => Math.abs(b.wert) >= 10 && !familie.includes(b.zu)) : [];
+  const benannt = [...familie.map((zu) => ({ zu })), ...freunde];
+  const jeStufe = new Map<string, number>(familie.length ? [["Familie", familie.length]] : []);
+  for (const b of freunde) jeStufe.set(BEZIEHUNG_STUFE_NAME[b.stufe], (jeStufe.get(BEZIEHUNG_STUFE_NAME[b.stufe]) ?? 0) + 1);
 
   const liebsteIds = data.preferredDisciplineIdsVisible ? player.preferredDisciplineIds ?? [] : [];
   const training = trainingsVorliebenAktivFuer(gameState)

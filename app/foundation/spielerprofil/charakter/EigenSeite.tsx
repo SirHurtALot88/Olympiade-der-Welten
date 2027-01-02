@@ -11,6 +11,7 @@ import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-draw
 import type { EigenSicht, Beziehungsbild, MitSpieler } from "@/lib/persoenlichkeit/charakter-seite-modell";
 import { PERSOENLICHKEIT_AUFFAELLIG, PERSOENLICHKEITS_WERTE } from "@/lib/persoenlichkeit/persoenlichkeit-kern";
 import { traitAnzeige } from "@/lib/traits/trait-anzeige";
+import { familienWort } from "@/lib/beziehungen/familie";
 import { Tafel } from "../bausteine";
 import { MoralGruende, MoralVerlauf } from "./MoralBild";
 import { KlubsKachel, KlubsTafel } from "./KlubsTafel";
@@ -481,7 +482,8 @@ export function EigenSeite({
             ))}
         {sicht.kabine.gegner.length > 0 ? (
           <>
-            <div className="chk-grp">Gegner aus den Spielen</div>
+            {/* Verwandte ausserhalb des Kaders heissen nie „Gegner“. */}
+            <div className="chk-grp">{sicht.kabine.gegner.some((g) => familienWort(data.playerId, g.id)) ? "Außerhalb des Kaders" : "Gegner aus den Spielen"}</div>
             {sicht.kabine.gegner.map((g) => (
               <Hv
                 key={g.id}

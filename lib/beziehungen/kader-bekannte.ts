@@ -7,6 +7,7 @@
  *
  * LEISTUNG: `kaderBekannteKarte` läuft einmal je Kaderstand über den ganzen Stand, die Zeilen schlagen nur noch nach.
  */
+import { familienWort } from "@/lib/beziehungen/familie";
 import { beziehungsWert, stufeFuerWert, type BeziehungsStufe, type SpielerBeziehungenStand } from "@/lib/beziehungen/spieler-beziehungen";
 
 /** Beide Richtungen eines Paars Kandidat/Mitspieler; `null` = kein deutlicher Eintrag (Fremd zählt nicht). */
@@ -25,6 +26,8 @@ export type Bekannter = {
   /** Stufe, die das Zeichen färbt: die eigene Sicht, sonst die Gegensicht. */
   stufe: BeziehungsStufe;
   freund: boolean;
+  /** „Tochter“ usw.: was der Kandidat fuer den eigenen Spieler ist. */
+  familie?: string;
 };
 
 const STAERKE: Record<BeziehungsStufe, number> = { erzfeind: 3, rivale: 2, reibung: 1, fremd: 0, bekannter: 1, freund: 2, bund: 3 };
@@ -72,7 +75,8 @@ export function sichtbareBekannte(
       const gegen = offen ? paar.gegen : null;
       const stufe = paar.eigene ?? gegen;
       if (!stufe) continue;
-      liste.push({ mateId, mateName: nameVon(mateId), eigene: paar.eigene, gegen, gegenVerdeckt: !offen, stufe, freund: FREUND.has(stufe) });
+      const familie = familienWort(mateId, kandidat);
+      liste.push({ mateId, mateName: nameVon(mateId), eigene: paar.eigene, gegen, gegenVerdeckt: !offen, stufe, freund: FREUND.has(stufe), ...(familie ? { familie } : {}) });
     }
     if (liste.length === 0) continue;
     liste.sort((a, b) => STAERKE[b.stufe] - STAERKE[a.stufe] || Number(b.freund) - Number(a.freund) || a.mateName.localeCompare(b.mateName, "de"));
