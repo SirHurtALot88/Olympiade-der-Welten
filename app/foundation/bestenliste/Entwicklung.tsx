@@ -4,7 +4,7 @@
  * BESTENLISTE, ENTWICKLUNG (Chris, 26.12.): die 20 größten Auf- und Absteiger bei den Attributen über Liga 1 und 2.
  * Die Zahlen sind für alle aufgedeckt; einzelne Attributwerte werden hier nicht gezeigt. Rechnung: `entwicklung-modell.ts`.
  */
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 
 import {
   Chips,
@@ -23,6 +23,7 @@ import {
 } from "@/app/foundation/bestenliste/teile";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { baueEntwicklungsRangliste, entwicklungsListen, type EntwicklungsZeile } from "@/lib/foundation/bestenlisten/entwicklung-modell";
+import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
 
 type Props = {
   gameState: GameState;
@@ -41,7 +42,7 @@ const mitVorzeichen = (wert: number) => `${wert > 0 ? "+" : ""}${z(wert)}`;
 const farbe = (wert: number) => (wert > 0 ? "hoch" : wert < 0 ? "runter" : "");
 
 export default function Entwicklung({ gameState, teams, zweiLigen, ownTeamId, saisonNr, gespielt, spieltageGesamt, onSpieler }: Props) {
-  const [zeige, setZeige] = useState<Zeige>("alle");
+  const [zeige, setZeige] = useSeitenStand<Zeige>(`bl:entwicklung:zeige`, "alle");
   const rangliste = useMemo(() => baueEntwicklungsRangliste(gameState), [gameState]);
   const listen = useMemo(() => entwicklungsListen(rangliste, zeige === "alle" ? null : (Number(zeige) as 1 | 2)), [rangliste, zeige]);
 
@@ -92,7 +93,7 @@ function Liste({
   onSpieler?: (spielerId: string) => void;
 }) {
   // Beide Listen beginnen mit dem stärksten Ausschlag: oben der größte Zuwachs, unten der größte Verlust.
-  const [sort, setSort] = useState<Sort>({ k: "rang", d: art === "auf" ? 1 : -1 });
+  const [sort, setSort] = useSeitenStand<Sort>(`bl:entwicklung:${art}:sort`, { k: "rang", d: art === "auf" ? 1 : -1 });
   const teamName = (id: string) => teams.get(id)?.name ?? id;
   const werte: Record<string, (x: EntwicklungsZeile) => number | string | null> = {
     rang: (x) => x.rang,

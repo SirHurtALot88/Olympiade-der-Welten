@@ -5,7 +5,6 @@
  * zwanzig Disziplinen. Abgeschlossene Saisons zeigen die gebuchte Vergabe, die laufende den Stand, als wäre heute Schluss
  * (gerechnet mit derselben Funktion wie die Buchung). Löst die alte Medaillen-Sicht aus `LeadersModern` ab.
  */
-import { useState } from "react";
 
 import {
   AchsenStrich,
@@ -29,6 +28,7 @@ import type { BlAwardSaison } from "@/lib/foundation/bestenlisten/awards-modell"
 import type { BlDisziplin } from "@/lib/foundation/bestenlisten/spieler-modell";
 import { LEADERS_PRAEMIE } from "@/lib/foundation/leaders-modern";
 import { PODEST_PUNKTE, PODEST_PUNKTE_TEXT, podestPunkte } from "@/lib/foundation/medaillen-punkte";
+import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
 
 const MED = ["gold", "silber", "bronze"] as const;
 
@@ -48,8 +48,8 @@ type Zeile = { teamId: string; name: string; g: number; s: number; b: number; ge
 
 export default function AwardsMedaillen({ saison, disziplinen, teams, ligaVonTeam, zweiLigen, ownTeamId, spieltag }: Props) {
   const eigeneLiga = (ownTeamId ? ligaVonTeam.get(ownTeamId) : null) ?? 1;
-  const [liga, setLiga] = useState<1 | 2>(eigeneLiga);
-  const [sort, setSort] = useState<Sort>({ k: "rang", d: 1 });
+  const [liga, setLiga] = useSeitenStand<1 | 2>("bl:medaillen:liga", eigeneLiga);
+  const [sort, setSort] = useSeitenStand<Sort>("bl:medaillen:sort", { k: "rang", d: 1 });
   const vergabe = saison.medaillen;
   const teamName = (id: string) => teams.get(id)?.name ?? id;
 

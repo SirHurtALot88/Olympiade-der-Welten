@@ -2860,6 +2860,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
           <section className={`panel foundation-team-profile-panel${getViewClass("teamProfile")}`}>
             {activeView === "teamProfile" && teamProfileData ? (
               <TeamProfileClient
+                key={teamProfileData.teamId}
                 data={teamProfileData}
                 onClose={closeTeamProfile}
                 onOpenPlayer={(playerId, activePlayerId) => void openPlayerDrawerById(playerId, activePlayerId)}

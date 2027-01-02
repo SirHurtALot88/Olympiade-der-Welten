@@ -8,6 +8,7 @@
  * noch das aktive Team. Erklärungen stehen als Hover (`title`), nicht als Fließtext. Alle Zahlen kommen aus
  * `lib/foundation/team-ueberblick-modell.ts` (dort steht, aus welcher Rechenstelle welche Zahl stammt).
  */
+import { useSeitenName, zurueckText } from "@/lib/foundation/zurueck-ziel";
 import { heimatVon } from "@/lib/welt/klub-heimat";
 import { useState, type CSSProperties } from "react";
 
@@ -45,6 +46,7 @@ import "@/app/foundation/team-modern/team-modern.css";
 import "@/app/foundation/team-modern/team-ansichten.css";
 import "./team-ueberblick.css";
 import VertragsEnde from "@/app/foundation/shared/VertragsEnde";
+import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
 
 function KlasseIcon({ klasse }: { klasse: string | null }) {
   const ik = getClassIconSrc(klasse);
@@ -145,7 +147,7 @@ export default function TeamUeberblick({ modell, reiter, onReiter, verlauf, kd, 
   };
   const { sortiert, kopf } = useTabellenSortierung(modell.kader, spalten, { key: "ovr", richtung: "ab" });
   const [ansicht, setAnsicht] = useKaderAnsicht();
-  const [links, setLinks] = useState<"heute" | "verlauf">("heute");
+  const [links, setLinks] = useSeitenStand<"heute" | "verlauf">("teamprofil:links", "heute");
   const th = (key: keyof typeof spalten, text: string, titel: string, links?: boolean) => {
     const k = kopf(key);
     return (
@@ -161,13 +163,14 @@ export default function TeamUeberblick({ modell, reiter, onReiter, verlauf, kd, 
   const vorsaisonDiff =
     modell.platz != null && modell.vorsaison?.platz != null && !modell.vorsaison.ligaName ? modell.vorsaison.platz - modell.platz : null;
   const feldName = modell.ligaName ?? "Liga";
+  useSeitenName("teamProfile", modell.teamName);
 
   return (
     <div className="bc tsm tsm-solo tue" data-testid="team-ueberblick" data-team-id={modell.teamId}>
       <header className="tue-kopf" data-testid="team-ueberblick-kopf">
         <div className="tue-id">
-          <button type="button" className="tue-zurueck" onClick={onClose} data-testid="team-profil-zurueck" title="Zurück zur vorherigen Seite">
-            ‹ Zurück
+          <button type="button" className="tue-zurueck" onClick={onClose} data-testid="team-profil-zurueck" title={zurueckText()}>
+            ‹ {zurueckText()}
           </button>
           {logo.src ? (
             <OptimizedMediaImage src={logo.src} alt={`${modell.teamName} Logo`} className="tue-logo" width={64} height={64} loading="eager" fallbackLabel={logo.initials} />

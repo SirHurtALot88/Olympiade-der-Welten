@@ -4,11 +4,11 @@
  * REITER "TV-GELDER" (22.12.): Weltwirtschaft, Topf der Liga, dein TV-Geld mit dem Stand der Korrektur, Platz fuer Platz (sortierbar) und die Verteilregel.
  * Vorlage: public/mockups/marketing-preisgeld-21-12.html (Ansicht "tv"). Zahlen nur aus `baueTvGelderSeite`.
  */
-import { useState } from "react";
 
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { zahlDe } from "@/lib/sponsors/sponsor-seite-modell";
 import type { TvGelderKlub, TvGelderSeite } from "@/lib/sponsors/tv-gelder-seite";
+import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
 
 const C = (x: number, stellen = 1) => `${zahlDe(x, stellen)} C`;
 const bis = (von: number, zu: number, stellen = 1) => `${zahlDe(von, stellen)} bis ${zahlDe(zu, stellen)}`;
@@ -261,8 +261,8 @@ function DeinTvGeld({ s }: { s: TvGelderSeite }) {
 }
 
 function Tabelle({ s }: { s: TvGelderSeite }) {
-  const [liga, setLiga] = useState<1 | 2>(s.liga);
-  const [sort, setSort] = useState<{ key: SortKey; auf: boolean }>({ key: "rang", auf: true });
+  const [liga, setLiga] = useSeitenStand<1 | 2>("tvgelder:liga", s.liga);
+  const [sort, setSort] = useSeitenStand<{ key: SortKey; auf: boolean }>("tvgelder:sort", { key: "rang", auf: true });
   const l = s.ligen.find((x) => x.liga === liga) ?? s.ligen[0]!;
   const maxSaison = Math.max(...l.tabelle.map((k) => k.saison), s.offen ? l.max : 0.0001);
   const n = Math.max(1, s.spieltageGesamt);
