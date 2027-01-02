@@ -42,6 +42,8 @@ export interface SchrittEingabe {
   verkauft: number;
   satz: number | null;
   preis: number | null;
+  /** Bestand; ein 3er-Pack geht nur ab 3 Stück (Chris 02.01.2027). null = unbekannt. */
+  bestand?: number | null;
 }
 
 export interface Schritt {
@@ -79,7 +81,9 @@ export function naechsterSchritt(e: SchrittEingabe): Schritt {
   }
   if (e.tage < CHECK_3_TAGE) {
     if (e.preis !== null && e.preis < PACK_PREIS_UNTER) {
-      return { art: "pack", faellig: true, checkpoint: 60, text: `60 Tage ohne Verkauf, Preis ${eur(e.preis)} € ist am Boden: in ein 3er-Pack umwandeln.` };
+      // 3er-Pack nur, wenn wirklich 3 Stück da sind (Chris 02.01.2027: Einzelstücke aus Displays bleiben einzeln und gehen mit 90 Tagen in den Abverkauf).
+      if ((e.bestand ?? 0) >= 3) return { art: "pack", faellig: true, checkpoint: 60, text: `60 Tage ohne Verkauf, Preis ${eur(e.preis)} € ist am Boden: in ein 3er-Pack umwandeln.` };
+      return { art: "beobachten", faellig: false, checkpoint: 60, text: `60 Tage ohne Verkauf, Preis ${eur(e.preis)} € ist am Boden: einzeln lassen; ab 90 Tagen Vorschlag ${eur(ABVERKAUF_PREIS)} € und ${ABVERKAUF_SATZ} %.` };
     }
     const neu = preisSenkung(e.preis);
     return { art: "preis", faellig: true, checkpoint: 60, text: neu !== null ? `60 Tage ohne Verkauf: Preis auf ${eur(neu)} € senken (etwa 10 %), Anzeigensatz hoch lassen.` : "60 Tage ohne Verkauf: Preis gegen den Markt prüfen, ggf. in ein 3er-Pack umwandeln." };
@@ -180,7 +184,7 @@ export async function ladeNeueKarten(prisma: PrismaClient, now: Date = new Date(
       tage,
       verkauft,
       ohneArtikel: !a,
-      schritt: naechsterSchritt({ tage, verkauft, satz: a && history.get(a.id)?.length ? satz : start, preis }),
+      schritt: naechsterSchritt({ tage, verkauft, satz: a && history.get(a.id)?.length ? satz : start, preis, bestand: a?.stock ?? null }),
     });
   }
   return out.sort((x, y) => y.tage - x.tage);

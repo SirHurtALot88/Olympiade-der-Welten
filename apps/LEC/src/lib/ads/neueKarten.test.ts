@@ -15,7 +15,8 @@ describe("Neue Karten: nächster Schritt", () => {
     expect(naechsterSchritt({ tage: 31, verkauft: 0, satz: 10, preis: 9.99 })).toMatchObject({ art: "preis", checkpoint: 30 });
   });
   it("60 Tage: unter 5 € 3er-Pack, sonst Preis senken", () => {
-    expect(naechsterSchritt({ tage: 60, verkauft: 0, satz: 9, preis: 4.99 })).toMatchObject({ art: "pack", checkpoint: 60 });
+    expect(naechsterSchritt({ tage: 60, verkauft: 0, satz: 9, preis: 4.99, bestand: 3 })).toMatchObject({ art: "pack", checkpoint: 60 });
+    expect(naechsterSchritt({ tage: 60, verkauft: 0, satz: 9, preis: 4.99, bestand: 1 })).toMatchObject({ art: "beobachten", checkpoint: 60, faellig: false });
     const s = naechsterSchritt({ tage: 70, verkauft: 0, satz: 9, preis: 9.99 });
     expect(s).toMatchObject({ art: "preis", checkpoint: 60 });
     expect(s.text).toContain("8,99");
