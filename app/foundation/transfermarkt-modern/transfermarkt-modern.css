@@ -608,6 +608,8 @@
 .tmk .nachlass span{color:var(--leise)}
 .tmk .nachlass.gut{border-color:var(--gut);background:rgba(98,211,148,.08)}
 .tmk .nachlass.gut b{color:var(--gut)}
+.tmk .nachlass.poker{border-color:var(--warn);cursor:help}
+.tmk .nachlass.poker b{color:var(--warn)}
 .tmk .lz-satz{font-size:calc(.8 * var(--u));line-height:1.2;color:var(--leise);margin-top:calc(.3 * var(--u))}
 .tmk .lz-satz.w{color:var(--warn)}
 .tmk .lz-satz.a{color:var(--acht)}

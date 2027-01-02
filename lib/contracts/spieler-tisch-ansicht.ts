@@ -58,6 +58,8 @@ export type TischAnsichtDaten = {
   /** Haengt es am Klub (Kasse, Vorstand, Regeln): kostet keine Geduld. */
   klubSperren: string[];
   gehenLassen: { verkaufswert: number | null } | null;
+  /** Gehalts-Poker: Grund, Bausteine (Hover) und was er ohne Poker verlangte. Nie der Bluff. */
+  poker: { grund: string; bausteine: string[]; wert: number; forderung: number; kurzZumWert: boolean } | null;
 };
 
 const marke = (s: SpielerTischStand) => `${s.seasonId}:${s.fenster}:${s.phase}:${s.geduld}:${s.verlauf.length}`;
@@ -79,6 +81,12 @@ export function gruendeAus(vorschau: ContractActionPreview): { zeilen: TischGrun
   const zeilen: TischGrundZeile[] = [];
   const ich: string[] = [];
   if (vorschau.wechselWunschHinweis) zeilen.push({ satz: vorschau.wechselWunschHinweis, dafuer: false });
+  // GEHALTS_POKER: der Grund zuerst, sonst geht er in den drei Zeilen unter.
+  const poker = vorschau.negotiationPreview?.gehaltsPoker;
+  if (poker) {
+    zeilen.push({ satz: poker.grund, dafuer: false });
+    ich.push("Ich weiß, was ich draußen bekommen kann.");
+  }
   const zweiJa = [...(vorschau.zweiJa?.spieler.gruende ?? [])].sort((a, b) => Number(a.dafuer) - Number(b.dafuer) || b.staerke - a.staerke);
   for (const g of zweiJa) {
     zeilen.push({ satz: g.satz, dafuer: g.dafuer });
@@ -190,6 +198,10 @@ export function tischAnsicht(e: { save: PersistedSaveGame; teamId: string; playe
       gehaltFaktor: klausel && klausel.basisGehalt > 0 ? klauselGehaltFaktor(klausel.teamSatz ? 0 : werbeklausel, traits) : 1,
       abSpieltag: vorschau.inSaison?.abSpieltag ?? null,
       klubSperren: vorschau.blockingReasons.filter((g) => !ANGEBOT_ODER_ER.has(g)),
+      poker: (() => {
+        const p = vorschau.negotiationPreview?.gehaltsPoker;
+        return p ? { grund: p.grund, bausteine: p.bausteine, wert: p.wert, forderung: p.forderung, kurzZumWert: p.kurzZumWert } : null;
+      })(),
       gehenLassen: abgang?.freigabeMoeglich ? { verkaufswert: abgang.verkaufswert } : null,
     },
   };

@@ -159,6 +159,7 @@ export function gehaltsGespraechAnsicht(e: Eingabe): { ok: true; daten: TischAns
       abSpieltag: null,
       klubSperren: [],
       gehenLassen: null,
+      poker: null,
     },
   };
 }

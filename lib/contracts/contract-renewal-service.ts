@@ -6,6 +6,7 @@ import { istWichtig, sprengtEinnahmen, eigeneKasse } from "@/lib/contracts/gehal
 import { gehaltTraegtSich } from "@/lib/contracts/stamm-halten";
 import { kiVertragsMassFuer } from "@/lib/resolve/ki-vertrags-mass";
 import { mitAbgangsGrund } from "@/lib/morale/abgangs-grund";
+import { GEHALTS_POKER, gehaltsPokerHaltung } from "@/lib/contracts/gehalts-poker";
 import { wechselAufschlag } from "@/lib/morale/moral-verhalten";
 import { punkteFaktorVon, verlaengerungsPunkte } from "@/lib/contracts/tisch-vertragspunkte";
 import { kiAntwortetFuer } from "@/lib/market/angebot-vorgang";
@@ -1204,7 +1205,9 @@ function buildNegotiationPreviewForRoster(input: {
   const gameState = input.save.gameState;
   const teamIdentity = gameState.teamIdentities.find((identity) => identity.teamId === input.rosterEntry.teamId) ?? null;
   const teamStrategyProfile = getTeamStrategyProfile(gameState, input.rosterEntry.teamId);
+  const pokerHaltung = gehaltsPokerHaltung(gameState, input.player);
   return buildContractNegotiationPreview({
+    gehaltsPoker: pokerHaltung ? { haltung: pokerHaltung } : null,
     // LAUFZEIT-FORDERUNG (28.11.): dasselbe Fenster fuer Mensch und KI (`laufzeitFensterFuer`), `null` ohne Stempel.
     laufzeitFenster: laufzeitFensterFuer(gameState, input.player, { profil: teamStrategyProfile, rosterEntry: input.rosterEntry }),
     // GEHALTSKURVE (L1): eine Verlaengerung ist ein neuer Vertrag und fragt dieselbe Rechenstelle; 1 solange der Stempel alt ist.
@@ -1391,9 +1394,12 @@ function buildPreviewRow(input: {
   // content they are and the club's loyalty culture. Gives teams a real lever: bind willing players LONG
   // AND cheaper (deine „motivierte Spieler akzeptieren weniger Gehalt für Sicherheit"-Idee). Only kicks in
   // above 2 years and is capped, so it never turns into a fire-sale of wages.
-  const moraleSalaryBase = applyMoraleToSalary(negotiationPreview.expectedSalary, morale);
+  // GEHALTS_POKER: wer pokert, gibt weder Stimmungs- noch Treue-Nachlass; die KI steigt ab GEHALTS_POKER.kiAusstiegAb aus.
+  const pokert = negotiationPreview.gehaltsPoker ?? null;
+  const ohneRabatt = morale && morale.moraleSalaryModifier < 1 ? { ...morale, moraleSalaryModifier: 1 } : morale;
+  const moraleSalaryBase = applyMoraleToSalary(negotiationPreview.expectedSalary, pokert ? ohneRabatt : morale);
   // LAUFZEIT-PLAN: der Treue-Nachlass bleibt klein, zusammen mit dem Laufzeit-Nachlass hoechstens rund 8 %.
-  const treueNachlass = resolveLengthSecurityDiscount(morale, recommendedLength, teamStrategyProfile);
+  const treueNachlass = pokert ? 0 : resolveLengthSecurityDiscount(morale, recommendedLength, teamStrategyProfile);
   const lengthSecurityDiscount = laufzeitNachlassFuer(save.gameState) ? Math.min(LAUFZEIT_PLAN.TREUE_NACHLASS_MAX, treueNachlass) : treueNachlass;
   const nachNachlass =
     moraleSalaryBase != null && lengthSecurityDiscount > 0
@@ -1535,7 +1541,8 @@ function buildPreviewRow(input: {
   const laufzeitAbgelehnt = negotiationPreview.laufzeitForderung?.abgelehnt === true;
   // FREIGEGEBEN: der Klub hat gesagt, er verlaengert nicht (auch der Mensch muss nicht mehr entscheiden).
   const freigegeben = istFreigegeben(save.gameState, entry);
-  const wouldRenewVorZweiJa = !freigegeben && !laufzeitAbgelehnt && (vertragswertUrteil ?? wouldRenewHeuristic);
+  const pokerAusstieg = controlMode === "ai" && pokert != null && pokert.aufschlag > GEHALTS_POKER.kiAusstiegAb;
+  const wouldRenewVorZweiJa = !freigegeben && !laufzeitAbgelehnt && !pokerAusstieg && (vertragswertUrteil ?? wouldRenewHeuristic);
   // ZWEI JA (28.12.): nur fuer auslaufende KI-Vertraege gerechnet, auch ohne Kassendeckung (die Kadersicherung bucht sonst gegen ein Nein).
   const zweiJa =
     !freigegeben && !laufzeitAbgelehnt && tick.nextStatus === "out_of_contract" && controlMode === "ai"
@@ -1581,6 +1588,8 @@ function buildPreviewRow(input: {
       ? null
       : laufzeitAbgelehnt
         ? "laufzeit_forderung_release"
+      : pokerAusstieg
+        ? "gehaltspoker_ausstieg"
       : zweiJaNein
         ? "morale_release"
       : vertragswertUrteil != null
@@ -2700,7 +2709,8 @@ export function previewContractRenewalAction(eingang: {
    * in `negotiationPreview.expectedSalary` selbst (und im Standardangebot, Verdikt inklusive), nicht erst beim Buchen oben drauf.
    * Was der Dialog als Forderung zeigt, ist damit der Wert, den die Route ohne `offeredSalary` bucht.
    */
-  const moraleFaktor = morale?.moraleSalaryModifier ?? 1;
+  const pokert = negotiationPreview?.gehaltsPoker ?? null;
+  const moraleFaktor = pokert ? Math.max(1, morale?.moraleSalaryModifier ?? 1) : (morale?.moraleSalaryModifier ?? 1);
   if (negotiationPreview && moraleFaktor !== 1 && Number.isFinite(moraleFaktor) && moraleFaktor > 0) {
     negotiationPreview = baueVerhandlung(moraleFaktor);
   }
@@ -2710,6 +2720,10 @@ export function previewContractRenewalAction(eingang: {
       ? "morale_contract_length_limited"
       : null,
     morale?.contractIntent === "refuses_extension" ? "morale_refuses_extension" : null,
+    // GEHALTS_POKER: die KI zahlt nicht mehr als GEHALTS_POKER.kiAusstiegAb ueber Wert (auch beim vorzeitigen Verlaengern).
+    negotiationPreview?.gehaltsPoker && negotiationPreview.gehaltsPoker.aufschlag > GEHALTS_POKER.kiAusstiegAb && kiAntwortetFuer(input.save.gameState, input.teamId)
+      ? "gehaltspoker_ki_ausstieg"
+      : null,
     // SOELDNER (Stempel `moralAbsage`): unter dem erhoehten Preis unterschreibt er nicht.
     morale?.soeldnerPreis && input.offeredSalary != null && moraleAdjustedExpectedSalary != null && input.offeredSalary < moraleAdjustedExpectedSalary - 0.05
       ? "morale_soeldner_preis"

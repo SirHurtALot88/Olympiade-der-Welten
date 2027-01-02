@@ -58,6 +58,10 @@
 .stt-wunschzeile .stt-knoepfe{flex-wrap:wrap;gap:calc(5 * var(--s))}
 .stt-wunschzeile .stt-wahl{flex:1 1 30%;min-height:calc(36 * var(--s));padding:calc(3 * var(--s)) calc(6 * var(--s));font-size:calc(16 * var(--s))}
 .stt-stand{color:#9aa3b4}
+.stt-poker{margin-top:calc(6 * var(--s));padding:calc(7 * var(--s)) calc(12 * var(--s));border:1px solid #b9893a;border-radius:calc(8 * var(--s));background:rgba(240,195,90,.09);display:grid;gap:calc(2 * var(--s));line-height:1.25;cursor:help}
+.stt-poker b{font:400 calc(21 * var(--s))/1.1 var(--schrift-haus);color:#f0c35a}
+.stt-poker span{font-size:calc(17 * var(--s));color:#fff}
+.stt-poker small{font-size:calc(14 * var(--s));color:#b9c0ce}
 .stt-rechnung{display:flex;justify-content:space-between;align-items:flex-start;gap:calc(14 * var(--s));margin-top:auto;padding:calc(9 * var(--s)) calc(20 * var(--s)) calc(3 * var(--s))}
 .stt-rechnung b{display:block;font-size:calc(24 * var(--s));color:#fff;white-space:nowrap}
 .stt-rechnung small{display:block;color:#9aa3b4;font-size:calc(13 * var(--s));line-height:1.2}

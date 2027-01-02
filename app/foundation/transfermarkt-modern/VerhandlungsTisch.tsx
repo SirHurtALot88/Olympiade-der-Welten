@@ -972,6 +972,20 @@ export default function VerhandlungsTisch(props: TischProps) {
               ) : (
                 <div className="gz"><span>Heutiges Gehalt</span><b className="t">{betragC(props.aktuellesGehalt ?? null)}<small>{betragC(jeSpieltag(props.aktuellesGehalt ?? null), 2)} je Spieltag</small></b></div>
               )}
+              {/* GEHALTS_POKER (02.01.): warum er ueber Wert fordert; Bausteine im Hover, der Bluff bleibt geheim. */}
+              {neg.gehaltsPoker ? (
+                <div className="nachlass poker" data-testid="tisch-poker" title={neg.gehaltsPoker.bausteine.join("\n")}>
+                  <b>{neg.gehaltsPoker.nachAusstieg ? "Nach dem Poker" : "Gehalts-Poker"}</b>
+                  <span>{neg.gehaltsPoker.grund}</span>
+                  <span>
+                    {neg.gehaltsPoker.nachAusstieg
+                      ? `Wert ${betragC(neg.gehaltsPoker.wert)}, verlangt ${betragC(neg.gehaltsPoker.forderung)}.`
+                      : neg.gehaltsPoker.kurzZumWert
+                        ? "1 Saison: Unterschrift zum Wert."
+                        : `Wert ${betragC(neg.gehaltsPoker.wert)}, verlangt ${betragC(neg.gehaltsPoker.forderung)}. 1 Saison: ${betragC(neg.gehaltsPoker.wert)}.`}
+                  </span>
+                </div>
+              ) : null}
               {/* GEHALTSNACHLASS (24.12.): warum er nachgibt, ohne die Grenze zu verraten. */}
               {neg.gehaltsNachlass && !stand?.wunschHinweis ? (
                 <div className={`nachlass ${neg.gehaltsNachlass.stufe === "unbedingt" || neg.gehaltsNachlass.stufe === "gern" ? "gut" : ""}`} data-testid="tisch-nachlass">

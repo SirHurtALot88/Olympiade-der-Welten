@@ -49,6 +49,7 @@ import type { KiLaufzeitPlan } from "@/lib/contracts/laufzeit-plan-spielstand";
 import { LOYAL_HARMONIE_ABZUG, loyalHarmonieGilt, TEAM_HARMONIE_ABZUG, teamHarmonieGilt } from "@/lib/contracts/loyal-harmonie-abzug";
 import { GEHALTS_NACHLASS, gehaltsNachlassTitel, type GehaltsNachlass } from "@/lib/contracts/gehalts-nachlass";
 import { gehaltsNachlassVon, type GehaltsNachlassKontext } from "@/lib/contracts/gehalts-nachlass-spielstand";
+import { GEHALTS_POKER, type GehaltsPokerHaltung } from "@/lib/contracts/gehalts-poker";
 import { wunschErfuellt, wuenscheFuer, wunschRechnung, wunschUntergrenze, WUENSCHE, type Wunsch } from "@/lib/contracts/spieler-wuensche";
 import type { WunschKontext, WunschErgebnis } from "@/lib/contracts/spieler-wuensche-typen";
 
@@ -131,6 +132,11 @@ type NegotiationPreviewInput = {
    * bleibt die Forderung stehen, und er ist aushandelbar (die Schwellen sinken).
    */
   gehaltsNachlass?: GehaltsNachlassKontext | null;
+  /**
+   * GEHALTS_POKER (02.01.): er pokert. `faktorNachAusstieg` gesetzt = er ist nach einem geplatzten Poker vertragslos und nimmt
+   * diesen Faktor (mehr beim reichen Klub, sonst weniger), ohne 1-Saison-Ausnahme und Bluff.
+   */
+  gehaltsPoker?: { haltung: GehaltsPokerHaltung; faktorNachAusstieg?: number | null; vonTeamName?: string | null } | null;
   /**
    * WÜNSCHE (29.12., Stempel `spielerWuensche`, nur Verlängerung): ersetzen die pauschalen Wunsch-Zu- und Abschläge zu Laufzeit, Form und
    * Zusagen; „Will unbedingt bleiben“ senkt dann die Forderung selbst (auch bei Stars, nicht bei Unzufriedenen). `null` = alte Rechnung.
@@ -364,6 +370,18 @@ export type PlayerContractPreference = {
   warnings: string[];
 };
 
+export type GehaltsPokerAnzeige = {
+  grund: string;
+  bausteine: string[];
+  /** Was er ohne Poker verlangte. */
+  wert: number;
+  forderung: number;
+  aufschlag: number;
+  /** 1 Saison: da unterschreibt er zum Wert. */
+  kurzZumWert: boolean;
+  nachAusstieg: boolean;
+};
+
 export type ContractNegotiationPreview = {
   /** Nur mit Stempel `angebotsRegel`: womit das Extra-Handgeld umgerechnet wurde. */
   handgeldLaufzeit?: { laufzeit: number; vorneSchwer: boolean } | null;
@@ -439,6 +457,8 @@ export type ContractNegotiationPreview = {
   forderungAufschlaege?: ForderungAufschlagAnzeige | null;
   /** Warum er beim Gehalt nachgibt (Stempel `gehaltsNachlass`); ohne Zahl, die Grenze bleibt verdeckt. */
   gehaltsNachlass?: { titel: string; gruende: string[]; stufe: GehaltsNachlass["stufe"] } | null;
+  /** Gehalts-Poker (Stempel `gehaltsPoker`): warum er ueber Wert fordert. Der Bluff bleibt geheim. */
+  gehaltsPoker?: GehaltsPokerAnzeige | null;
   /** Seine Wünsche und die Rechnung dazu (`null` ohne Stempel `spielerWuensche`). */
   wuensche?: WunschErgebnis | null;
   contractPreference?: PlayerContractPreference | null;
@@ -2072,7 +2092,11 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
     ? { laufzeit: contractLength, vorneSchwer: contractPreference?.shapePreference === "front_loaded" }
     : null;
   // LAUFZEIT-FORDERUNG (28.11.): Aufschlag fuer die Abweichung von seinem Fenster, Absage bei mehr als einer Saison darunter.
-  const laufzeitBewertung = input.laufzeitFenster && input.player ? bewerteLaufzeit(input.laufzeitFenster, contractLength) : null;
+  const poker = input.gehaltsPoker && input.player && !input.draftForderung ? input.gehaltsPoker : null;
+  const pokertHier = poker && poker.faktorNachAusstieg == null ? poker.haltung : null;
+  // Wer pokert, unterschreibt jederzeit 1 Saison zum Wert: er setzt auf sich.
+  const pokerKurz = pokertHier != null && contractLength === 1;
+  const laufzeitBewertung = input.laufzeitFenster && input.player && !pokerKurz ? bewerteLaufzeit(input.laufzeitFenster, contractLength) : null;
   const wunschLage = input.wuensche && input.player && !draftForderung ? input.wuensche : null;
   const wunschListe: Wunsch[] =
     wunschLage && input.player && contractPreference
@@ -2294,8 +2318,9 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
   }
 
   // GEHALTSNACHLASS (24.12.): wie viel er DIESEM Klub nachgibt. Beim KI-Abschluss sinkt hier die Forderung, beim Menschen erst unten die Schwellen.
+  // Wer pokert, gibt keinen Nachlass (auch keinen Treue-Nachlass).
   const nachlass =
-    input.gehaltsNachlass && input.player
+    input.gehaltsNachlass && input.player && !poker
       ? gehaltsNachlassVon(input.gehaltsNachlass, input.player, { teamFit, rosterPlayers: input.rosterPlayers, angefressen: input.priorBadExperience })
       : null;
   const nachlassAnzeige =
@@ -2385,6 +2410,35 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
     });
     demandMultiplier = demandMultiplier != null ? demandMultiplier * (1 - nachlass.anteil) : null;
     expectedSalary = roundMoney(expectedSalary * (1 - nachlass.anteil), 2);
+  }
+
+  let pokerAnzeige: GehaltsPokerAnzeige | null = null;
+  if (poker && expectedSalary != null && expectedSalary > 0) {
+    // Beim Poker stehen Wert und Forderung in Zehnteln, so wie man sie ausspricht.
+    const wert = roundMoney(expectedSalary, 1) ?? expectedSalary;
+    const faktor = poker.faktorNachAusstieg ?? (pokerKurz ? 1 : poker.haltung.aufschlag);
+    expectedSalary = roundMoney(wert * faktor, 1) ?? wert;
+    baseDemandBeforeDefiance = roundMoney(expectedSalary / (1 + appliedDefianceSurchargePct), 4);
+    demandMultiplier = demandMultiplier != null ? demandMultiplier * faktor : null;
+    const nachAusstieg = poker.faktorNachAusstieg != null;
+    pokerAnzeige = {
+      grund: nachAusstieg ? `Hat bei ${poker.vonTeamName ?? "seinem Klub"} gepokert und ist gegangen` : poker.haltung.grund,
+      bausteine: poker.haltung.bausteine,
+      wert,
+      forderung: expectedSalary,
+      aufschlag: faktor,
+      kurzZumWert: pokerKurz,
+      nachAusstieg,
+    };
+    if (faktor !== 1) {
+      pushDemandBreakdown(demandBreakdown, {
+        key: "gehalts_poker",
+        label: nachAusstieg ? "Nach dem Ausstieg" : "Gehalts-Poker",
+        category: "personality",
+        multiplier: roundMoney(faktor, 4) ?? 1,
+        reason: pokerAnzeige.grund,
+      });
+    }
   }
 
   const boden = input.schmerzgrenze && input.schmerzgrenze.gehalt > 0 ? input.schmerzgrenze : null;
@@ -2749,6 +2803,13 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
       rReject = Math.min(rReject, rMoney - GEHALTS_NACHLASS.ABSTAND_ABBRUCH);
     }
     const pride = 1.04 + (isMercenary || isDivaOrEgo ? 0.02 : 0);
+    // BLUFF: er fordert hoch, schlaegt aber knapp ueber Wert ein. Sieht man nicht, man muss es wagen.
+    if (pokertHier?.bluff && !pokerKurz) {
+      const bluffRatio = GEHALTS_POKER.bluffBis / pokertHier.aufschlag;
+      rMoney = Math.min(rMoney, bluffRatio);
+      rFull = Math.min(rFull, bluffRatio + Math.max(0, conditionsAdjustmentPct));
+      rReject = Math.min(rReject, rMoney - 0.05);
+    }
 
     // --- Trotz-Aufschlag (Abschnitt 9.1) -----------------------------------------------
     // GEMELDET: „sollte bei so sturen spielern wenn verhandelt wird die forderung nicht teils
@@ -3047,6 +3108,7 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
     laufzeitForderung: laufzeitBewertung,
     forderungAufschlaege: forderungAufschlaegeAnzeige,
     gehaltsNachlass: nachlassAnzeige,
+    gehaltsPoker: pokerAnzeige,
     wuensche: wunschErgebnis,
     contractPreference,
     demandBreakdown,

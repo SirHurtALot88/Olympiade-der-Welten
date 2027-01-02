@@ -347,6 +347,17 @@ export default function SpielerTisch(props: SpielerTischProps) {
             <b>{ansicht.charakter.wort}</b> {t(ansicht.charakter.satz)}
           </p>
         ) : null}
+        {ansicht?.poker ? (
+          <div className="stt-poker" data-testid="spieler-tisch-poker" title={ansicht.poker.bausteine.map(t).join("\n")}>
+            <b>Gehalts-Poker</b>
+            <span>{t(ansicht.poker.grund)}</span>
+            <small>
+              {ansicht.poker.kurzZumWert
+                ? t("1 Saison: Er unterschreibt zum Wert.")
+                : `Wert ${tischGeld(ansicht.poker.wert)}, ${t("er will")} ${tischGeld(ansicht.poker.forderung)}. 1 Saison: ${tischGeld(ansicht.poker.wert)}. ${t("Ob er blufft, weißt du nicht.")}`}
+            </small>
+          </div>
+        ) : null}
         {ansicht ? (
           <div className="stt-geduld" data-testid="spieler-tisch-geduld">
             <p>
