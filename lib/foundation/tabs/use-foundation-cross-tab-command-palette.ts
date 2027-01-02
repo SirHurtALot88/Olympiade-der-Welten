@@ -59,6 +59,7 @@ export function useFoundationCrossTabCommandPalette(input: {
   openPlayerDrawerById: (playerId: string, rosterId?: string | null) => void;
   openEncyclopediaEntry: (termOrId: string) => void;
 }) {
+  const { oeffneSuchZiel } = input;
   const foundationCommandItems = useMemo<FoundationCommandItem[]>(() => {
     const zielCommands: FoundationCommandItem[] = baueSucheZiele(input.gameState).map((ziel) => ({
       id: ziel.id,
@@ -70,7 +71,7 @@ export function useFoundationCrossTabCommandPalette(input: {
         ziel.oeffnen.art === "seite" && !ziel.oeffnen.wuensche && resolveFoundationViewTarget(ziel.oeffnen.view) === input.activeView
           ? "ready"
           : undefined,
-      run: () => input.oeffneSuchZiel(ziel.oeffnen),
+      run: () => oeffneSuchZiel(ziel.oeffnen),
     }));
 
     const teamCommands: FoundationCommandItem[] = input.gameState.teams.map((team) => ({
@@ -151,7 +152,7 @@ export function useFoundationCrossTabCommandPalette(input: {
     input.activeView,
     input.gameFlowActionStepCta,
     input.gameState,
-    input.oeffneSuchZiel,
+    oeffneSuchZiel,
     input.globalNextLabel,
     input.globalNextStatusClass,
     input.openEncyclopediaEntry,
