@@ -12,7 +12,8 @@ import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { getScoutingWatchlistForTeam } from "@/lib/scouting/scouting-watchlist-service";
 import { ZONEN_NAME } from "@/lib/season/saisonstand-liga-modell";
-import type { Ausgabe, AusblickLiga, Bild, Meldung, Platz, Text } from "@/lib/zeitung/typen";
+import { teileAuf } from "@/lib/zeitung/seiten";
+import type { Ausgabe, AusblickLiga, Bild, Blatt, Meldung, Text } from "@/lib/zeitung/typen";
 
 import "./arenabote.css";
 
@@ -33,7 +34,7 @@ const SONDERAUSGABE = { draft: "Draft-Sonderausgabe", halbzeit: "Halbzeit-Sonder
 
 /**
  * Die Ausgaben sind verschieden lang: die Schrift der Seite wird so gross gewaehlt, dass der Inhalt das Blatt gerade fuellt
- * (hoechstens 30 % ueber, mindestens 20 % unter der Grundgroesse aus dem CSS), damit unten keine Luecken bleiben und nichts
+ * (hoechstens 18 % ueber, mindestens 34 % unter der Grundgroesse aus dem CSS), damit unten keine Luecken bleiben und nichts
  * abgeschnitten wird.
  */
 function useBlattFuellen(anlass: unknown) {
@@ -44,8 +45,8 @@ function useBlattFuellen(anlass: unknown) {
     const fuellen = () => {
       el.style.fontSize = "";
       const grund = parseFloat(getComputedStyle(el).fontSize);
-      let unten = grund * 0.8;
-      let oben = grund * 1.3;
+      let unten = grund * 0.66;
+      let oben = grund * 1.18;
       for (let i = 0; i < 8; i += 1) {
         const mitte = (unten + oben) / 2;
         el.style.fontSize = `${mitte}px`;
@@ -66,8 +67,9 @@ function useBlattFuellen(anlass: unknown) {
 
 type Ziele = Pick<ArenaboteSeiteProps, "onOpenTeam" | "onOpenPlayer">;
 
+/** Fliesstext mit anklickbaren Namen; hinter dem Spielernamen steht das Klubkuerzel. */
 function Schrift({ text, ziele }: { text: Text; ziele: Ziele }) {
-  // Satzzeichen direkt nach einem Namen: sie bleiben am Namen haengen und rutschen nicht allein in die naechste Zeile.
+  // Satzzeichen direkt nach einem Namen bleiben am Namen haengen und rutschen nicht allein in die naechste Zeile.
   const zeichen = (s: Text[number] | undefined) => (typeof s === "string" ? (/^[.,:;!?)“]+/.exec(s)?.[0] ?? "") : "");
   return (
     <>
@@ -76,13 +78,10 @@ function Schrift({ text, ziele }: { text: Text; ziele: Ziele }) {
           <span key={i}>{i > 0 && typeof text[i - 1] !== "string" ? s.slice(zeichen(s).length) : s}</span>
         ) : (
           <span key={i} className="arb-halt">
-            <button
-              type="button"
-              className="arb-name"
-              onClick={() => (s.art === "spieler" ? ziele.onOpenPlayer(s.id) : ziele.onOpenTeam(s.id))}
-            >
+            <button type="button" className="arb-name" onClick={() => (s.art === "spieler" ? ziele.onOpenPlayer(s.id) : ziele.onOpenTeam(s.id))}>
               {s.name}
             </button>
+            {s.kuerzel ? <small className="arb-kz"> {s.kuerzel}</small> : null}
             {zeichen(text[i + 1])}
           </span>
         ),
@@ -91,8 +90,12 @@ function Schrift({ text, ziele }: { text: Text; ziele: Ziele }) {
   );
 }
 
+function Name({ art, id, name, kuerzel, ziele }: { art: "spieler" | "klub"; id: string; name: string; kuerzel?: string; ziele: Ziele }) {
+  return <Schrift text={[{ art, id, name, ...(kuerzel ? { kuerzel } : {}) }]} ziele={ziele} />;
+}
+
 /** Portraet bzw. Wappen; ein Klick oeffnet die Akte. */
-function Portrait({ bild, klasse, ziele }: { bild: Bild; klasse: string; ziele: Ziele }) {
+function Gesicht({ bild, klasse, ziele }: { bild: Bild; klasse: string; ziele: Ziele }) {
   return (
     <button
       type="button"
@@ -100,213 +103,604 @@ function Portrait({ bild, klasse, ziele }: { bild: Bild; klasse: string; ziele: 
       aria-label={bild.art === "spieler" ? "Spielerprofil öffnen" : "Klub öffnen"}
       onClick={() => (bild.art === "spieler" ? ziele.onOpenPlayer(bild.id) : ziele.onOpenTeam(bild.id))}
     >
-      <OptimizedMediaImage src={bild.src} alt="" className={klasse} onErrorClassName={`${klasse} arb-initialen`} fallbackLabel={bild.initialen} />
+      <OptimizedMediaImage src={bild.src} alt="" className={`arb-bild ${klasse}${bild.art === "klub" ? " logo" : ""}`} onErrorClassName={`arb-bild ${klasse} arb-initialen`} fallbackLabel={bild.initialen} />
     </button>
   );
 }
 
-function TabellenBlock({ m, ziele }: { m: Meldung; ziele: Ziele }) {
-  if (!m.tabelle) return null;
+const klubBild = (k: { id: string; name: string; logo: string | null }): Bild => ({ art: "klub", id: k.id, src: k.logo, initialen: k.name.slice(0, 2).toUpperCase() });
+
+const punkte = (n: number) => n.toLocaleString("de-DE", { maximumFractionDigits: 1 });
+const cbetrag = (n: number) => `${n.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} C`;
+
+function Pfeil({ sprung }: { sprung: number }) {
+  return sprung ? <i className={sprung > 0 ? "hoch" : "runter"}>{sprung > 0 ? `▲${sprung}` : `▼${-sprung}`}</i> : null;
+}
+
+function Balken({ titel, zeilen, ziele }: { titel?: string; zeilen: Array<{ name: Text; wert: string; anteil: number; jetzt?: boolean; tipp?: ReactNode }>; ziele: Ziele }) {
   return (
-    <>
-      <table className="arb-tabelle">
-        <tbody>
-          {m.tabelle.map((z, i) =>
-            !z ? (
-              <tr key={`l${i}`} className="luecke">
-                <td colSpan={3}>⋮</td>
-              </tr>
-            ) : "kopf" in z ? (
-              <tr key={z.kopf} className="kopf">
-                <th colSpan={2}>{z.kopf}</th>
-                <th>{z.spalte ?? "Punkte"}</th>
-              </tr>
-            ) : (
-              <tr key={z.klubId}>
-                <td>{z.rang}</td>
-                <td>
-                  <button type="button" className="arb-name" onClick={() => ziele.onOpenTeam(z.klubId)}>
-                    {z.name}
-                  </button>
-                  {z.sprung ? <i className={z.sprung > 0 ? "hoch" : "runter"}>{z.sprung > 0 ? `▲${z.sprung}` : `▼${-z.sprung}`}</i> : null}
-                </td>
-                <td>{z.punkte.toLocaleString("de-DE")}</td>
-              </tr>
-            ),
-          )}
-        </tbody>
-      </table>
-      {m.kasten ? (
-        <div className="arb-kasten">
-          <div className="arb-rubrik">{m.kasten.titel}</div>
-          <p>
-            {m.kasten.bild ? <Portrait bild={m.kasten.bild} klasse="arb-bild mini" ziele={ziele} /> : null}
-            <Schrift text={m.kasten.text} ziele={ziele} />
-          </p>
+    <div className="arb-balken-liste">
+      {titel ? <div className="arb-rubrik">{titel}</div> : null}
+      {zeilen.map((z, i) => (
+        <div key={i} className={`arb-bz${z.jetzt ? " jetzt" : ""}${z.tipp ? " mit-tipp" : ""}`} tabIndex={z.tipp ? 0 : undefined}>
+          <span>
+            <Schrift text={z.name} ziele={ziele} />
+          </span>
+          <i style={{ width: `${Math.max(3, Math.round(z.anteil * 100))}%` }} />
+          <b>{z.wert}</b>
+          {z.tipp ? <div className="arb-tipp">{z.tipp}</div> : null}
         </div>
-      ) : null}
-    </>
+      ))}
+    </div>
   );
 }
 
-/** „Woher der Vorsprung kam“: Balken ohne Zahlen. Voll = für den Sieger, schraffiert = für den Verlierer. */
-function WarumBlock({ m, ziele }: { m: Meldung; ziele: Ziele }) {
+function Weg({ weg, ziele }: { weg: NonNullable<Meldung["weg"]>; ziele: Ziele }) {
+  const seite = (k: typeof weg.von) => (
+    <div>
+      <Gesicht bild={klubBild(k)} klasse="wappen" ziele={ziele} />
+      <b>
+        <Name art="klub" id={k.id} name={k.name} ziele={ziele} />
+      </b>
+      {k.zusatz ? <small>{k.zusatz}</small> : null}
+    </div>
+  );
+  return (
+    <div className="arb-weg">
+      {seite(weg.von)}
+      <div className="preis">
+        {weg.preis}
+        <i>→</i>
+      </div>
+      {seite(weg.zu)}
+    </div>
+  );
+}
+
+function Duell({ duell, ziele }: { duell: NonNullable<Meldung["duell"]>; ziele: Ziele }) {
+  return (
+    <div className="arb-duell">
+      <Gesicht bild={klubBild(duell.a)} klasse="wappen" ziele={ziele} />
+      <b>
+        <Name art="klub" id={duell.a.id} name={duell.a.name} ziele={ziele} />
+      </b>
+      <strong>{duell.stand}</strong>
+      <b className="rechts">
+        <Name art="klub" id={duell.b.id} name={duell.b.name} ziele={ziele} />
+      </b>
+      <Gesicht bild={klubBild(duell.b)} klasse="wappen" ziele={ziele} />
+    </div>
+  );
+}
+
+/** „Woher der Vorsprung kam“: Balken ohne Zahlen. Voll = fuer den Sieger, schraffiert = fuer den Verlierer. */
+function WarumBlock({ m }: { m: Meldung }) {
   if (!m.warum) return null;
   return (
-    <aside className="arb-warum">
-      <h4>{m.warum.titel}</h4>
-      {m.warum.zeilen.map((z) => (
+    <div className="arb-warum">
+      {m.warum.zeilen.slice(0, 3).map((z) => (
         <div key={z.name} className={`arb-wz ${z.seite}${z.haupt ? " haupt" : ""}`}>
           <b>{z.name}</b>
           <span className="arb-balken">
             <i style={{ width: `${Math.round(z.anteil * 100)}%` }} />
           </span>
-          <p>
-            <Schrift text={z.satz} ziele={ziele} />
-          </p>
         </div>
       ))}
-      {m.platz !== "A" && m.warum.zeilen.some((z) => z.seite === "verlierer") ? <small className="arb-legende">Schraffiert: Vorteil des Verlierers</small> : null}
-    </aside>
+    </div>
   );
 }
 
-type BlockProps = {
-  m: Meldung;
-  ziele: Ziele;
-  knopf: ReactNode;
-};
+type Knopf = (m: Meldung) => ReactNode;
 
-function Block({ m, ziele, knopf }: BlockProps) {
-  const gross = m.platz === "A";
-  // Jede Meldung mit Spieler zeigt sein Gesicht; Klubwappen wie bisher nur in den breiteren Spalten.
-  const kurz = m.platz !== "A" && m.bild && (m.bild.art === "spieler" || m.platz === "C" || m.platz === "D" || m.platz === "G");
-  const liste = m.liste ? (
-    <ol className="arb-liste">
-      {m.liste.zeilen.map((z, i) => (
-        <li key={i} className={z.kopf ? "kopf" : undefined}>
-          {z.bild ? <Portrait bild={z.bild} klasse="arb-bild mini" ziele={ziele} /> : null}
-          <span className="n">
-            <Schrift text={z.name} ziele={ziele} />
-            {z.zusatz.length ? (
-              <em>
-                {m.platz === "H" ? null : " · "}
-                <Schrift text={z.zusatz} ziele={ziele} />
-              </em>
-            ) : null}
-          </span>
-          <b>{z.wert}</b>
-        </li>
-      ))}
-    </ol>
-  ) : null;
-  const funke = m.funke ? (
-    <div className="arb-funke">
-      {m.funke.map((f) => {
-        const hoechster = Math.max(...m.funke!.map((x) => x.wert));
-        return (
-          <div key={f.marke} className={f.jetzt ? "jetzt" : f.wert < 1 ? "tief" : undefined}>
-            <b>{f.schild}</b>
-            <u style={{ height: `${Math.round((f.wert / hoechster) * 55)}%` }} />
-            {f.marke}
-          </div>
-        );
-      })}
-    </div>
-  ) : null;
-  // Aufmacher der Sonderausgaben: beste Spieler, Sieg und Niederlage, Rang je Spieltag neben dem Bild.
-  const akte = m.zahlen ? (
-    <div className="arb-akte">
-      <div>
-        <h4>{m.listenTitel ?? "Die drei Besten nach PP"}</h4>
-        {liste}
-      </div>
-      <dl>
-        {m.zahlen.map((z) => (
-          <div key={z.marke}>
-            <dt>{z.marke}</dt>
-            <dd>
-              <Schrift text={z.wert} ziele={ziele} />
-            </dd>
-          </div>
-        ))}
-      </dl>
-      {funke ? (
-        <div className="voll">
-          <h4>Rang nach jedem Spieltag</h4>
-          {funke}
-        </div>
-      ) : null}
-    </div>
-  ) : null;
-  const inhalt = (
+function Liste({ m, ziele, hoechstens }: { m: Meldung; ziele: Ziele; hoechstens: number }) {
+  if (!m.liste) return null;
+  return (
     <>
-      <h3>
-        <Schrift text={m.titel} ziele={ziele} />
-      </h3>
-      {m.unter ? (
-        <p className="arb-unter">
-          <Schrift text={m.unter} ziele={ziele} />
-        </p>
-      ) : null}
-      {akte ? null : liste}
+      <ol className="arb-liste">
+        {m.liste.zeilen.slice(0, hoechstens).map((z, i) => (
+          <li key={i} className={z.kopf ? "kopf" : undefined}>
+            {z.bild ? <Gesicht bild={z.bild} klasse="mini" ziele={ziele} /> : null}
+            <span className="n">
+              <Schrift text={z.name} ziele={ziele} />
+              {z.zusatz.length ? (
+                <em>
+                  {" · "}
+                  <Schrift text={z.zusatz} ziele={ziele} />
+                </em>
+              ) : null}
+            </span>
+            <b>{z.wert}</b>
+          </li>
+        ))}
+      </ol>
+      {m.liste.fuss ? <p className="arb-klein">{m.liste.fuss}</p> : null}
     </>
   );
-  const text = m.text.map((t, i) => (
-    <p key={i}>
-      <Schrift text={t} ziele={ziele} />
-    </p>
-  ));
+}
 
-  return (
-    <article className={`arb-meldung p${m.platz}`} data-z={m.z}>
-      <div className="arb-rubrik">{m.rubrik}</div>
-      {gross ? (
-        <>
-          {inhalt}
-          <div className={`arb-koerper${m.warum ? " mit-warum" : ""}`}>
-            {m.bild ? <Portrait bild={m.bild} klasse="arb-bild" ziele={ziele} /> : null}
+/** Eine Meldung: immer mit Bild, Wappen-Duell bzw. Von-nach-Kasten, wo es passt. */
+function Artikel({ m, ziele, knopf, groesse }: { m: Meldung; ziele: Ziele; knopf: Knopf; groesse: "gross" | "mittel" | "klein" }) {
+  const titel = (
+    <h3>
+      <Schrift text={m.titel} ziele={ziele} />
+    </h3>
+  );
+  const grund = m.grund ? (
+    <p className="arb-grund">
+      <Schrift text={m.grund} ziele={ziele} />
+    </p>
+  ) : null;
+  const absaetze = (liste: Text[]) =>
+    liste.map((t, i) => (
+      <p key={i}>
+        <Schrift text={t} ziele={ziele} />
+      </p>
+    ));
+  const zitat =
+    groesse !== "klein" && m.zitat ? (
+      <div className="arb-zitat">
+        „{m.zitat.text}“ <Schrift text={m.zitat.von} ziele={ziele} />
+      </div>
+    ) : null;
+  const duell = m.duell && groesse !== "klein" ? <Duell duell={m.duell} ziele={ziele} /> : null;
+  if (groesse === "gross") {
+    const [erster, ...rest] = m.text;
+    const rechts = m.weg || m.balken || m.warum;
+    return (
+      <article className="arb-gross" data-z={m.z}>
+        {m.bild ? <Gesicht bild={m.bild} klasse="held" ziele={ziele} /> : null}
+        <div>
+          <div className="arb-rubrik">{m.rubrik.replace(/^Aufmacher · /, "")}</div>
+          {titel}
+          {grund}
+          {duell}
+          {erster ? absaetze([erster]) : null}
+          <div className={rechts ? "arb-zweit" : undefined}>
             <div>
-              {text}
-              {m.zitat ? (
-                <blockquote>
-                  „{m.zitat.text}“
-                  <cite>
-                    <Schrift text={m.zitat.von} ziele={ziele} />
-                  </cite>
-                </blockquote>
-              ) : null}
+              {absaetze(rest)}
+              <Liste m={m} ziele={ziele} hoechstens={5} />
+              {zitat}
               {m.lore ? (
                 <div className="arb-person">
-                  <h4>Wer ist das?</h4>
+                  <div className="arb-rubrik">Wer ist das?</div>
                   <p>{/[.!?…]$/.test(m.lore) ? m.lore : `${m.lore}.`}</p>
                 </div>
               ) : null}
-              {akte}
+              {knopf(m)}
             </div>
-            <WarumBlock m={m} ziele={ziele} />
-          </div>
-        </>
-      ) : kurz ? (
-        <div className="arb-kopfbild">
-          <Portrait bild={m.bild!} klasse="arb-bild klein" ziele={ziele} />
-          <div>
-            {inhalt}
-            {text}
+            {rechts ? (
+              <div>
+                {m.weg ? <Weg weg={m.weg} ziele={ziele} /> : null}
+                {m.balken ? <Balken titel={m.balken.titel} zeilen={m.balken.zeilen} ziele={ziele} /> : null}
+                <WarumBlock m={m} />
+              </div>
+            ) : null}
           </div>
         </div>
-      ) : (
-        <>
-          {inhalt}
-          {text}
-        </>
-      )}
-      {gross ? null : <WarumBlock m={m} ziele={ziele} />}
-      {m.liste?.fuss ? <p className="arb-klein">{m.liste.fuss}</p> : null}
-      {akte ? null : funke}
-      <TabellenBlock m={m} ziele={ziele} />
-      {knopf}
+      </article>
+    );
+  }
+  return (
+    <article className={`arb-art ${groesse}`} data-z={m.z}>
+      <div className="arb-rubrik">{m.rubrik.replace(/^Aufmacher · /, "")}</div>
+      <div className={m.bild && !duell ? "arb-mitbild" : undefined}>
+        {m.bild && !duell ? <Gesicht bild={m.bild} klasse={groesse === "klein" ? "klein" : "mittel"} ziele={ziele} /> : null}
+        <div>
+          {titel}
+          {grund}
+          {duell}
+          {absaetze(groesse === "klein" ? m.text.slice(0, 1) : m.text.slice(0, 2))}
+          {groesse === "mittel" ? <Liste m={m} ziele={ziele} hoechstens={3} /> : null}
+          {zitat}
+          {knopf(m)}
+        </div>
+      </div>
     </article>
+  );
+}
+
+function Tabelle({ titel, t, ziele }: { titel: string; t: Blatt["tabellen"][number]["zeilen"]; ziele: Ziele }) {
+  return (
+    <div>
+      <div className="arb-rubrik">{titel}</div>
+      <table className="arb-tabelle">
+        <tbody>
+          {t.map((z) => (
+            <tr key={z.id}>
+              <td>{z.rang}</td>
+              <td>
+                <Name art="klub" id={z.id} name={z.name} ziele={ziele} />
+                <Pfeil sprung={z.sprung} />
+              </td>
+              <td>{punkte(z.punkte)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+const ligaName = (liga: number | null) => (liga ? `Liga ${liga}` : "Liga");
+
+function Titelseite({ a, b, ziele, knopf, zeige }: { a: Ausgabe; b: Blatt; ziele: Ziele; knopf: Knopf; zeige: (s: Seite) => void }) {
+  const s = teileAuf(a.meldungen);
+  const [haupt, zweite] = b.tabellen;
+  const hinweise: Array<{ ressort: string; seite: Seite; m: Meldung | undefined }> = [
+    { ressort: "Sport · Seite 2", seite: "sport", m: s.sport.find((m) => !s.mitte.includes(m) && m !== s.aufmacher) },
+    { ressort: "Markt · Seite 3", seite: "markt", m: s.markt.find((m) => !s.mitte.includes(m) && m !== s.aufmacher) },
+    { ressort: "Menschen · Seite 4", seite: "markt", m: s.menschen.find((m) => !s.mitte.includes(m) && m !== s.aufmacher) },
+  ];
+  return (
+    <div className="arb-titelseite">
+      <div className="arb-links">
+        {s.aufmacher ? <Artikel m={s.aufmacher} ziele={ziele} knopf={knopf} groesse="gross" /> : null}
+        {s.mitte.length ? (
+          <div className="arb-zeile zwei">
+            {s.mitte.map((m) => (
+              <div key={m.z} className="arb-sp">
+                <Artikel m={m} ziele={ziele} knopf={knopf} groesse="mittel" />
+              </div>
+            ))}
+          </div>
+        ) : null}
+        <div className="arb-innen">
+          {hinweise.map((h) =>
+            h.m ? (
+              <div key={h.ressort} className="arb-sp">
+                <button type="button" className="arb-rubrik" onClick={() => zeige(h.seite)}>
+                  {h.ressort}
+                </button>
+                <b>
+                  <Schrift text={h.m.titel} ziele={ziele} />
+                </b>
+                {h.m.text[0] ? (
+                  <span className="arb-grund">
+                    <Schrift text={h.m.text[0]} ziele={ziele} />
+                  </span>
+                ) : null}
+              </div>
+            ) : null,
+          )}
+          {b.morgen ? (
+            <div className="arb-sp">
+              <div className="arb-rubrik">Nächster Spieltag</div>
+              <b>
+                <Schrift text={b.morgen.titel} ziele={ziele} />
+              </b>
+              {b.morgen.disziplinen ? <span>Gespielt werden {b.morgen.disziplinen}.</span> : null}
+            </div>
+          ) : null}
+        </div>
+      </div>
+      <aside className="arb-sp arb-rand-tabellen">
+        {haupt ? <Tabelle titel={`${ligaName(haupt.liga)} nach Spieltag ${a.spieltag}`} t={a.beide ? haupt.zeilen.slice(0, 10) : haupt.zeilen} ziele={ziele} /> : null}
+        {zweite ? <Tabelle titel={a.beide ? ligaName(zweite.liga) : `${ligaName(zweite.liga)}, die Spitze`} t={zweite.zeilen.slice(0, a.beide ? 10 : 5)} ziele={ziele} /> : null}
+      </aside>
+    </div>
+  );
+}
+
+function Sportseite({ a, b, ziele, knopf }: { a: Ausgabe; b: Blatt; ziele: Ziele; knopf: Knopf }) {
+  const s = teileAuf(a.meldungen);
+  const frei = s.sport.filter((m) => !s.mitte.includes(m) && m !== s.aufmacher);
+  const vorschau = frei.find((m) => m.z.startsWith("Z14"));
+  const [gross, ...rest] = frei.filter((m) => m !== vorschau);
+  const klein = rest.slice(0, 6);
+  return (
+    <div className="arb-doppel">
+      <div className="arb-halb">
+        <div className="arb-ressort">
+          <b>Sport</b>
+        </div>
+        {gross ? <Artikel m={gross} ziele={ziele} knopf={knopf} groesse="gross" /> : null}
+        <div className="arb-zeile zwei">
+          {b.ergebnisse.map((l) => (
+            <div key={l.liga ?? 0}>
+              <div className="arb-rubrik">Alle Ergebnisse · {ligaName(l.liga)}</div>
+              <table className="arb-ergebnisse">
+                <tbody>
+                  {l.paarungen.map((p) => (
+                    <tr key={p.a.id}>
+                      <td>
+                        <Name art="klub" id={p.a.id} name={p.a.name} ziele={ziele} />
+                      </td>
+                      <td>{p.stand}</td>
+                      <td>
+                        <Name art="klub" id={p.b.id} name={p.b.name} ziele={ziele} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ))}
+        </div>
+        {klein.length ? (
+          <div className="arb-zeile drei">
+            {klein.map((m) => (
+              <div key={m.z} className="arb-sp">
+                <Artikel m={m} ziele={ziele} knopf={knopf} groesse="klein" />
+              </div>
+            ))}
+          </div>
+        ) : null}
+      </div>
+      <div className="arb-halb oben">
+        <div className="arb-ressort">
+          <b>Tabellen</b>
+          <span>Pfeile: Plätze seit dem letzten Spieltag</span>
+        </div>
+        <div className="arb-zeile zwei ohne">
+          {b.tabellen.map((t) => (
+            <Tabelle key={t.liga ?? 0} titel={ligaName(t.liga)} t={t.zeilen} ziele={ziele} />
+          ))}
+        </div>
+        <div className="arb-zeile zwei">
+          <div>
+            <div className="arb-rubrik">Die Besten des Spieltags</div>
+            <table className="arb-liste-tabelle">
+              <tbody>
+                {b.beste.map((p) => (
+                  <tr key={p.id}>
+                    <td>
+                      <Gesicht bild={p.bild} klasse="mini" ziele={ziele} />
+                      <Name art="spieler" id={p.id} name={p.name} kuerzel={p.kuerzel} ziele={ziele} />
+                    </td>
+                    <td>{punkte(p.pp)} PP</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="arb-sp">
+            {vorschau ? (
+              <Artikel m={vorschau} ziele={ziele} knopf={knopf} groesse="mittel" />
+            ) : b.morgen ? (
+              <>
+                <div className="arb-rubrik">Vorschau · {b.morgen.disziplinen}</div>
+                <h3>
+                  <Schrift text={b.morgen.titel} ziele={ziele} />
+                </h3>
+                {b.morgen.text.slice(0, 1).map((t, i) => (
+                  <p key={i}>
+                    <Schrift text={t} ziele={ziele} />
+                  </p>
+                ))}
+              </>
+            ) : null}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function WechselTabelle({ zeilen, ziele }: { zeilen: Blatt["markt"]["zeilen"]; ziele: Ziele }) {
+  return (
+    <table className="arb-wechsel">
+      <thead>
+        <tr>
+          <th>Spieler</th>
+          <th>Von</th>
+          <th>Nach</th>
+          <th>Einig seit</th>
+          <th>Ablöse</th>
+        </tr>
+      </thead>
+      <tbody>
+        {zeilen.map((z) => (
+          <tr key={`${z.spieler.id}-${z.zu.id}`} className={z.neu ? "neu" : undefined}>
+            <td>
+              <Gesicht bild={z.spieler.bild} klasse="mini" ziele={ziele} />
+              <Name art="spieler" id={z.spieler.id} name={z.spieler.name} ziele={ziele} />
+              {z.neu ? <span className="arb-marke">NEU</span> : null}
+            </td>
+            <td>{z.von ? <Name art="klub" id={z.von.id} name={z.von.name} ziele={ziele} /> : "ohne Klub"}</td>
+            <td>
+              <Name art="klub" id={z.zu.id} name={z.zu.name} ziele={ziele} />
+              {z.zu.land ? `, ${z.zu.land}` : ""}
+            </td>
+            <td>Spieltag {z.tag}</td>
+            <td>{cbetrag(z.betrag)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+function Marktseite({ a, b, ziele, knopf }: { a: Ausgabe; b: Blatt; ziele: Ziele; knopf: Knopf }) {
+  const s = teileAuf(a.meldungen);
+  const markt = s.markt.filter((m) => !s.mitte.includes(m) && m !== s.aufmacher);
+  const dort = markt.find((m) => m.z.startsWith("T03"));
+  const geschichten = markt.filter((m) => m !== dort).slice(0, 4);
+  // Steht alles Menschliche schon vorn, erzaehlt die Seite es trotzdem noch einmal, statt leer zu bleiben.
+  const uebrige = s.menschen.filter((m) => !s.mitte.includes(m) && m !== s.aufmacher);
+  const menschen = (uebrige.length ? uebrige : s.menschen).slice(0, 3);
+  const hoechsteAbgabe = b.markt.abgeber[0]?.summe ?? 1;
+  const hoechstesZiel = b.welt.ziele[0]?.anzahl ?? 1;
+  const neu = b.markt.zeilen.filter((z) => z.neu);
+  return (
+    <div className="arb-doppel">
+      <div className="arb-halb">
+        <div className="arb-ressort">
+          <b>Markt und Klubs</b>
+          <span>{a.spieltag < a.halbzeit ? `Halbzeit ist in ${a.halbzeit - a.spieltag === 1 ? "einem Spieltag" : `${a.halbzeit - a.spieltag} Spieltagen`}` : ""}</span>
+        </div>
+        {b.markt.anzahl ? (
+          <div>
+            <h2>{b.markt.anzahl === 1 ? "Ein Wechsel ist fest" : `${b.markt.anzahl} Wechsel sind fest`}</h2>
+            <p>
+              Zusammen {cbetrag(b.markt.summe)}. {b.markt.ausland ? `${b.markt.ausland} davon gehen ins Ausland.` : ""} {neu.length ? `Neu dabei: ${neu.map((z) => z.spieler.name).join(", ")}.` : ""}
+            </p>
+            <WechselTabelle zeilen={b.markt.zeilen} ziele={ziele} />
+          </div>
+        ) : (
+          <p className="arb-klein">Noch ist kein Wechsel fest.</p>
+        )}
+        {geschichten.length ? (
+          <div className="arb-zeile zwei">
+            {geschichten.map((m) => (
+              <div key={m.z} className="arb-sp">
+                <Artikel m={m} ziele={ziele} knopf={knopf} groesse={geschichten.length > 2 ? "klein" : "mittel"} />
+              </div>
+            ))}
+          </div>
+        ) : null}
+        <div className="arb-zeile zwei">
+          {b.markt.abgeber.length ? (
+            <div>
+              <Balken titel="Wer am meisten abgibt" zeilen={b.markt.abgeber.map((k) => ({ name: [{ art: "klub" as const, id: k.id, name: k.name }], wert: cbetrag(k.summe), anteil: k.summe / hoechsteAbgabe }))} ziele={ziele} />
+            </div>
+          ) : null}
+          {b.markt.gebaut.length ? (
+            <div className="arb-sp">
+              <div className="arb-rubrik">Baustellen und Neubauten</div>
+              {b.markt.gebaut.map((t, i) => (
+                <p key={i}>
+                  <Schrift text={t} ziele={ziele} />
+                </p>
+              ))}
+            </div>
+          ) : null}
+        </div>
+      </div>
+      <div className="arb-halb">
+        <div className="arb-ressort">
+          <b>Aus der Welt</b>
+          <span>Die ersten Ligen im Ausland</span>
+        </div>
+        <div className="arb-welt">
+          {b.welt.ligen.map((l) => (
+            <div key={l.land}>
+              <h4>{l.land}</h4>
+              <ol>
+                {l.zeilen.map((z) => (
+                  <li key={z.id}>
+                    <Gesicht bild={klubBild(z)} klasse="logo-mini" ziele={ziele} />
+                    <span className="n">
+                      <Name art="klub" id={z.id} name={z.name} ziele={ziele} />
+                      <Pfeil sprung={z.sprung} />
+                    </span>
+                    <b>{punkte(z.punkte)}</b>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          ))}
+        </div>
+        <div className="arb-zeile zwei">
+          <div>
+            {dort ? <Artikel m={dort} ziele={ziele} knopf={knopf} groesse="mittel" /> : null}
+            {b.welt.ziele.length ? <Balken titel="Wohin es unsere Spieler zieht" zeilen={b.welt.ziele.map((z) => ({
+              name: [z.land],
+              wert: String(z.anzahl),
+              anteil: z.anzahl / hoechstesZiel,
+              tipp: (
+                <>
+                  <div className="arb-rubrik">Nach {z.land}{z.anzahl > z.spieler.length ? `: die ${z.spieler.length} teuersten` : ""}</div>
+                  {z.spieler.map((s) => (
+                    <div key={s.id} className="arb-tipp-zeile">
+                      <span>
+                        <Schrift text={[{ art: "spieler" as const, id: s.id, name: s.name }]} ziele={ziele} />
+                      </span>
+                      <b>{cbetrag(s.abloese)}</b>
+                    </div>
+                  ))}
+                </>
+              ),
+            }))} ziele={ziele} /> : null}
+          </div>
+          {b.welt.besten.length ? (
+            <div className="arb-sp">
+              <div className="arb-rubrik">Die Besten im Ausland</div>
+              <table className="arb-liste-tabelle">
+                <tbody>
+                  {b.welt.besten.map((p) => (
+                    <tr key={p.id}>
+                      <td>
+                        <Gesicht bild={p.bild} klasse="mini" ziele={ziele} />
+                        <Name art="spieler" id={p.id} name={p.name} kuerzel={p.kuerzel} ziele={ziele} />
+                      </td>
+                      <td>{punkte(p.pp)} PP</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : null}
+        </div>
+        <div className="arb-ressort">
+          <b>Menschen</b>
+          <span>{b.menschen.verletzte === 1 ? "Ein Verletzter" : `${b.menschen.verletzte} Verletzte`} in beiden Ligen</span>
+        </div>
+        <div className="arb-zeile zwei ohne">
+          <div>
+            {menschen.map((m) => (
+              <Artikel key={m.z} m={m} ziele={ziele} knopf={knopf} groesse={menschen.length > 1 ? "klein" : "mittel"} />
+            ))}
+          </div>
+          {b.menschen.laengste.length ? (
+            <div className="arb-sp">
+              <div className="arb-rubrik">Am längsten raus</div>
+              <table className="arb-liste-tabelle">
+                <tbody>
+                  {b.menschen.laengste.map((v) => (
+                    <tr key={v.spieler.id}>
+                      <td>
+                        <Gesicht bild={v.spieler.bild} klasse="mini" ziele={ziele} />
+                        <Name art="spieler" id={v.spieler.id} name={v.spieler.name} kuerzel={v.spieler.kuerzel} ziele={ziele} />
+                      </td>
+                      <td>{v.spieltage === 1 ? "1 Spieltag" : `${v.spieltage} Spieltage`}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : null}
+        </div>
+        {b.menschen.trainer ? (
+          <div className="arb-zeile">
+            <div>
+              <div className="arb-rubrik">Trainerbank</div>
+              <p>
+                <Schrift text={b.menschen.trainer} ziele={ziele} />
+              </p>
+            </div>
+          </div>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+function Extrablatt({ e, ziele }: { e: NonNullable<Blatt["extrablatt"]>; ziele: Ziele }) {
+  const liste = (titel: string, zeilen: typeof e.gewinner) => {
+    const hoch = Math.max(1, ...zeilen.map((z) => Math.abs(z.summe)));
+    return (
+      <Balken titel={titel} zeilen={zeilen.map((k) => ({ name: [{ art: "klub" as const, id: k.id, name: k.name }], wert: cbetrag(Math.abs(k.summe)), anteil: Math.abs(k.summe) / hoch }))} ziele={ziele} />
+    );
+  };
+  return (
+    <div className="arb-doppel">
+      <div className="arb-halb">
+        <div className="arb-ressort">
+          <b>Extrablatt</b>
+          <span>Das Fenster ist vollzogen</span>
+        </div>
+        <WechselTabelle zeilen={e.zeilen} ziele={ziele} />
+      </div>
+      <div className="arb-halb">
+        {e.rekord ? (
+          <h2>
+            <Schrift text={e.rekord} ziele={ziele} />
+          </h2>
+        ) : null}
+        {liste("Am meisten investiert (Zugänge minus Abgänge)", e.gewinner)}
+        {liste("Am meisten abgegeben", e.verlierer)}
+      </div>
+    </div>
   );
 }
 
@@ -318,7 +712,6 @@ function KlubName({ id, name, ziele }: { id: string; name: string; ziele: Ziele 
   );
 }
 
-const punkte = (n: number) => n.toLocaleString("de-DE");
 
 /** Seite 2: Prognosetabelle, naechster Spieltag, die naechsten Spieltage und wer noch ueberraschen kann. */
 function AusblickSeite({ l, ziele }: { l: AusblickLiga; ziele: Ziele }) {
@@ -421,13 +814,15 @@ function AusblickSeite({ l, ziele }: { l: AusblickLiga; ziele: Ziele }) {
   );
 }
 
+type Seite = "titel" | "sport" | "markt" | "ausblick" | "extra";
+
 export default function ArenaboteSeite({ gameState, ownTeamId, saveId, onOpenTeam, onOpenPlayer, onMerken, onScouting }: ArenaboteSeiteProps) {
   /** Gewaehlter Spieltag zum Zurueckblaettern; `null` = die neueste Ausgabe. */
   const [nr, setNr] = useState<number | null>(null);
   const [ausgabe, setAusgabe] = useState<Ausgabe | null>(null);
   const [fehler, setFehler] = useState(false);
-  /** Seite 2 (Ausblick) und welche Liga dort gezeigt wird; jede neue Ausgabe beginnt wieder vorn. */
-  const [seite, setSeite] = useState<1 | 2>(1);
+  /** Seite der Ausgabe und welche Liga im Ausblick steht; jede neue Ausgabe beginnt wieder vorn. */
+  const [seite, setSeite] = useState<Seite>("titel");
   const [ligaWahl, setLigaWahl] = useState(0);
   // Ein neuer Spieltag im Spielstand (oder das Ende des Drafts) laedt die neue Ausgabe nach.
   const stand = `${gameState.season.id}|${gameState.matchdayState?.matchdayId ?? ""}|${gameState.matchdayState?.status ?? ""}|${gameState.seasonState.ligaDraft?.status ?? ""}`;
@@ -444,7 +839,7 @@ export default function ArenaboteSeite({ gameState, ownTeamId, saveId, onOpenTea
         if (abgebrochen) return;
         if (antwort.ok && antwort.ausgabe) {
           setAusgabe(antwort.ausgabe);
-          setSeite(1);
+          setSeite("titel");
           setLigaWahl(0);
         }
         setFehler(!antwort.ok);
@@ -470,9 +865,9 @@ export default function ArenaboteSeite({ gameState, ownTeamId, saveId, onOpenTea
     );
   }
 
-  const block = (m: Meldung) => {
+  const knopf: Knopf = (m) => {
     const k = m.knopf;
-    const knopf = !k ? null : k.art === "scouting" ? (
+    return !k ? null : k.art === "scouting" ? (
       <button type="button" className="arb-knopf" onClick={onScouting}>
         {k.text}
       </button>
@@ -483,31 +878,33 @@ export default function ArenaboteSeite({ gameState, ownTeamId, saveId, onOpenTea
         {k.text}
       </button>
     );
-    return <Block key={`${m.z}-${m.platz}`} m={m} ziele={ziele} knopf={knopf} />;
   };
-  const spalte = (...plaetze: Platz[]) => ausgabe.meldungen.filter((m) => plaetze.includes(m.platz)).map(block);
-  const mitte = ausgabe.meldungen.filter((m) => m.platz === "C");
   const juengste = ausgabe.verfuegbar.slice(-WAHL_ANZAHL);
   const wahl = ausgabe.verfuegbar.includes(ausgabe.halbzeit) && !juengste.includes(ausgabe.halbzeit) ? [ausgabe.halbzeit, ...juengste] : juengste;
   const letzter = gameState.season.matchdayIds.length;
   const knopfText = (t: number) => (t === 0 ? "Draft" : t === ausgabe.halbzeit ? "Halbzeit" : t === letzter ? "Finale" : `Nr. ${t + 1}`);
   const sonder = SONDERAUSGABE[ausgabe.art];
-  // Knappe Ausgabe (neue Auswahl): nur so viele Spalten, wie Meldungen da sind.
-  const spalten = (anzahl: number, voll: number) => (ausgabe.knapp && anzahl > 0 && anzahl < voll ? { gridTemplateColumns: `repeat(${anzahl}, minmax(0, 1fr))` } : undefined);
-  const unten = ([["D"], ["E"], ["F"], ["G"]] as const).filter((p) => !ausgabe.knapp || ausgabe.meldungen.some((m) => m.platz === p[0]));
-
   const ausblick = ausgabe.ausblick?.ligen ?? [];
-  const aufSeiteZwei = seite === 2 && ausblick.length > 0;
+  const b = ausgabe.blatt;
+  const seiten: Array<[Seite, string]> = b
+    ? [
+        ["titel", "1 Titel"],
+        ["sport", "2 Sport"],
+        ["markt", "3 Markt · 4 Welt"],
+        ...(ausblick.length ? ([["ausblick", "Ausblick"]] as Array<[Seite, string]>) : []),
+        ...(b.extrablatt ? ([["extra", "Extrablatt"]] as Array<[Seite, string]>) : []),
+      ]
+    : [];
+  const offen: Seite = seiten.some(([s]) => s === seite) ? seite : "titel";
   const ausblickLiga = ausblick[Math.min(ligaWahl, ausblick.length - 1)];
 
   return (
-    <div ref={blatt} className={`arb${sonder ? " sonder" : ""}${ausgabe.art === "draft" ? " draft" : ""}${ausgabe.meldungen.length ? "" : " ohne"}`} data-testid="arenabote">
+    <div ref={blatt} className={`arb${sonder ? " sonder" : ""}${ausgabe.meldungen.length ? "" : " ohne"}`} data-testid="arenabote" data-seite={offen}>
       <header className="arb-titel">
         <div>
           <p>
             Ausgabe {ausgabe.nummer} · Saison {ausgabe.saison}
             {ausgabe.art === "draft" ? " · vor dem ersten Spieltag" : ausgabe.spieltag ? ` · nach Spieltag ${ausgabe.spieltag}` : ""}
-            {ausgabe.beide ? " · Liga 1 und 2" : ausgabe.liga ? ` · Liga ${ausgabe.liga}` : ""}
           </p>
           {sonder ? <p className="arb-sonderband">{sonder}</p> : null}
           {wahl.length > 1 ? (
@@ -519,60 +916,45 @@ export default function ArenaboteSeite({ gameState, ownTeamId, saveId, onOpenTea
               ))}
             </div>
           ) : null}
-          {ausblick.length ? (
-            <div className="arb-wahl arb-seiten">
-              <button type="button" aria-pressed={!aufSeiteZwei} onClick={() => setSeite(1)}>
-                Seite 1 · Spieltag
-              </button>
-              <button type="button" aria-pressed={aufSeiteZwei} onClick={() => setSeite(2)}>
-                Seite 2 · Ausblick
-              </button>
-              {aufSeiteZwei && ausblick.length > 1
-                ? ausblick.map((l, i) => (
-                    <button key={l.liga} type="button" aria-pressed={l === ausblickLiga} onClick={() => setLigaWahl(i)}>
-                      Liga {l.liga}
-                    </button>
-                  ))
-                : null}
-            </div>
-          ) : null}
         </div>
         <h2>Der Arenabote</h2>
-        <div>
-          <p>Unabhängig. Unbestechlich. Meistens.</p>
-          <p>Unterstrichene Namen öffnen die Akte</p>
-        </div>
+        <nav className="arb-wahl arb-seiten" aria-label="Seiten">
+          {seiten.map(([s, text]) => (
+            <button key={s} type="button" aria-pressed={offen === s} onClick={() => setSeite(s)}>
+              {text}
+            </button>
+          ))}
+          {offen === "ausblick" && ausblick.length > 1
+            ? ausblick.map((l, i) => (
+                <button key={l.liga} type="button" aria-pressed={l === ausblickLiga} onClick={() => setLigaWahl(i)}>
+                  Liga {l.liga}
+                </button>
+              ))
+            : null}
+        </nav>
       </header>
-      {aufSeiteZwei && ausblickLiga ? (
+      {offen === "ausblick" && ausblickLiga ? (
         <AusblickSeite l={ausblickLiga} ziele={ziele} />
+      ) : offen === "extra" && b?.extrablatt ? (
+        <Extrablatt e={b.extrablatt} ziele={ziele} />
       ) : ausgabe.meldungen.length === 0 ? (
         // Nur vor Saison 1 kommt noch ein Draft; ab Saison 2 erscheint die erste Ausgabe mit dem ersten Spieltag.
         <p className="arb-nichts">Die erste Ausgabe erscheint nach dem {ausgabe.saison > 1 ? "ersten Spieltag" : "Draft"}.</p>
-      ) : (
-        <>
-          <div className="arb-reihe r1">
-            <div className="arb-spalte">{spalte("A")}</div>
-            <div className="arb-spalte">{spalte("B")}</div>
-          </div>
-          <div className="arb-reihe r2" style={spalten(mitte.length, 3)}>
-            {mitte.map((m) => (
-              <div key={m.z} className="arb-spalte">
-                {block(m)}
-              </div>
-            ))}
-          </div>
-          {ausgabe.art === "draft" ? (
-            <div className="arb-reihe voll">{spalte("H")}</div>
-          ) : (
-            <div className="arb-reihe r3" style={spalten(unten.length, 4)}>
-              {unten.map(([p]) => (
-                <div key={p} className="arb-spalte">
-                  {spalte(p)}
-                </div>
-              ))}
+      ) : !b ? (
+        // Draft-Ausgabe: noch keine Tabellen und Wechsel, nur die Meldungen.
+        <div className="arb-draft">
+          {ausgabe.meldungen.map((m) => (
+            <div key={`${m.z}-${m.platz}`} className={m.platz === "H" ? "voll" : undefined}>
+              <Artikel m={m} ziele={ziele} knopf={knopf} groesse={m.platz === "H" ? "gross" : "mittel"} />
             </div>
-          )}
-        </>
+          ))}
+        </div>
+      ) : offen === "sport" ? (
+        <Sportseite a={ausgabe} b={b} ziele={ziele} knopf={knopf} />
+      ) : offen === "markt" ? (
+        <Marktseite a={ausgabe} b={b} ziele={ziele} knopf={knopf} />
+      ) : (
+        <Titelseite a={ausgabe} b={b} ziele={ziele} knopf={knopf} zeige={setSeite} />
       )}
     </div>
   );
