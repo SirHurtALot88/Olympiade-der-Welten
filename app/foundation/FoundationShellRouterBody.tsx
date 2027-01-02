@@ -1621,7 +1621,8 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
           }
           // Die Seite hat einen eigenen nächsten Schritt (`<SeitenWeiter />`): er steht nur hier oben, nirgends im Inhalt.
           if (seitenWeiter) {
-            return { ...seitenWeiter, plan: taktPlan };
+            // Ein Seiten-Schritt wird nie vom „ersten roten Punkt“ gekapert: der Klick löst genau das aus, was auf dem Knopf steht.
+            return { ...seitenWeiter, plan: { ...taktPlan, kritisch: [] } };
           }
           if (wochenKopf) {
             const { takt } = wochenKopf;
@@ -1650,10 +1651,10 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
             return { label: "Zum Draft", title: "Der Draft wartet auf dich", statusClass: "is-ready", onClick: startErledigt ? () => geheZuStartSchritt("draft") : ligaDraftTor.oeffnen };
           }
           if (quelle === "einsatzliste" && einsatzlisteAbgabe) {
-            return { label: einsatzlisteAbgabe.label, title: einsatzlisteAbgabe.title, statusClass: einsatzlisteAbgabe.statusClass, onClick: einsatzlisteAbgabe.onClick, busy: einsatzlisteAbgabe.busy, plan: taktPlan };
+            return { label: einsatzlisteAbgabe.label, title: einsatzlisteAbgabe.title, statusClass: einsatzlisteAbgabe.statusClass, onClick: einsatzlisteAbgabe.onClick, busy: einsatzlisteAbgabe.busy, plan: { ...taktPlan, kritisch: [] } };
           }
           if (quelle === "arena-vorspiel" && arenaTakt) {
-            return { label: arenaTakt.label, title: arenaTakt.title, statusClass: arenaTakt.statusClass, onClick: arenaTakt.onClick, busy: arenaTakt.busy, plan: taktPlan };
+            return { label: arenaTakt.label, title: arenaTakt.title, statusClass: arenaTakt.statusClass, onClick: arenaTakt.onClick, busy: arenaTakt.busy, plan: { ...taktPlan, kritisch: taktPlan.kritisch.filter((punkt) => punkt.id.startsWith("schritt:")) } };
           }
           // Außerhalb der Startseite führt „Weiter“ während einer Woche ohne Spiel dorthin zurück, nicht am Block vorbei.
           if (wochenSeite) {
