@@ -9,7 +9,7 @@
  */
 
 import { tiefAbHeute } from "@/lib/finance/saison-kredit-tief";
-import { spieltagText } from "@/lib/season/spieltag-kennung";
+import { spieltagNummer, spieltagText } from "@/lib/season/spieltag-kennung";
 import HausregelSchalter from "@/app/foundation/gespraech/HausregelSchalter";
 import { KONTOAUSZUG_ART_TEXT as ART_TEXT } from "@/lib/finance/kontoauszug-art-text";
 import { SeitenInfo } from "@/components/foundation/info-fenster/SeitenInfo";
@@ -32,7 +32,7 @@ import { transferFreiAufteilung } from "@/lib/finance/transfer-frei";
 import { ZINSEN, zinsProzent } from "@/lib/finance/zinsen";
 import { buildOperatingGuvHoverText } from "@/lib/finance/guv-breakdown";
 import { buildFinanzSeiteModell, startAufteilung, type FinanzSeiteModell, type VerlaufPunkt } from "@/lib/finance/finanzseite-modell";
-import type { KontoauszugZeile } from "@/lib/finance/kontoauszug";
+import { kontoauszugReihenfolge, kontoauszugStation, type KontoauszugZeile } from "@/lib/finance/kontoauszug";
 import { buildGeldflussModell } from "@/lib/finance/geldfluss-modell";
 import { arenaAktiv } from "@/lib/arena/arena-regel";
 import { holeArenaStand } from "@/lib/arena/arena-stand";
@@ -476,16 +476,21 @@ function FinKopf({
 
 function Kontoauszug({ m, gew, onZeile }: { m: FinanzSeiteModell; gew: string | null; onZeile: (id: string) => void }) {
   // Die Zeilen-ID hängt an der Ausgangsposition, damit die Auswahl beim Umsortieren stehen bleibt.
-  const roh = useMemo(() => m.kontoauszug.zeilen.map((z, i) => ({ z, id: `${z.zeit ?? "x"}-${i}`, i })), [m.kontoauszug.zeilen]);
+  const tagVon = (id: string) => spieltagNummer(id);
+  const roh = useMemo(() => {
+    const rang = kontoauszugReihenfolge(m.kontoauszug.zeilen, tagVon);
+    return m.kontoauszug.zeilen.map((z, i) => ({ z, id: `${z.zeit ?? "x"}-${i}`, rang: rang[i]! }));
+  }, [m.kontoauszug.zeilen]);
   const { sortiert: zeilen, kopf } = useTabellenSortierung(
     roh,
     {
-      wann: { wert: (r) => r.i, standard: "auf" },
+      wann: { wert: (r) => r.rang },
       art: { wert: (r) => artName(r.z), standard: "auf" },
       posten: { wert: (r) => r.z.text, standard: "auf" },
       betrag: { wert: (r) => r.z.betrag },
     },
-    null,
+    // Neuester Spieltag oben, Draft und Kaufphase ganz unten (Chris, 2.1.).
+    { key: "wann", richtung: "ab" },
   );
   const prog = m.verlauf[m.verlauf.length - 1]!;
   const cols = "minmax(86px,0.7fr) minmax(110px,0.9fr) minmax(0,2.2fr) minmax(90px,0.7fr)";
@@ -526,7 +531,7 @@ function Kontoauszug({ m, gew, onZeile }: { m: FinanzSeiteModell; gew: string | 
               data-bc-tip={zinsHinweis(z.art, m.zinsSaetze)}
             >
               <span className="fin-qu">
-                {z.phase === "kaufphase" ? "Kaufphase" : z.phase === "saisonende" ? "Saisonende" : z.matchdayId ? spieltagText(z.matchdayId, "Spieltag") : "Saison"}
+                {z.phase === "saisonende" ? "Saisonende" : kontoauszugStation(z, tagVon) > 0 ? spieltagText(z.matchdayId!, "Spieltag") : z.art === "kaderaufbau" ? "Draft" : "Kaufphase"}
               </span>
               <span className="fin-qu">{artName(z)}</span>
               <span className="fin-nm">{z.text}</span>

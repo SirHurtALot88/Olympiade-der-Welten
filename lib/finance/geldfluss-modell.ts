@@ -70,18 +70,7 @@ export function geldflussSchritt(maximum: number): number {
   return 10 * zehner;
 }
 
-/** Laufende Kontoauszug-Arten, die die GuV nicht führt. */
-const LAUFEND_AUSSER_GUV: Array<{ key: string; label: string; arten: KontoauszugArt[] }> = [
-  { key: "leiden_behandlung", label: "Behandlung von Leiden", arten: ["leiden_behandlung_spieltag"] },
-  { key: "zinsen", label: "Zinsen auf die Kasse", arten: ["strafzins_spieltag", "guthabenzins_spieltag"] },
-  { key: "scouting_auftraege", label: "Scouting-Aufträge", arten: ["scouting_auftrag_spieltag"] },
-  { key: "einsatz_boni", label: "Einsatz-Boni", arten: ["einsatz_bonus", "einsatz_praemie", "gehalt_zuschuss"] },
-  { key: "abfindungsraten", label: "Raten für aufgelöste Verträge", arten: ["abfindung_rate_spieltag"] },
-  { key: "klubgeschaefte", label: "Klubgespräche und Leihen", arten: ["klubgespraech_geld", "leihe_geld", "freundschaftsspiel"] },
-  { key: "vorstand_praemien", label: "Sieg- und Treueprämien", arten: ["vorstand_praemien"] },
-  { key: "notfall_kasse", label: "Notfall-Kasse", arten: ["notfall_kasse"] },
-];
-const KREDIT_ARTEN: KontoauszugArt[] = ["kredit_aufnahme", "kredit_vergabe", "kredit_abloesung", "kredit_rate_saisonende", "kredit_tilgung_spieltag", "kredit_eingang_spieltag"];
+const KREDIT_ARTEN: KontoauszugArt[] = ["kredit_aufnahme", "kredit_vergabe", "kredit_abloesung", "kredit_rate_saisonende", "kredit_tilgung_spieltag", "kredit_eingang_spieltag", "vorschuss_rate"];
 const TRANSFER_ARTEN: KontoauszugArt[] = ["kaderaufbau", "transfer_kauf", "transfer_verkauf", "abloese_rate", "weiterverkauf_anteil", "vertragsende_abloese"];
 const INVEST_LABEL: Record<GeldflussInvestition["key"], string> = {
   gebaeude: "Gebäude",
@@ -105,20 +94,9 @@ export function buildGeldflussModell(m: Quelle): GeldflussModell | null {
   const zeilen: KontoauszugZeile[] = (m.verlauf ?? []).flatMap((p) => p.zeilen);
   const vorschau = (m.verlauf ?? []).flatMap((p) => p.prognosePosten ?? []);
   const vorschauVon = (key: string) => vorschau.filter((p) => p.key === key).reduce((s, p) => s + p.betrag, 0);
-  const extra = LAUFEND_AUSSER_GUV.map((g) => {
-    let amount = zeilen.filter((z) => g.arten.includes(z.art)).reduce((s, z) => s + z.betrag, 0);
-    let note = "bisher gebucht";
-    // Raten und Boni kennt die Prognose für die ganze Saison.
-    const ganz = g.key === "abfindungsraten" || g.key === "einsatz_boni" ? vorschauVon(g.key) : 0;
-    if (ganz !== 0) {
-      amount = g.key === "einsatz_boni" ? amount + ganz : ganz;
-      note = g.key === "einsatz_boni" ? "gebucht plus offene (höchstens)" : "ganze Saison";
-    }
-    return { key: g.key, label: g.label, amount, note, counted: true };
-  });
   const guv = (m.finanzen?.guvPosten ?? []).filter((p) => p.counted && Math.abs(p.amount) > 0.004);
   if (guv.length === 0) return null;
-  const roh = [...guv, ...extra.filter((p) => Math.abs(p.amount) > 0.004)];
+  const roh = guv;
   const zu = (p: (typeof roh)[number]): GeldflussPosten => ({
     key: p.key,
     label: p.label,
@@ -160,7 +138,8 @@ export function buildGeldflussModell(m: Quelle): GeldflussModell | null {
     const laufend = r1(summeEin - summeAus);
     const invest = r1(investitionen.reduce((s, x) => s + x.betrag, 0));
     const kredite = r1(
-      zeilen.filter((z) => KREDIT_ARTEN.includes(z.art)).reduce((s, z) => s + z.betrag, 0) + vorschauVon("kredittilgung") + vorschauVon("vorschuss_raten"),
+      // Die Vorschau führt die Tilgung der GANZEN Saison: die schon gebuchten Raten dürfen dann nicht noch einmal zählen.
+      zeilen.filter((z) => KREDIT_ARTEN.includes(z.art) && !(z.art === "kredit_tilgung_spieltag" && vorschau.some((p) => p.key === "kredittilgung"))).reduce((s, z) => s + z.betrag, 0) + vorschauVon("kredittilgung") + vorschauVon("vorschuss_raten"),
     );
     kasse = { start, laufend, investitionen: invest, kredite, sonstiges: r1(ende - start - laufend - invest - kredite), ende };
   }
