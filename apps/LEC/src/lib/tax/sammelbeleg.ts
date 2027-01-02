@@ -9,7 +9,7 @@ import type { AufzeichnungZeile } from "./aufzeichnung25a";
  * nur als Hinweis dabei.
  *
  * Grundsatz: Was nicht sicher auf den Beleg gehört oder nicht zur LEC-Steuerrechnung passt, steht sichtbar im Beleg (Warnungen), nie still gerechnet.
- * Reine Rechnung ohne Datenbank und ohne eBay-Zugriff; Laden in ./sammelbelegLoad.ts. Keine Steuerberatung, Bestätigung des Steuerberaters offen.
+ * Reine Rechnung ohne Datenbank und ohne eBay-Zugriff; Laden in ./sammelbelegLoad.ts. Die Aufzeichnung nach § 25a Abs. 6 UStG (Verkaufs-/Einkaufspreise, Bemessungsgrundlagen je Verkauf) liegt in LEC (CSV auf /steuer), der Beleg fasst je Auszahlung zusammen und nennt jede Einzelrechnung mit Nummer.
  */
 
 /** Ab diesem Tag gelten die neuen Regeln; Rechnungen davor sind ohne USt und gehören nicht auf den Beleg. */
@@ -104,6 +104,8 @@ export interface Sammelbeleg {
     ekAnteil0: number;
     /** USt in der Marge (19/119), nur zur Kontrolle. */
     ustInMarge: number;
+    /** Bemessungsgrundlage netto der Marge (Marge brutto durch 1,19). */
+    bemessungNetto: number;
   };
   hinweise: HinweisZeile[];
   abgleich: {
@@ -254,7 +256,7 @@ export function baueSammelbeleg(auszahlung: SbAuszahlung, transaktionen: readonl
   return {
     auszahlung,
     zeilen,
-    summen: { vk, ek, margeGesamt, margeBrutto19, ekAnteil0, ustInMarge: r2((margeBrutto19 * 19) / 119) },
+    summen: { vk, ek, margeGesamt, margeBrutto19, ekAnteil0, ustInMarge: r2((margeBrutto19 * 19) / 119), bemessungNetto: r2(margeBrutto19 / 1.19) },
     hinweise,
     abgleich: {
       buchungenSumme: r2(summe),

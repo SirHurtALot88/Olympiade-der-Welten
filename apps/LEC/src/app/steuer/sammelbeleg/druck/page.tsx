@@ -12,7 +12,7 @@ const dmy = (iso: string | null) => (iso ? new Date(iso.length === 10 ? `${iso}T
 /**
  * Druckansicht des Sammelbelegs einer eBay-Auszahlung (Chris 02.01.2027). Als PDF speichern über den Druckdialog, dann in Lexoffice als
  * Einnahme hochladen und der Auszahlung zuordnen. Unten die Übersicht, die auf den Cent aufgehen muss; jede Abweichung steht als Warnung da.
- * Keine Steuerberatung, Bestätigung des Steuerberaters und Lexoffice-Kategorie offen.
+ * Die volle Aufzeichnung nach § 25a Abs. 6 UStG je Verkauf liegt in LEC (/steuer, CSV); jede Rechnung hier ist über ihre Nummer dort auffindbar.
  */
 export default async function Page({ searchParams }: { searchParams: Promise<{ payout?: string }> }) {
   const { payout } = await searchParams;
@@ -70,7 +70,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
       <h2>Zum Abtippen in Lexoffice (eine Einnahme, zwei Positionen)</h2>
       <table>
         <tbody>
-          <tr><td>Marge brutto, Steuersatz 19 % (darin USt {de2(b.summen.ustInMarge)} €)</td><td className="num"><b>{de2(b.summen.margeBrutto19)} €</b></td></tr>
+          <tr><td>Marge brutto, Steuersatz 19 % (darin USt {de2(b.summen.ustInMarge)} €, Bemessungsgrundlage netto {de2(b.summen.bemessungNetto)} €)</td><td className="num"><b>{de2(b.summen.margeBrutto19)} €</b></td></tr>
           <tr><td>Einkaufsanteil, Steuersatz 0 % (ohne USt)</td><td className="num"><b>{de2(b.summen.ekAnteil0)} €</b></td></tr>
           <tr><td>Belegsumme (= Verkauf brutto der Rechnungen oben)</td><td className="num"><b>{de2(b.summen.vk)} €</b></td></tr>
         </tbody>
@@ -102,7 +102,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
           </table>
         </>
       )}
-      <p>Erstellt von LEC. Keine Steuerberatung; Lexoffice-Kategorie und Bestätigung des Steuerberaters stehen aus.</p>
+      <p>Erstellt von LEC. Die Einzelrechnungen (Nummer oben) liegen in Billbee; Verkaufs- und Einkaufspreis je Verkauf und die Bemessungsgrundlagen stehen in der § 25a-Aufzeichnung in LEC (/steuer).</p>
     </div>
   );
 }
