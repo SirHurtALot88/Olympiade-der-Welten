@@ -104,12 +104,13 @@ Chris, wörtlich (02.01.): „Ich würde quasi immer ein Bild dazu machen. Also 
 - Reihenfolge: Konflikte und Aussagen (`H0` für Herausforderungen reserviert), Transfers und Gerüchte, Verletzungen mit Folge, Spieler, Klubs. Reine Spiele nie; je Art höchstens zwei, Sensation einmal (`lib/zeitung/seiten.ts`).
 - Vorschau nur mit Anlass (Wiedersehen, Rechnung, bester Mann fehlt oder kehrt zurück). Gestrichen: alle reinen Tabellen-Vorschauen, der Kasten „Nächster Spieltag“, „landet mitten im Feld“.
 - Chris: Namen in Geschichten „muss unterstrichen sein, damit man die anklicken kann“, mit Teamkürzel. Eine Erkennung für Zeitung und Profil: `lib/namen/erkennen.ts`.
+- Chris 02.01.: „Titelgeschichte ein bisschen kompakter … da ist ja noch so ein komplettes Feld frei … Überraschungsfeld“. Aufbau: Aufmacher neben Feld, drei Geschichten, Anreißer, schmale Tabelle. Feld: Spruch, Kleinanzeige, Zahl, Leserbrief, offene Rechnung, reihum (`lib/zeitung/ueberraschung.ts`).
 
 ## Texte von Claude (02.01., Teil 2)
 
 Chris, wörtlich (02.01.): „Mach mal den Arena-Boten an die API dran. Das müsste dann über Sonnet laufen. Haiku schreibt zu schlechte Texte und Opus ist zu teuer.“
 
-- **Das Spiel liefert Fakten, Claude (Sonnet) schreibt nur Überschrift und Text** (`lib/zeitung/redaktion.ts`, `redaktion-text.ts`). Listen, Tabellen, Bilder, Zitate, Ausblick und Innenseiten bleiben.
+- **Das Spiel liefert Fakten, Claude (Sonnet) schreibt nur Überschrift und Text** (`lib/zeitung/redaktion.ts`, `redaktion-text.ts`). Listen, Tabellen, Bilder, Zitate, Ausblick und Innenseiten bleiben. Das Überraschungsfeld geht als weitere Meldung mit (Spruch und Zahl: nur der Text darunter). Alle Namen aus den Fakten, auch Manager, werden im neuen Text anklickbar.
 - **Auftrag** (Chris, 02.01.: „Hier sollen Sachen stehen, die nicht direkt auffallen. Fokus auf Spieler, auf Transfers …, Verletzungen“): Mensch oder Konflikt vorn, Tabellenstand nur als Grund (sonst gar nicht mitgegeben), höchstens zwei Zahlen, nichts als Ursache und Folge verbinden, was die Fakten nicht verbinden. Bei Verletzungen gehen statt PP die Folgen mit (Disziplin, Ersatz).
 - **Prüfung** vor dem Druck: jede Zahl (auch als Wort) und jeder Spieler- und Klubname muss in den Fakten der Meldung stehen, die Länge muss passen. Sonst Vorlage. Nicht prüfbar sind erfundene Namen, die es im Spiel nicht gibt, und erfundene Zusammenhänge ohne Zahl und Namen.
 - **Einmal je Meldung**, ein Aufruf je Ausgabe, gespeichert in der Tabelle `zeitung_texte` der Spielstand-Datenbank; alle sehen dasselbe. Nur die jüngste Ausgabe wird geschrieben, beim ersten Aufschlagen, im Hintergrund.

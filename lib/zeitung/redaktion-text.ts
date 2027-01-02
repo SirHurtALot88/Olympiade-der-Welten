@@ -5,11 +5,12 @@
  */
 import { ALLTAG } from "@/lib/namen/erkennen";
 import { klartext } from "@/lib/zeitung/sprache";
-import type { Meldung, Text } from "@/lib/zeitung/typen";
+import type { Ausgabe, Meldung, Stueck, Text } from "@/lib/zeitung/typen";
 import { verlinkeText } from "@/lib/zeitung/verlinken";
 
 export type RedaktionsText = { titel: string; absaetze: string[] };
-export type Namen = { spieler: Array<{ id: string; name: string }>; klubs: Array<{ id: string; name: string }> };
+type ManagerZiel = Exclude<Stueck, string>;
+export type Namen = { spieler: Array<{ id: string; name: string }>; klubs: Array<{ id: string; name: string }>; manager?: ManagerZiel[] };
 
 export const TITEL_MAX = { aufmacher: 70, sonst: 60 };
 export const TEXT_MAX = { aufmacher: 520, sonst: 260 };
@@ -57,6 +58,33 @@ export const REDAKTION_FORMAT = {
     additionalProperties: false,
   },
 };
+
+/**
+ * Das Ueberraschungsfeld der Titelseite (`lib/zeitung/ueberraschung.ts`) geht als eine weitere Meldung mit: gleicher Aufruf,
+ * gleiche Pruefung, gleiche Ablage. Beim Spruch und bei der Zahl bleibt die grosse Zeile (Zitat bzw. Zahl), nur der Text ist neu.
+ */
+type Feld = NonNullable<NonNullable<Ausgabe["blatt"]>["ueberraschung"]>;
+
+export function feldMeldung(u: Feld): Meldung {
+  const stuecke = [u.gross, ...u.text, u.unterschrift ?? []].flat().filter((s): s is Exclude<Stueck, string> => typeof s !== "string");
+  const ids = (art: "spieler" | "klub") => [...new Set([...stuecke.filter((s) => s.art === art).map((s) => s.id), ...(u.bild?.art === art ? [u.bild.id] : [])])];
+  const fassung = [u.gross, ...u.text, u.unterschrift ?? []].map(klartext).filter(Boolean).join(" ");
+  return { z: `FELD:${u.art}`, platz: "F" as Meldung["platz"], rubrik: u.rubrik, klubs: ids("klub"), spieler: ids("spieler"), titel: u.gross, text: u.text,
+    fakten: [{ feld: "Rubrik", wert: u.rubrik }, { feld: "Bisherige Fassung", wert: fassung }] };
+}
+
+/** Alles, was die Redaktion in einer Ausgabe schreibt. Das Feld haengt hinten, damit die Schluessel der Meldungen gleich bleiben. */
+export const zuSchreiben = (ausgabe: Ausgabe): Meldung[] => [...ausgabe.meldungen, ...(ausgabe.blatt?.ueberraschung ? [feldMeldung(ausgabe.blatt.ueberraschung)] : [])];
+
+/** Die geschriebenen Meldungen wieder an ihren Platz setzen (Gegenstueck zu `zuSchreiben`). */
+export function mitGeschriebenen(ausgabe: Ausgabe, neu: Meldung[]): Ausgabe {
+  const u = ausgabe.blatt?.ueberraschung;
+  const meldungen = neu.slice(0, ausgabe.meldungen.length);
+  const feld = neu[ausgabe.meldungen.length];
+  if (!u || !feld || feld.titel === u.gross) return { ...ausgabe, meldungen };
+  const fest = u.art === "spruch" || u.art === "zahl";
+  return { ...ausgabe, meldungen, blatt: { ...ausgabe.blatt!, ueberraschung: { ...u, gross: fest ? u.gross : feld.titel, text: feld.text } } };
+}
 
 /** Woran eine Meldung wiedererkannt wird, auch wenn sie inzwischen auf einem anderen Platz steht. */
 export function schluesselJe(meldungen: Meldung[]): string[] {
@@ -142,9 +170,12 @@ export function pruefeText(m: Meldung, t: RedaktionsText, namen: Namen): string 
 /** Den geprueften Text in die Meldung setzen: Namen wieder anklickbar, Klubkuerzel hinter jedem Spieler einmal. */
 export function setzeText(m: Meldung, t: RedaktionsText, namen: Namen, kuerzel: (spielerId: string) => string | undefined): Meldung {
   const fakten = (m.fakten ?? []).map((f) => `${f.feld}: ${f.wert}`).join("\n");
+  // Alles, worauf der neue Text verweist, ist anklickbar (Chris, 02.01.): auch wer nur in den Fakten steht, und die Manager.
+  const inFakten = (name: string) => fakten.includes(name) && !WOERTER.has(name);
   const ziele = [
-    ...namen.klubs.filter((k) => m.klubs.includes(k.id) || fakten.includes(k.name)).map((k) => ({ art: "klub" as const, ...k })),
-    ...namen.spieler.filter((s) => m.spieler.includes(s.id)).map((s) => ({ art: "spieler" as const, ...s })),
+    ...(namen.manager ?? []).filter((x) => fakten.includes(x.name) || klartext(m.titel).includes(x.name)),
+    ...namen.spieler.filter((s) => m.spieler.includes(s.id) || inFakten(s.name)).map((s) => ({ art: "spieler" as const, id: s.id, name: s.name })),
+    ...namen.klubs.filter((k) => m.klubs.includes(k.id) || fakten.includes(k.name)).map((k) => ({ art: "klub" as const, id: k.id, name: k.name })),
   ];
   const dran = new Set<string>();
   const baue = (roh: string): Text =>

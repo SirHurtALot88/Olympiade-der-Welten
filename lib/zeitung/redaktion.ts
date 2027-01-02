@@ -10,10 +10,11 @@
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { claudeDraftErstellerGesperrt, frageClaudeMitZeitlimit, schluessel as serverSchluessel } from "@/lib/draft/claude-draft";
 import { bucheAufruf, deckelErreicht, kostenUsd } from "@/lib/draft/claude-draft-budget";
+import { managerZiele } from "@/lib/namen/manager";
 import type { PersistenceService } from "@/lib/persistence/types";
 import { getDatabase } from "@/lib/persistence/sqlite";
 import { ladeSaison, zeitungsLigen, type Saison } from "@/lib/zeitung/lage";
-import { REDAKTION_FORMAT, REDAKTION_SYSTEM, baueAuftrag, istBeschreibbar, leseAntwort, pruefeText, schluesselJe, setzeText, type Namen, type RedaktionsText } from "@/lib/zeitung/redaktion-text";
+import { REDAKTION_FORMAT, REDAKTION_SYSTEM, baueAuftrag, istBeschreibbar, leseAntwort, mitGeschriebenen, pruefeText, schluesselJe, setzeText, zuSchreiben, type Namen, type RedaktionsText } from "@/lib/zeitung/redaktion-text";
 import type { Ausgabe, Meldung } from "@/lib/zeitung/typen";
 import { klubAnzeige } from "@/lib/zeitung/wechsel";
 import { kuerzelVon } from "@/lib/zeitung/verlinken";
@@ -47,6 +48,7 @@ function namenVon(saison: Saison, meldungen: Meldung[]): Namen {
       return p ? [{ id, name: p.name }] : [];
     }),
     klubs: [...klubs].map(([id, name]) => ({ id, name })),
+    manager: managerZiele(gs),
   };
 }
 
@@ -61,14 +63,15 @@ export function mitRedaktion(gameState: GameState, saveId: string, ausgabe: Ausg
   );
   if (!gespeichert.size) return ausgabe;
   const saison = saisonDerAusgabe(gameState, saveId);
-  const namen = namenVon(saison, ausgabe.meldungen);
+  const alle = zuSchreiben(ausgabe);
+  const namen = namenVon(saison, alle);
   const kuerzel = kuerzelVon(saison, ausgabe.spieltag);
-  const schluessel = schluesselJe(ausgabe.meldungen);
-  const meldungen = ausgabe.meldungen.map((m, i) => {
+  const schluessel = schluesselJe(alle);
+  const meldungen = alle.map((m, i) => {
     const t = gespeichert.get(schluessel[i]!);
     return t && istBeschreibbar(m) && !pruefeText(m, t, namen) ? setzeText(m, t, namen, kuerzel) : m;
   });
-  return { ...ausgabe, meldungen };
+  return mitGeschriebenen(ausgabe, meldungen);
 }
 
 const laufend = new Map<string, Promise<RedaktionsErgebnis | null>>();
@@ -92,7 +95,7 @@ export async function schreibeAusgabe(gameState: GameState, saveId: string, ausg
   if (!redaktionAn() || (pauseBis.get(key) ?? 0) > Date.now() || deckelErreicht().erreicht) return null;
   const arbeit = (async (): Promise<RedaktionsErgebnis | null> => {
     const db = getDatabase();
-    const fehlt = offene(ziel, ausgabe.meldungen);
+    const fehlt = offene(ziel, zuSchreiben(ausgabe));
     if (!fehlt.length) return null;
     const belege = db.prepare("INSERT OR IGNORE INTO zeitung_texte (save_id, season_id, nr, schluessel, status, created_at) VALUES (?, ?, ?, ?, 'laeuft', ?)");
     const jetzt = new Date().toISOString();
@@ -118,7 +121,7 @@ export async function schreibeAusgabe(gameState: GameState, saveId: string, ausg
     }
     bucheAufruf({ modell: modell(), tokensEin: antwort.tokensEin, tokensAus: antwort.tokensAus });
     const texte = antwort.ende && antwort.ende !== "end_turn" ? new Map<string, RedaktionsText>() : leseAntwort(antwort.text);
-    const namen = namenVon(saisonDerAusgabe(gameState, saveId), ausgabe.meldungen);
+    const namen = namenVon(saisonDerAusgabe(gameState, saveId), zuSchreiben(ausgabe));
     const ergebnis = { ...leer, tokensEin: antwort.tokensEin, tokensAus: antwort.tokensAus, usd: kostenUsd(modell(), antwort.tokensEin, antwort.tokensAus) };
     for (const e of eintraege) {
       const t = texte.get(e.id);
@@ -155,7 +158,7 @@ export function redigiere(
     if (!redaktionAn() || ausgabe.spieltag !== juengste || claudeDraftErstellerGesperrt(persistence, saveId)) return { ausgabe: fertig, schreibt: false };
     const ziel = { saveId, seasonId: gameState.season.id, nr: ausgabe.spieltag };
     const key = `${saveId}|${ziel.seasonId}|${ziel.nr}`;
-    const will = laufend.has(key) || ((pauseBis.get(key) ?? 0) <= Date.now() && !deckelErreicht().erreicht && offene(ziel, ausgabe.meldungen).length > 0);
+    const will = laufend.has(key) || ((pauseBis.get(key) ?? 0) <= Date.now() && !deckelErreicht().erreicht && offene(ziel, zuSchreiben(ausgabe)).length > 0);
     // Erst antworten, dann schreiben: der Aufbau der Anfrage soll die Seite nicht aufhalten.
     if (will && !laufend.has(key)) setImmediate(() => void schreibeAusgabe(gameState, saveId, ausgabe));
     return { ausgabe: fertig, schreibt: will };

@@ -3,6 +3,7 @@
  * Spieltag `nr`, deshalb auch fuer alte Ausgaben baubar. Oeffentlich ist nur, was hier steht (keine Kassen, Gehaelter, Leihen).
  */
 import { restNachSpieltag } from "@/lib/verletzung/verletzungs-anzeige";
+import { managerZiele } from "@/lib/namen/manager";
 import { bauzeitFuerStufe } from "@/lib/facilities/bauzeit-tabelle";
 import { FACILITY_CATALOG_BY_ID } from "@/lib/facilities/facility-catalog";
 import { gedaechtnisVon } from "@/lib/text/textbausteine";
@@ -14,6 +15,7 @@ import { tabelle, type Saison } from "@/lib/zeitung/lage";
 import { klubSatz, reihe, satz, zahl, Zahlwort } from "@/lib/zeitung/sprache";
 import type { Blatt, BlattKlub, BlattSpieler, Text } from "@/lib/zeitung/typen";
 import { bildVon, kuerzelVon, verlinkeText } from "@/lib/zeitung/verlinken";
+import { ueberraschungFuer } from "@/lib/zeitung/ueberraschung";
 import { z14 } from "@/lib/zeitung/vorschau";
 import { klubAnzeige, wechselBis, type FesterWechsel } from "@/lib/zeitung/wechsel";
 
@@ -184,27 +186,30 @@ export function baueBlatt({ haupt, neben, andere, nr, juengste }: BlattEingabe):
     trainer = satz`${entlassen.length === 1 ? "Eine Entlassung" : `${Zahlwort(entlassen.length)} Entlassungen`} auf der Trainerbank in den letzten Spieltagen: ${reihe(namen)}.`;
   }
 
+  const lageBei = (n: number) =>
+    ({
+      saison: haupt,
+      tag: haupt.tage.find((t) => t.nr === n) ?? tag,
+      nr: n,
+      tabelle: tabelle(haupt, haupt.klubs, n),
+      vorher: null,
+      w: fassungsWahl(haupt.saveId, haupt.nummer, n, []),
+      vorher8: { texte: [], geruechte: [], ausgaben: [] },
+      gedaechtnis: gedaechtnisVon(gs, "zeitung"),
+      art: "normal",
+    }) as unknown as Lage;
+
   // Morgen: die wichtigste Paarung des naechsten Spieltags, wie sie auch die Vorschau druckt.
   let morgen: Blatt["morgen"] = null;
   const naechster = gs.season.matchdayIds[nr];
   if (naechster) {
-    const lage = {
-      saison: haupt,
-      tag,
-      nr,
-      tabelle: tabelle(haupt, haupt.klubs, nr),
-      vorher: null,
-      w: fassungsWahl(haupt.saveId, haupt.nummer, nr, []),
-      vorher8: { texte: [], geruechte: [], ausgaben: [] },
-      gedaechtnis: gedaechtnisVon(gs, "zeitung"),
-      art: "normal",
-    } as unknown as Lage;
+    const lage = lageBei(nr);
     const k = z14(lage)[0];
     if (k) {
       const inhalt = k.baue("F");
       const plan = gs.seasonState.disciplineSchedule?.find((e) => e.matchdayId === naechster);
       const disziplinen = [plan?.discipline1, plan?.discipline2].flatMap((d) => (d ? [d.displayName ?? d.disciplineId] : [])).join(" und ");
-      const ziele = [...haupt.klubs.values(), ...haupt.andere.values()].map((x) => ({ art: "klub" as const, id: x.id, name: x.name }));
+      const ziele = [...[...haupt.klubs.values(), ...haupt.andere.values()].map((x) => ({ art: "klub" as const, id: x.id, name: x.name })), ...managerZiele(gs)];
       morgen = { titel: verlinkeText(inhalt.titel, ziele), text: inhalt.text.map((t) => verlinkeText(t, ziele)), disziplinen };
     }
   }
@@ -242,6 +247,7 @@ export function baueBlatt({ haupt, neben, andere, nr, juengste }: BlattEingabe):
     menschen: { verletzte: imSpiel.length, laengste, trainer },
     morgen,
     extrablatt,
+    ueberraschung: ueberraschungFuer(lageBei, nr),
   };
 }
 

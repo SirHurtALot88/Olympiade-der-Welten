@@ -11,7 +11,7 @@ import path from "node:path";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { baueAusgabe, verfuegbareAusgaben } from "@/lib/zeitung/ausgabe";
 import { mitRedaktion, schreibeAusgabe } from "@/lib/zeitung/redaktion";
-import { REDAKTION_FORMAT, REDAKTION_SYSTEM, baueAuftrag, istBeschreibbar } from "@/lib/zeitung/redaktion-text";
+import { REDAKTION_FORMAT, REDAKTION_SYSTEM, baueAuftrag, istBeschreibbar, zuSchreiben } from "@/lib/zeitung/redaktion-text";
 import { klartext } from "@/lib/zeitung/sprache";
 import type { Meldung } from "@/lib/zeitung/typen";
 
@@ -34,7 +34,7 @@ async function main() {
   for (const nr of nummern) {
     const vorlage = baueAusgabe(gameState, { saveId: save.saveId, nr });
     const datei = path.join(ziel, `ausgabe-${nr}.md`);
-    const beschreibbar = vorlage.meldungen.filter(istBeschreibbar);
+    const beschreibbar = zuSchreiben(vorlage).filter(istBeschreibbar);
     if (ohneApi) {
       const frage = baueAuftrag(vorlage, beschreibbar.map((m, i) => ({ id: `m${i + 1}`, m })));
       const zeichen = frage.length + REDAKTION_SYSTEM.length + JSON.stringify(REDAKTION_FORMAT).length;
@@ -52,7 +52,7 @@ async function main() {
         `${e.uebernommen} von ${e.gefragt} Meldungen übernommen · ${e.tokensEin} Token Eingabe, ${e.tokensAus} Ausgabe · ${e.usd.toFixed(4)} $ · ${(e.ms / 1000).toFixed(1)} s`,
         ...(e.fehler ? [`Fehler: ${e.fehler}`] : []),
         ...e.verworfen.map((v) => `- verworfen: ${v}`),
-        ...vorlage.meldungen.map((m, i) => `## ${m.rubrik}\n\nVorlage:\n\n${alsText(m)}\n\nGedruckt:\n\n${alsText(neu.meldungen[i]!)}`),
+        ...zuSchreiben(vorlage).map((m, i) => `## ${m.rubrik}\n\nVorlage:\n\n${alsText(m)}\n\nGedruckt:\n\n${alsText(zuSchreiben(neu)[i]!)}`),
       ].join("\n\n"),
     );
     console.log(`Spieltag ${nr}: ${e.uebernommen}/${e.gefragt}, ${e.tokensEin}+${e.tokensAus} Token, ${e.usd.toFixed(4)} $${e.fehler ? `, Fehler: ${e.fehler}` : ""}`);

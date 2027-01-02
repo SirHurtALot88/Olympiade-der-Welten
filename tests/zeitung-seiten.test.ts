@@ -24,7 +24,7 @@ describe("Arenabote: Namen und Seiten (02.01.)", () => {
     const duell = { a: { id: "a", name: "A", logo: null }, b: { id: "b", name: "B", logo: null }, stand: "4 : 0" };
     const s = teileAuf([m("Z01", "B"), m("T01", "A"), m("Z31", "D"), m("Z03", "C", { duell }), m("Z25", "C"), m("K12", "G")]);
     expect(s.aufmacher?.z).toBe("T01");
-    expect(s.mitte.map((x) => x.z)).toEqual(["Z31", "Z25"]);
+    expect(s.mitte.map((x) => x.z)).toEqual(["Z31", "Z25", "K12"]);
     expect(s.markt.map((x) => x.z)).toEqual(["T01", "Z31"]);
     expect(s.menschen.map((x) => x.z)).toEqual(["Z25", "K12"]);
     expect(s.sport.map((x) => x.z)).toEqual(["Z03"]);

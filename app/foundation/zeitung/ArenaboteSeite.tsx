@@ -79,12 +79,12 @@ function Schrift({ text, ziele }: { text: Text; ziele: Ziele }) {
           <span key={i}>{i > 0 && typeof text[i - 1] !== "string" ? s.slice(zeichen(s).length) : s}</span>
         ) : (
           <span key={i} className={`arb-halt${s.info ? " mit-karte" : ""}`}>
-            <button type="button" className="arb-name" onClick={() => (s.art === "spieler" ? ziele.onOpenPlayer(s.id) : ziele.onOpenTeam(s.id))}>
+            <button type="button" className="arb-name" onClick={() => (s.art === "spieler" ? ziele.onOpenPlayer(s.id) : ziele.onOpenTeam(s.klubId ?? s.id))}>
               {s.name}
             </button>
             {s.kuerzel ? <small className="arb-kz"> {s.kuerzel}</small> : null}
             {zeichen(text[i + 1])}
-            {s.art === "spieler" && s.info ? <NamenKarte name={s.name} info={s.info} /> : null}
+            {s.art !== "klub" && s.info ? <NamenKarte name={s.name} info={s.info} /> : null}
           </span>
         ),
       )}
@@ -327,6 +327,29 @@ function Tabelle({ titel, t, ziele }: { titel: string; t: Blatt["tabellen"][numb
 
 const ligaName = (liga: number | null) => (liga ? `Liga ${liga}` : "Liga");
 
+/** Das wechselnde Feld neben der Titelgeschichte; jede Art sieht ein wenig anders aus. */
+function Feld({ u, ziele }: { u: NonNullable<Blatt["ueberraschung"]>; ziele: Ziele }) {
+  return (
+    <aside className={`arb-feld ${u.art}`} data-testid="arb-feld" data-art={u.art}>
+      <div className="arb-rubrik">{u.rubrik}</div>
+      {u.bild ? <Gesicht bild={u.bild} klasse="mittel" ziele={ziele} /> : null}
+      <div className="gross">
+        <Schrift text={u.gross} ziele={ziele} />
+      </div>
+      {u.unterschrift ? (
+        <p className="von">
+          <Schrift text={u.unterschrift} ziele={ziele} />
+        </p>
+      ) : null}
+      {u.text.map((t, i) => (
+        <p key={i}>
+          <Schrift text={t} ziele={ziele} />
+        </p>
+      ))}
+    </aside>
+  );
+}
+
 function Titelseite({ a, b, ziele, knopf, zeige }: { a: Ausgabe; b: Blatt; ziele: Ziele; knopf: Knopf; zeige: (s: Seite) => void }) {
   const s = teileAuf(a.meldungen);
   const [haupt, zweite] = b.tabellen;
@@ -335,9 +358,12 @@ function Titelseite({ a, b, ziele, knopf, zeige }: { a: Ausgabe; b: Blatt; ziele
   return (
     <div className="arb-titelseite">
       <div className="arb-links">
-        {s.aufmacher ? <Artikel m={s.aufmacher} ziele={ziele} knopf={knopf} groesse="gross" /> : null}
+        <div className={`arb-oben${b.ueberraschung ? "" : " allein"}`}>
+          {s.aufmacher ? <Artikel m={s.aufmacher} ziele={ziele} knopf={knopf} groesse="gross" /> : <div />}
+          {b.ueberraschung ? <Feld u={b.ueberraschung} ziele={ziele} /> : null}
+        </div>
         {s.mitte.length ? (
-          <div className="arb-zeile zwei">
+          <div className={`arb-zeile mitte n${s.mitte.length}`}>
             {s.mitte.map((m) => (
               <div key={m.z} className="arb-sp">
                 <Artikel m={m} ziele={ziele} knopf={knopf} groesse="mittel" />
@@ -525,7 +551,7 @@ function Marktseite({ a, b, ziele, knopf }: { a: Ausgabe; b: Blatt; ziele: Ziele
           <div>
             <h2>{b.markt.anzahl === 1 ? "Ein Wechsel ist fest" : `${b.markt.anzahl} Wechsel sind fest`}</h2>
             <p>
-              Zusammen {cbetrag(b.markt.summe)}. {b.markt.ausland ? `${b.markt.ausland} davon gehen ins Ausland.` : ""} {neu.length ? `Neu dabei: ${neu.map((z) => z.spieler.name).join(", ")}.` : ""}
+              Zusammen {cbetrag(b.markt.summe)}. {b.markt.ausland ? `${b.markt.ausland} davon gehen ins Ausland.` : ""} {neu.length ? <>Neu dabei: <Schrift text={[...neu.flatMap((z, i): Text => [...(i ? [", "] : []), { art: "spieler", id: z.spieler.id, name: z.spieler.name }]), "."]} ziele={ziele} /></> : null}
             </p>
             <WechselTabelle zeilen={b.markt.zeilen} ziele={ziele} />
           </div>

@@ -5,6 +5,7 @@
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { getPlayerPortraitMediaModel } from "@/lib/data/mediaAssets";
+import { managerZiele } from "@/lib/namen/manager";
 import { weltKlub } from "@/lib/schatten/schatten-anzeige";
 import type { NamenInfo, Text } from "@/lib/zeitung/typen";
 
@@ -12,15 +13,15 @@ export const ALLTAG = new Set(
   "War Golden Lasse Sage Joy Pan Ink Fox Fog Gas Ash Keg Zen Maw Kat Stone Black Savage Greed Pride Splitter Chef Angel Blaze Hollow Watcher Sentinel Blacksmith Smoke Lightning Shadow Kraken Leviathan".split(" "),
 );
 
-type Eintrag = { art: "spieler" | "klub"; id: string; name: string };
-type Verzeichnis = { nachName: Map<string, Eintrag>; muster: RegExp | null; klubVon: Map<string, string> };
+type Eintrag = { art: "spieler" | "klub" | "manager"; id: string; name: string; klubId?: string; info?: NamenInfo };
+type Verzeichnis = { stand: GameState["seasonState"]; nachName: Map<string, Eintrag>; muster: RegExp | null; klubVon: Map<string, string> };
 
 const maskiert = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const cache = new WeakMap<GameState["players"], Verzeichnis>();
 
 function verzeichnis(gs: GameState): Verzeichnis {
   const schon = cache.get(gs.players);
-  if (schon) return schon;
+  if (schon && schon.stand === gs.seasonState) return schon;
   const klubVon = new Map<string, string>();
   for (const t of gs.schattenWelt?.teams ?? []) for (const s of t.spieler) klubVon.set(s.p, t.id);
   for (const r of gs.rosters) klubVon.set(r.playerId, r.teamId);
@@ -35,9 +36,10 @@ function verzeichnis(gs: GameState): Verzeichnis {
     const name = p.name.trim();
     if (name.length >= 3 && !nachName.has(name)) nachName.set(name, { art: "spieler", id: p.id, name });
   }
+  for (const m of managerZiele(gs)) if (!nachName.has(m.name)) nachName.set(m.name, m);
   const namen = [...nachName.keys()].sort((a, b) => b.length - a.length).map(maskiert);
   const muster = namen.length ? new RegExp(`(?<![\\p{L}\\p{N}-])(${namen.join("|")})(?=s?(?![\\p{L}\\p{N}-]))`, "gu") : null;
-  const v = { nachName, muster, klubVon };
+  const v = { stand: gs.seasonState, nachName, muster, klubVon };
   cache.set(gs.players, v);
   return v;
 }
@@ -73,7 +75,7 @@ export function erkenneNamen(text: string, gs: GameState, selbstId?: string): Te
     mitKuerzel.add(e.id);
     // Genitiv: das „s“ bleibt am Namen, sonst stuende das Kuerzel dazwischen („Merlin FFOs Lehrstuhl“).
     const ende = m.index! + m[1]!.length + (text[m.index! + m[1]!.length] === "s" ? 1 : 0);
-    aus.push({ ...e, name: text.slice(m.index!, ende), ...(kuerzel ? { kuerzel } : {}), info: namenInfo(gs, e.art, e.id) });
+    aus.push({ ...e, name: text.slice(m.index!, ende), ...(kuerzel ? { kuerzel } : {}), info: e.art === "manager" ? e.info : namenInfo(gs, e.art, e.id) });
     ab = ende;
   }
   if (ab < text.length) aus.push(text.slice(ab));

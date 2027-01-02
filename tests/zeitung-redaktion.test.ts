@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { baueAuftrag, leseAntwort, pruefeText, schluesselJe, setzeText, type Namen } from "@/lib/zeitung/redaktion-text";
-import type { Meldung } from "@/lib/zeitung/typen";
+import { baueAuftrag, leseAntwort, mitGeschriebenen, pruefeText, schluesselJe, setzeText, type Namen, zuSchreiben } from "@/lib/zeitung/redaktion-text";
+import type { Ausgabe, Meldung } from "@/lib/zeitung/typen";
 
 const namen: Namen = {
   spieler: [
@@ -49,6 +49,26 @@ describe("Redaktion: Prüfung gegen die Fakten", () => {
     ["zu lang", "Xavier kommt. ".repeat(40)],
   ])("verwirft: %s", (_, absatz) => {
     expect(pruefeText(meldung, text("Xavier muss retten helfen", absatz), namen)).not.toBeNull();
+  });
+});
+
+describe("Redaktion: Überraschungsfeld und Manager", () => {
+  const ausgabe = { meldungen: [meldung], blatt: { ueberraschung: { art: "spruch", rubrik: "Spruch des Spieltags", gross: ["„Läuft.“"], text: [["Xavier war gut."]] } } } as unknown as Ausgabe;
+
+  it("schreibt das Feld mit, lässt beim Spruch aber das Zitat stehen", () => {
+    const alle = zuSchreiben(ausgabe);
+    expect(alle).toHaveLength(2);
+    const neu = mitGeschriebenen(ausgabe, [alle[0]!, { ...alle[1]!, titel: ["Anders"], text: [["Neuer Satz."]] }]);
+    expect(neu.blatt!.ueberraschung!.gross).toEqual(["„Läuft.“"]);
+    expect(neu.blatt!.ueberraschung!.text).toEqual([["Neuer Satz."]]);
+    expect(mitGeschriebenen(ausgabe, alle).blatt).toBe(ausgabe.blatt);
+  });
+
+  it("macht auch Manager aus den Fakten anklickbar", () => {
+    const m = { ...meldung, fakten: [{ feld: "Neuer Manager", wert: "Hexa Gnarlbone" }] };
+    const manager = [{ art: "manager" as const, id: "g1", name: "Hexa Gnarlbone", klubId: "k1" }];
+    const neu = setzeText(m, text("Hexa Gnarlbone übernimmt", "Los geht es."), { ...namen, manager }, () => undefined);
+    expect(neu.titel.filter((s) => typeof s !== "string")).toEqual([expect.objectContaining({ art: "manager", klubId: "k1" })]);
   });
 });
 
