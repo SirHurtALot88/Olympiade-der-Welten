@@ -7,8 +7,9 @@
  */
 import type { GameState, GespraechPosten } from "@/lib/data/olyDataTypes";
 import { istKiTeam } from "@/lib/klub/klub-beziehung";
-import { berichtWert, klubGewichte, KLUB_HANDEL_ZAHLEN, postenWert, visierte } from "@/lib/klub/klub-handel-bewertung";
-import { interesseStufe, klubHandelVon } from "@/lib/klub/klub-handel-lesen";
+import { berichtWert, gefallenWert, klubGewichte, postenWert, visierte } from "@/lib/klub/klub-handel-bewertung";
+import { interesseStufe, klubHandelVon, teamName } from "@/lib/klub/klub-handel-lesen";
+import { klubPaketAktivFuer } from "@/lib/resolve/klub-paket";
 import { gegnerSpitze, willSpieler } from "@/lib/klub/klub-wille";
 import { klubNutzenAktivFuer } from "@/lib/resolve/klub-nutzen";
 import { leiheAusPosten, leiheKosten } from "@/lib/leihe/leihe";
@@ -74,20 +75,25 @@ export function postenPunkte(gameState: GameState, ich: string, gegen: string, p
       return zeile(0.5 + Math.min(4, ziele) * 0.9, ziele ? "gruen" : "gelb", ziele ? `Sie haben ${ziele} deiner Spieler im Blick.` : "Bisher will dort keiner deine Spieler.");
     }
     case "gefallen": {
-      const punkte = gebe ? KLUB_HANDEL_ZAHLEN.gefallenWert[p.groesse] * klubGewichte(gameState, gegen).gefallen : KLUB_HANDEL_ZAHLEN.gefallenWert[p.groesse];
+      const punkte = gebe ? gefallenWert(gameState)[p.groesse] * klubGewichte(gameState, gegen).gefallen : gefallenWert(gameState)[p.groesse];
       return zeile(punkte, p.groesse === "gross" ? "gruen" : "gelb", gebe ? "Sie dürfen sich später etwas wünschen." : "Du darfst dir später etwas wünschen.");
     }
     case "einloesen": {
       const groesse = klubHandelVon(gameState).gefallen.find((g) => g.id === p.gefallenId)?.groesse ?? "klein";
-      return zeile(KLUB_HANDEL_ZAHLEN.gefallenWert[groesse], "gruen", "Du löst ein, was sie dir schulden.");
+      return zeile(gefallenWert(gameState)[groesse], "gruen", "Du löst ein, was sie dir schulden.");
     }
     case "leihe": {
       const kader = gameState.rosters.filter((r) => r.teamId === empfaenger).length;
       const knapp = kader <= 12;
       const gebuehr = leiheKosten(gameState, leiheAusPosten(gebe ? ich : gegen, gebe ? gegen : ich, p)).gebuehr;
-      return zeile(gebuehr, knapp ? "gruen" : "gelb", knapp ? `${gebe ? "Sie haben" : "Du hast"} nur ${kader} Spieler.` : "Ein Spieler mehr im Kader.");
+      const wert = klubPaketAktivFuer(gameState) ? postenWert(gameState, ich, gegen, p, gebe ? "gebe" : "bekomme")[gebe ? "nutzen" : "kosten"] / klubGewichte(gameState, gegen).geld : gebuehr;
+      return zeile(wert, knapp ? "gruen" : "gelb", knapp ? `${gebe ? "Sie haben" : "Du hast"} nur ${kader} Spieler.` : "Ein Spieler mehr im Kader.");
     }
     case "freundschaftsspiel":
       return zeile(1, "gelb", "Eintrittsgeld und Einsätze.");
+    case "schuetzenhilfe": {
+      const wert = gefallenWert(gameState).gross * (gebe ? klubGewichte(gameState, gegen).gefallen : 1);
+      return zeile(wert, "gruen", `${teamName(gameState, p.rivaleTeamId)} sind ${gebe ? "ihr" : "dein"} Rivale.`);
+    }
   }
 }

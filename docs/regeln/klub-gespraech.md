@@ -64,3 +64,16 @@ Laufende Spiele rechnen wie bisher: die KI gibt auch für Spieler, die sie nicht
   nützt auch, wenn der Spieler beim nächsten Gegner zum oberen Zehntel einer Disziplin dieses Spiels gehört; die KI liest solche
   Gesprächs-Berichte jetzt in der Formkarten-Wahl. Was nichts nützt, zählt auch in der Waage 0.
 - Rechnung: `lib/klub/klub-gespraech-punkte.ts` (Anzeige), `lib/klub/klub-wille.ts` (will er ihn / Gegner-Spitze).
+
+## Regel `klubPaket` (S2, Chris 02.01.; Stempel `seasonState.klubPaket`, nur neue Spiele; Rückweg `OLY_KLUB_PAKET=alt`)
+
+- **Schützenhilfe:** am Tisch verspricht ein Klub, an einem der nächsten 6 Spieltage seine beste freie Pluskarte gegen den Rivalen des anderen
+  zu legen (Rivalität, Feindschaft oder Tabellennachbar). Höchstens ein Versprechen je Klub und Spieltag. Die KI und eine delegierte
+  Aufstellung legen die Karte selbst; ein Mensch bekommt am Spieltag eine Postfach-Warnung. Abgerechnet wird nach der Wertung: ohne Karte dieses
+  Wertes auf der Seite mit dem Rivalen ist es ein Wortbruch. Code `lib/klub/klub-schuetzenhilfe.ts`.
+- **Leihe im Paket:** liegt neben der Leihe noch etwas auf dem Tisch, fällt die Bargebühr weg und zählt als Wert in der Waage (Verleiher:
+  Mindestgebühr, Ausleiher: Listenpreis). Gehaltsanteil 60 % und bis Saisonende bleiben fest. Eine Leihe allein kostet wie bisher.
+- **Tausch** läuft über den Transfertisch (Knopf am Gespräch), Spieler liegen nicht im Paket.
+- **Gefallen:** klein (1 Punkt) deckt Bericht, Vortritt („Nicht bieten“) oder Leihe; groß (3 Punkte) deckt Schützenhilfe, eine Rate später oder
+  einen günstigen Kredit (0,3 Nachlass auf den Banksatz, ohne Charakterfrage). „Nicht abwerben“ und Vorkaufsrecht deckt ein Gefallen nicht mehr.
+- Alle Zahlen ungemessene Startwerte.

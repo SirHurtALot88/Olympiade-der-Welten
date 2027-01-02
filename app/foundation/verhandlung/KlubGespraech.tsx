@@ -24,12 +24,10 @@ type Auswahl = { gebe: string[]; bekomme: string[]; geldGebe: number; geldBekomm
 
 const LEER: Auswahl = { gebe: [], bekomme: [], geldGebe: 0, geldBekomme: 0, kredit: null };
 const prozent = (w: number) => new Intl.NumberFormat("de-DE", { maximumFractionDigits: 1 }).format(w * 100);
-/** Zu einem Kredit legt nur der Nehmer etwas dazu: ein Vorkaufsrecht oder einen Gefallen. */
-/** Leihe und Freundschaftsspiel liegen allein auf dem Tisch, ohne Gegenzeile. */
-const istEinzeln = (p: GespraechPosten) => p.art === "leihe" || p.art === "freundschaftsspiel";
-const istZugabe = (p: GespraechPosten) => p.art === "vorkaufsrecht" || p.art === "gefallen";
+/** Freundschaftsspiel liegt immer allein auf dem Tisch, die Leihe nur ohne Regel `klubPaket`. */
+const istEinzelnMit = (p: GespraechPosten, paket: boolean) => p.art === "freundschaftsspiel" || (p.art === "leihe" && !paket);
 const zahl = (wert: number) => new Intl.NumberFormat("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(wert);
-const artSchluessel = (p: GespraechPosten) => (p.art === "gefallen" ? `gefallen:${p.groesse}` : p.art === "einloesen" ? `einloesen:${p.gefallenId}` : p.art);
+const artSchluessel = (p: GespraechPosten) => (p.art === "schuetzenhilfe" ? `schuetzenhilfe` : p.art === "gefallen" ? `gefallen:${p.groesse}` : p.art === "einloesen" ? `einloesen:${p.gefallenId}` : p.art);
 
 const PUNKTE_WORT = { gebe: { gruen: "will sie", gelb: "hilft etwas" }, bekomme: { gruen: "hilft dir", gelb: "hilft etwas" } };
 /** Eingeklappt: bringt nichts, oder (laufende Spiele) der Klub will den Spieler nicht. */
@@ -162,7 +160,7 @@ export function KlubGespraechFenster({ gegenTeamId, sende, onZu, onTransfertisch
   const dazu = (seite: Seite, schluessel: string) => {
     const k = karten(seite).find((x) => x.schluessel === schluessel);
     // Eine Einzelzeile räumt den Tisch; alles andere nimmt eine liegende Einzelzeile wieder herunter.
-    aendern((w) => (k && istEinzeln(k.posten) ? { ...LEER, [seite]: [schluessel] } : einzeln ? { ...LEER, [seite]: [schluessel] } : { ...w, [seite]: [...w[seite], schluessel] }));
+    aendern((w) => (k && istEinzelnMit(k.posten, a.paket) ? { ...LEER, [seite]: [schluessel] } : einzeln ? { ...LEER, [seite]: [schluessel] } : { ...w, [seite]: [...w[seite], schluessel] }));
   };
   const weg = (seite: Seite, schluessel: string) => aendern((w) => ({ ...w, [seite]: w[seite].filter((s) => s !== schluessel) }));
   // Ein Kredit ist ein eigener Vorschlag: alles andere kommt vom Tisch.
@@ -174,8 +172,11 @@ export function KlubGespraechFenster({ gegenTeamId, sende, onZu, onTransfertisch
   const antwort = a.antwort;
   const einig = antwort?.stufe === "einverstanden";
   const abgeschlossen = a.zu === "einig";
-  const einzeln = [...gewaehlt("gebe"), ...gewaehlt("bekomme")].find((k) => istEinzeln(k.posten)) ?? null;
-  const bereit = kredit ? Boolean(rechnung) : einzeln ? true : posten("gebe").length > 0 && posten("bekomme").length > 0;
+  const einzeln = [...gewaehlt("gebe"), ...gewaehlt("bekomme")].find((k) => istEinzelnMit(k.posten, a.paket)) ?? null;
+  const liegt = [...posten("gebe"), ...posten("bekomme")];
+  // Eine Leihe allein kostet wie bisher ihre Gebühr, auch mit Paket-Regel.
+  const nurLeihe = liegt.length === 1 && liegt[0].art === "leihe";
+  const bereit = kredit ? Boolean(rechnung) : einzeln || nurLeihe ? true : posten("gebe").length > 0 && posten("bekomme").length > 0;
 
   const sag = async () => {
     if (laeuft || !bereit) return;
@@ -197,7 +198,7 @@ export function KlubGespraechFenster({ gegenTeamId, sende, onZu, onTransfertisch
     const kreditHier = kredit?.seite === seite;
     // Mit Kredit auf dem Tisch: nur noch eine Zugabe, und zwar auf der Seite des Nehmers (die KI-Nehmer legen nichts dazu).
     const zugabeSeite = kredit != null && !kreditHier && (kredit.seite === "bekomme" || a.partner.mensch);
-    const offen = karten(seite).filter((k) => !wahl[seite].includes(k.schluessel) && (!kredit || (zugabeSeite && !wahl[seite].length && istZugabe(k.posten))));
+    const offen = karten(seite).filter((k) => !wahl[seite].includes(k.schluessel) && (!kredit || (zugabeSeite && !wahl[seite].length && k.zugabe)));
     const arten = new Map<string, Karte[]>();
     // Was nichts bringt, liegt eingeklappt darunter.
     const leer = offen.filter(nebensache).sort((a, b) => (b.wert?.punkte ?? 0) - (a.wert?.punkte ?? 0));
@@ -398,7 +399,7 @@ export function KlubGespraechFenster({ gegenTeamId, sende, onZu, onTransfertisch
           <p className="leise wortbruch" title={a.warnung}>Wer sein Wort bricht, zahlt dafür. ⓘ</p>
           {a.grenze ? <p className="leise">{a.grenze}</p> : null}
           <div className="fuss">
-            <button type="button" className="kn" title="Spieler kaufen und verkaufen läuft weiter über den normalen Tisch." onClick={onTransfertisch}>Zum Transfermarkt</button>
+            <button type="button" className="kn" title="Spieler tauschen oder kaufen läuft über den Transfertisch: im Paket liegen keine Spieler (Preisregeln)." onClick={onTransfertisch}>Spieler tauschen: Transfertisch</button>
           </div>
         </section>
       </div>
