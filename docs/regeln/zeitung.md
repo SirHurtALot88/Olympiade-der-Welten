@@ -99,6 +99,12 @@ Chris, wörtlich (02.01.): „Ich würde quasi immer ein Bild dazu machen. Also 
 - **Transfer-Geschichten** T01 (Einigung), T02 („Der Mann nach …“), T03 (Lage beim Auslandsklub); ohne Beleg fehlt der Satz.
 - **Fakten je Meldung** (`Meldung.fakten`, `fakten.ts`): nur öffentliche Werte; Grundlage für den späteren Textschreiber, fährt nicht zum Browser.
 
+### Titelseite nach Nachrichtenwert (02.01., Nachtrag)
+- Chris: „die spielen gegeneinander. Ja, da kann ich auch in den Spieltag gucken. Hier sollen Sachen stehen, die nicht direkt auffallen. Fokus auf Spieler, auf Transfers …, Verletzungen. Wer hat wem in die Fresse gehauen?“
+- Reihenfolge: Konflikte und Aussagen (`H0` für Herausforderungen reserviert), Transfers und Gerüchte, Verletzungen mit Folge, Spieler, Klubs. Reine Spiele nie; je Art höchstens zwei, Sensation einmal (`lib/zeitung/seiten.ts`).
+- Vorschau nur mit Anlass (Wiedersehen, Rechnung, bester Mann fehlt oder kehrt zurück). Gestrichen: alle reinen Tabellen-Vorschauen, der Kasten „Nächster Spieltag“, „landet mitten im Feld“.
+- Chris: Namen in Geschichten „muss unterstrichen sein, damit man die anklicken kann“, mit Teamkürzel. Eine Erkennung für Zeitung und Profil: `lib/namen/erkennen.ts`.
+
 ## Texte von Claude (02.01., Teil 2)
 
 Chris, wörtlich (02.01.): „Mach mal den Arena-Boten an die API dran. Das müsste dann über Sonnet laufen. Haiku schreibt zu schlechte Texte und Opus ist zu teuer.“

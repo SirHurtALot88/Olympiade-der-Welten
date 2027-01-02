@@ -79,7 +79,7 @@ export function baueAuftrag(ausgabe: { saison: number; spieltag: number }, eintr
   const meldungen = eintraege.map(({ id, m }) => ({ id, rubrik: m.rubrik, ...grenzen(m),
     // Steht die Person schon im Kasten „Wer ist das?“ (`lore`), soll der Text sie nicht noch einmal erzaehlen.
     fakten: (m.fakten ?? [])
-      .filter((f) => !(m.lore && f.feld === "Zur Person") && (STAND_ZAEHLT.test(m.rubrik) || !f.feld.startsWith("Klub ")))
+      .filter((f) => f.feld !== "Ausfall" && !(m.lore && f.feld === "Zur Person") && (STAND_ZAEHLT.test(m.rubrik) || !f.feld.startsWith("Klub ")))
       .map((f) => `${f.feld}: ${f.wert}`) }));
   return `Arenabote, Saison ${ausgabe.saison}, Spieltag ${ausgabe.spieltag}. Schreibe jede der ${meldungen.length} Meldungen neu, gib ihre id unverändert zurück.\n\n${JSON.stringify({ meldungen })}`;
 }

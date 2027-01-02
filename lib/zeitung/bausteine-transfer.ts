@@ -178,13 +178,14 @@ function t03(lage: Lage): Kandidat[] {
   const t = weltTabelle(lage.saison.gameState, fremd.kontinent, fremd.ligaStufe);
   const e = t.zeilen.find((x) => x.klubId === w.zuId);
   if (!e || !t.gewertet) return [];
+  // 02.01.: „mitten im Feld, alles offen“ sagt nichts; nur wenn dort Titel- oder Abstiegskampf wartet.
+  if (e.platz > 3 && e.platz <= t.zeilen.length * 0.75) return [];
   const a = klubAnzeige(lage.saison, w.zuId);
   const K = klubSatz(w.zuId, a.name);
   const n = t.zeilen.length;
-  const lageArt = e.platz > n * 0.75 ? "unten" : e.platz <= 3 ? "oben" : "mitte";
-  const titel =
-    lageArt === "unten" ? satz`${P.n} muss retten helfen` : lageArt === "oben" ? satz`${P.n} spielt bald um den Titel` : satz`${P.n} landet mitten im Feld`;
-  const satz2 = lageArt === "unten" ? "Dort wartet der Abstiegskampf." : lageArt === "oben" ? "Dort wartet das Titelrennen." : "Nach oben und unten ist noch alles offen.";
+  const oben = e.platz <= 3;
+  const titel = oben ? satz`${P.n} spielt bald um den Titel` : satz`${P.n} muss retten helfen`;
+  const satz2 = oben ? "Dort wartet das Titelrennen." : "Dort wartet der Abstiegskampf.";
   return [
     {
       z: "T03",
@@ -196,7 +197,7 @@ function t03(lage: Lage): Kandidat[] {
       spieler: [P.id],
       baue: (): Inhalt => ({
         titel,
-        text: [satz`${K.Nom} ${K.v("ist", "sind")} in ${a.land ?? "der Liga dort"} nur ${e.platz}. von ${n}. ${satz2}`.map((s) => (typeof s === "string" && lageArt !== "unten" ? s.replace(" nur ", " ") : s))],
+        text: [satz`${K.Nom} ${K.v("ist", "sind")} in ${a.land ?? "der Liga dort"} ${oben ? "" : "nur "}${e.platz}. von ${n}. ${satz2}`],
         bild: { art: "klub", id: w.zuId, src: a.logo, initialen: a.name.slice(0, 2).toUpperCase() },
         fakten: [
           { feld: "Neuer Klub", wert: `${a.name}, ${a.land ?? "Ausland"}` },

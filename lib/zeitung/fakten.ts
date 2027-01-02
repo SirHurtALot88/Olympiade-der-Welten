@@ -55,7 +55,8 @@ export function faktenZu(
       ].join(", "),
     });
   }
-  if (ausfall) {
+  // Wo die Meldung den Ersatz schon selbst nennt („Nächster Mann“), nicht noch einmal.
+  if (ausfall && !aus.some((f) => f.feld === "Nächster Mann")) {
     for (const id of [...new Set(m.spieler)]) {
       const e = einordneSpieler(saison, id, tag.nr);
       if (!e) continue;
@@ -67,7 +68,7 @@ export function faktenZu(
       if (folge.length) aus.push({ feld: "Folge", wert: folge.join(", ") });
     }
   }
-  if (m.lore) aus.push({ feld: "Zur Person", wert: m.lore });
+  if (m.lore) aus.push({ feld: "Zur Person", wert: klartext(m.lore) });
   // Die heutigen Vorlagensaetze als Beleg, was schon dasteht.
   aus.push({ feld: "Bisherige Fassung", wert: [m.titel, ...m.text].map(klartext).join(" ") });
   return aus;

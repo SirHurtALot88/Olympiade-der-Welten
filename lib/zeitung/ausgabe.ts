@@ -8,6 +8,7 @@
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { gedaechtnisVon, type TextGedaechtnis } from "@/lib/text/textbausteine";
 import { loreKurzFuer, loreTextFuer } from "@/lib/lore/spieler-lore";
+import { erkenneNamen } from "@/lib/namen/erkennen";
 import { baueAusblick, hatAusblick } from "@/lib/zeitung/ausblick";
 import { alsKlartext, fassungsWahl, mitGelesen, type Kandidat, type Lage, type Vorgeschichte } from "@/lib/zeitung/baustein";
 import { buntKandidaten, z57 } from "@/lib/zeitung/bausteine-bunt";
@@ -254,12 +255,12 @@ export function baueReihe(
       const kuerzel = kuerzelVon(saison, tag.nr);
       const tabellen = { jetzt: lage.tabelle, vorher: lage.vorher, andere: tabelle(saison, saison.andere, tag.nr) };
       return fuelle(lage, nebenSaison ? baueLage(nebenSaison, nebenSaison.tage[i]!, vorher8, zitiert, versuch, gedaechtnis) : null, vorige).map(({ k, platz }) => {
-        // Im Aufmacher über einen Spieler steht, wer das ist; sonst nirgends.
-        const lore = saison.auswahlNeu && platz === "A" && k.spieler.length === 1 ? werIstDas(saison.spieler(k.spieler[0]!)?.roh.lore, k.spieler[0]!) : null;
+        // Wer der Spieler ist; gedruckt nur, wenn die Meldung der grosse Aufmacher wird.
+        const lore = saison.auswahlNeu && k.spieler.length === 1 ? werIstDas(saison.spieler(k.spieler[0]!)?.roh.lore, k.spieler[0]!) : null;
         const roh = mitPortraets(
           {
             ...ohneDoppelte(k, platz),
-            ...(lore ? { lore } : {}),
+            ...(lore ? { lore: erkenneNamen(/[.!?…]["“”]?$/.test(lore) ? lore : `${lore}.`, saison.gameState, k.spieler[0]) } : {}),
             z: k.z,
             platz,
             rubrik: platz === "A" ? `Aufmacher · ${k.rubrik}` : k.rubrik,

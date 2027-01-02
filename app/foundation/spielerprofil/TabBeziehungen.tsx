@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { NamenText } from "@/app/foundation/shared/NamenText";
 import type { BeziehungenAnzeige, BeziehungsZeile } from "@/lib/beziehungen/beziehungen-anzeige";
 import { SpielerKreis } from "@/app/foundation/legacy-lineup-lab/SpielerKreis";
 import { Tafel } from "./bausteine";
@@ -88,7 +89,7 @@ function Huelle({ eingebettet, geschichte, children }: { eingebettet: boolean; g
       {children}
       {geschichte ? (
         <Tafel titel="Geschichte" testId="spielerprofil-geschichte" className="spr-bez-story">
-          <div className="spr-story">{geschichte}</div>
+          <div className="spr-story"><NamenText text={geschichte} /></div>
         </Tafel>
       ) : null}
     </div>
