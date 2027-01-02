@@ -7,7 +7,6 @@
  * Routen: `POST /api/sponsor/choose` (Vertragsart, Laufzeit, Farben) und `POST /api/sponsor/event` (Sponsorentermin).
  * Einheit C; Betraege gross je Saison, klein je Spieltag. Die Liga-Vergleich- und Rechenansicht liegen in `SponsorenLigaRechnung.tsx`.
  */
-import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
 import { formatPunkte } from "@/lib/standings/punkte-format";
 import { SeitenInfo } from "@/components/foundation/info-fenster/SeitenInfo";
 import { useMemo, useState } from "react";
@@ -34,6 +33,7 @@ import type { SponsorUebersicht } from "@/lib/sponsors/sponsor-uebersicht";
 import { AuszahlungsKurve, FarbMarke, LeistungVerlaufDiagramm, SponsorWappenBild } from "./sponsoren-bits";
 import { SponsorenLigaAnsicht, SponsorenRechnungAnsicht } from "./SponsorenLigaRechnung";
 import "./sponsoren-modern.css";
+import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
 
 export type SponsorenAnsicht = "vertrag" | "angebote" | "liga" | "rechnung";
 
@@ -99,7 +99,7 @@ export default function SponsorenModern({
   terminBeschaeftigt,
   startAnsicht,
 }: SponsorenModernProps) {
-  const [ansicht, setAnsicht] = useSeitenStand<SponsorenAnsicht>("sponsoren:reiter", startAnsicht ?? (u.vertrag ? "vertrag" : "angebote"));
+  const [ansicht, setAnsicht] = useSeitenStand<SponsorenAnsicht>("sponsoren:ansicht", startAnsicht ?? (u.vertrag ? "vertrag" : "angebote"));
   const eigen = u.liga_vergleich.find((t) => t.teamId === teamId) ?? null;
   const wappen = getStaticTeamLogoUrl(teamId) ?? gameState.teams.find((t) => t.teamId === teamId)?.logoPath ?? null;
   const platzText = eigen?.platz != null ? `Platz ${eigen.platz}` : "vor Spieltag 1";

@@ -107,7 +107,7 @@ function reiterDerSeite(view: FoundationViewId, gameState: GameState): Reiter[] 
     case "lineup":
       return TAKTIK_REITER.filter((r) => r.id !== "lineup").map((r) => ({ ...r, oeffnen: { art: "taktik", reiter: r.id } }));
     case "nachDemSpieltag":
-      return seite(view, "ergebnis:reiter", [
+      return seite(view, "nachSpieltag:reiter", [
         ["besten", "Die Besten"],
         ["form", "Form und Moral"],
         ["tag", "Tageswertung"],
@@ -188,7 +188,7 @@ function reiterDerSeite(view: FoundationViewId, gameState: GameState): Reiter[] 
     case "prize":
       return seite(
         view,
-        "sponsoren:reiter",
+        sponsorSterneAktiv(gameState) ? "sponsoren:sterne:ansicht" : "sponsoren:ansicht",
         sponsorSterneAktiv(gameState)
           ? [
               ["angebote", "Angebote"],

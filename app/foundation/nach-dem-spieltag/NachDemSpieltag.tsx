@@ -8,7 +8,6 @@
  *
  * Alle Zahlen kommen aus `lib/lineups/nach-dem-spieltag.ts` (gespeicherte Werte, keine zweite Rechnung).
  */
-import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
 import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 
 import { getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
@@ -31,6 +30,7 @@ import DieBesten from "./DieBesten";
 import Tageswertung from "./Tageswertung";
 import TransferBilanzKarte from "./TransferBilanzKarte";
 import "./nach-dem-spieltag.css";
+import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
 
 /** Ganze Zahl mit Vorzeichen; was auf 0 rundet, ist ±0 und neutral (kein "−0"). Eine Quelle: der Delta-Baustein. */
 const vz = (x: number) => formatDelta(x, 0, 0.5);
@@ -164,7 +164,7 @@ export default function NachDemSpieltag(props: NachDemSpieltagProps) {
     () => !!teamId && matchdaySummary.completion === "complete" && zeigtDieBesten(gameState) && auftritteAm(gameState!, matchdaySummary.matchdayId).length > 0,
     [gameState, teamId, matchdaySummary.completion, matchdaySummary.matchdayId],
   );
-  const [wahl, setReiter] = useSeitenStand<"besten" | "form" | "tag" | null>("ergebnis:reiter", anfangsReiter ?? null);
+  const [wahl, setReiter] = useSeitenStand<"besten" | "form" | "tag" | null>("nachSpieltag:reiter", anfangsReiter ?? null);
   const reiter = wahl && (wahl !== "besten" || hatBesten) ? wahl : hatBesten ? "besten" : "form";
   const zeigeTag = reiter === "tag" && matchdaySummary.hasResult;
   // Aus der Alt-Ansicht „Spieltagsergebnis“ übernommen (07.12.): Tagessieger und Tages-MVP, nur für einen fertigen Spieltag.
