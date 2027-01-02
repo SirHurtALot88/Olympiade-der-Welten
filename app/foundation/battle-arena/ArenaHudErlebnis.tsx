@@ -1576,7 +1576,8 @@ export default function ArenaHudErlebnis({
   // Wertungsbild
   let viz: ReactNode = null;
   if (istPod) {
-    const teams = stand.pod?.art === "mini-dm" ? null : stand.pod?.teams ?? null;
+    // Alle Vierergruppen dieselbe Teamzeile, auch Mini-DM (02.01.: HUD in allen Disziplinen gleich).
+    const teams = stand.pod?.teams ?? null;
     const eigenerPodName = teamsById.get(ownTeamId ?? heimTeamId)?.name;
     const grossStreifen = stand.staffelGross ?? null;
     const podSortiert = teams
@@ -2043,7 +2044,12 @@ export default function ArenaHudErlebnis({
         )}
         {stand.zf && !istPod ? (
           // Zeitfahren: unter dem Stand EINE schmale Zeile; Wertungsmaß, Zeiten und Wertung 0–10 stehen im Hover und in der Tab-Tafel.
-          <div className="zfzeile" data-testid="arena-zf-zeile" title={[`${mass.marke}: ${mass.satz}`, zfZusatz].filter(Boolean).join(" · ")}>
+          <div className={`zfzeile ${mass.art}`} data-testid="arena-zf-zeile" title={[`${mass.marke}: ${mass.satz}`, zfZusatz].filter(Boolean).join(" · ")}>
+            {/* Dieselbe Wertungsmaß-Marke wie in den anderen Disziplinen (02.01.: HUD in allen gleich). */}
+            <span className="mk">
+              <i>{mass.zeichen}</i>
+              {mass.marke}
+            </span>
             <ZfEtappenZeile rf={stand.zf.rundfahrt ?? null} />
             {stand.done && wiedergabe === "heute" ? (
               <span
@@ -2071,7 +2077,7 @@ export default function ArenaHudErlebnis({
               {mass.marke}
             </span>
           )}
-          {stand.showcase || kampfAn ? null : (
+          {stand.showcase ? null : (
             <span className="satz" title={mass.erklaerung ?? `${mass.satz} ${mass.folge}`.trim()}>
               {mass.satz}
               {mass.folge ? <b className="folge" data-testid="arena-hud-folge"> {mass.folge}</b> : null}
@@ -2478,7 +2484,7 @@ export default function ArenaHudErlebnis({
         stand.besiegt ? "besiegte Gegner" : null,
       ].filter(Boolean).join(" · ") || null}
       massMarke={{ zeichen: mass.zeichen, marke: mass.marke }}
-      dauer={stand.seilDauer ? `${Math.floor(stand.seilDauer / 60)}:${String(stand.seilDauer % 60).padStart(2, "0")}` : stand.zf?.rundfahrt ? null : kampfStand?.format?.gespieltSek ? `${Math.floor(kampfStand.format.gespieltSek / 60)}:${String(kampfStand.format.gespieltSek % 60).padStart(2, "0")}` : /^\d+:\d{2}/.test(stand.uhr ?? "") ? stand.uhr.split(" ")[0]! : null}
+      dauer={stand.pod?.art === "mini-dm" ? null : stand.seilDauer ? `${Math.floor(stand.seilDauer / 60)}:${String(stand.seilDauer % 60).padStart(2, "0")}` : stand.zf?.rundfahrt ? null : kampfStand?.format?.gespieltSek ? `${Math.floor(kampfStand.format.gespieltSek / 60)}:${String(kampfStand.format.gespieltSek % 60).padStart(2, "0")}` : /^\d+:\d{2}/.test(stand.uhr ?? "") ? stand.uhr.split(" ")[0]! : null}
       spieler={spieler}
       duelle={stand.duelle}
       liveSpieltag={liveSpieltag}

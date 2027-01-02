@@ -63,11 +63,11 @@
 .oly-hud-erlebnis .mi b{font-size:calc(1.35*var(--r));line-height:1;color:var(--creme);font-variant-numeric:tabular-nums}
 .oly-hud-erlebnis .mi small{font-size:calc(.74*var(--r));color:var(--leise)}
 .oly-hud-erlebnis .mass{display:flex;align-items:center;gap:calc(.7*var(--r));height:calc(2.1*var(--r));padding:0 calc(.8*var(--r));border-top:1px solid var(--linie);background:rgba(0,0,0,.4);font-size:calc(.9*var(--r));color:var(--tinte);white-space:nowrap}
-.oly-hud-erlebnis .mass .mk{display:inline-flex;align-items:center;gap:calc(.4*var(--r));height:calc(1.5*var(--r));padding:0 calc(.65*var(--r)) 0 calc(.2*var(--r));font-weight:700;letter-spacing:.11em;text-transform:uppercase;font-size:calc(.8*var(--r));color:#10131a;background:var(--creme);clip-path:polygon(calc(.35*var(--r)) 0,100% 0,calc(100% - calc(.35*var(--r))) 100%,0 100%)}
-.oly-hud-erlebnis .mass .mk i{font-style:normal;display:inline-flex;align-items:center;justify-content:center;min-width:calc(1.7*var(--r));height:calc(1.2*var(--r));margin-left:calc(.3*var(--r));background:#10131a;color:var(--creme);font-size:calc(.82*var(--r));letter-spacing:0;border-radius:calc(.15*var(--r));padding:0 calc(.25*var(--r))}
-.oly-hud-erlebnis .mass.duell .mk{background:var(--gold)}
-.oly-hud-erlebnis .mass.duell .mk i{color:var(--gold)}
-.oly-hud-erlebnis .mass.misch .mk{background:linear-gradient(90deg,var(--gold) 50%,var(--creme) 50%)}
+.oly-hud-erlebnis .mass .mk,.oly-hud-erlebnis .zfzeile .mk{display:inline-flex;align-items:center;gap:calc(.4*var(--r));height:calc(1.5*var(--r));padding:0 calc(.65*var(--r)) 0 calc(.2*var(--r));font-weight:700;letter-spacing:.11em;text-transform:uppercase;font-size:calc(.8*var(--r));color:#10131a;background:var(--creme);clip-path:polygon(calc(.35*var(--r)) 0,100% 0,calc(100% - calc(.35*var(--r))) 100%,0 100%)}
+.oly-hud-erlebnis .mass .mk i,.oly-hud-erlebnis .zfzeile .mk i{font-style:normal;display:inline-flex;align-items:center;justify-content:center;min-width:calc(1.7*var(--r));height:calc(1.2*var(--r));margin-left:calc(.3*var(--r));background:#10131a;color:var(--creme);font-size:calc(.82*var(--r));letter-spacing:0;border-radius:calc(.15*var(--r));padding:0 calc(.25*var(--r))}
+.oly-hud-erlebnis .mass.duell .mk,.oly-hud-erlebnis .zfzeile.duell .mk{background:var(--gold)}
+.oly-hud-erlebnis .mass.duell .mk i,.oly-hud-erlebnis .zfzeile.duell .mk i{color:var(--gold)}
+.oly-hud-erlebnis .mass.misch .mk,.oly-hud-erlebnis .zfzeile.misch .mk{background:linear-gradient(90deg,var(--gold) 50%,var(--creme) 50%)}
 .oly-hud-erlebnis .mass .sp{flex:1}
 .oly-hud-erlebnis .mass .e1{color:var(--leise)}
 /* Hover-Erklaerung (Showcase-Doppelbuehne, S2): Etikett und Stand tragen ihre Erklaerung als Hover im Bild statt als offenen Text; das Band darf dafuer nicht beschneiden */
@@ -835,7 +835,7 @@ html[data-oly-arena-voll="1"][data-oly-arena-voll="1"],
 .oly-arena-buehne[data-voll="1"] .oly-battle-arena.oly-battle-arena[data-hud-erlebnis="1"][data-hud-zf] #p2 .arenaraum>.bbugcallout>em{flex-basis:100%}
 
 /* ===== ZEITFAHREN, EINE RANGLISTE (29.12.): der Stand steht oben, jeder Fahrer einmal links, rechts bleibt das Rennen frei (nur Anzeige) ===== */
-.oly-hud-erlebnis .sb.zf{width:calc(68*var(--r));overflow:visible}
+.oly-hud-erlebnis .sb.zf{overflow:visible}
 .oly-hud-erlebnis .zfzeile{display:flex;align-items:center;justify-content:center;gap:calc(1.2*var(--r));height:calc(1.9*var(--r));padding:0 calc(.8*var(--r));border-top:1px solid var(--linie);background:rgba(0,0,0,.4);white-space:nowrap;min-width:0}
 .oly-hud-erlebnis .zfrf{display:flex;align-items:center;gap:calc(.55*var(--r));min-width:0}
 .oly-hud-erlebnis .zfz-x{font:400 calc(1.05*var(--r))/1 var(--haus);color:var(--creme);overflow:hidden;text-overflow:ellipsis}
@@ -896,3 +896,19 @@ html[data-oly-arena-voll="1"][data-oly-arena-voll="1"],
 
 /* Climbing-Mauersturm: Höhenmeter mit Nachkommastelle machen den Stand breit, lange Klubnamen sollen trotzdem ganz stehen. */
 .oly-hud-erlebnis.mauersturm .sb .tm b{font-size:calc(1.14*var(--r))}
+
+/* DERSELBE KNOPF AN DERSELBEN STELLE (Chris, 02.01.): Die Regieleiste hat am Spieltag eine feste Breite, damit die Bedienleiste in jeder
+   Disziplin an derselben Stelle beginnt; die Bedienleiste ist fest breit, Pause und Tempo stehen vorn, die Symbole rechtsbündig. */
+.oly-arena-buehne[data-voll="1"][data-spieltag="1"] .oly-arena-buehne-leiste .oly-arena-buehne-titel{flex:0 0 640px;min-width:0;overflow:hidden}
+.oly-arena-buehne-leiste .oly-arena-buehne-bedien[data-belegt]{flex:0 1 1040px}
+.oly-arena-buehne-bedien>.ctrl,.oly-arena-buehne-bedien>.mdffa-ctrl{flex:1 1 auto}
+.oly-arena-buehne-bedien :is(#play,#mdffaStart){order:-3}
+.oly-arena-buehne-bedien :is(#spd,#mdffaSpeedBtn){order:-2}
+.oly-arena-buehne-bedien .oly-hud-erlebnis-bedien{margin-left:auto;order:9}
+@container oly-leiste (max-width:2300px){
+  .oly-arena-buehne[data-voll="1"][data-spieltag="1"] .oly-arena-buehne-leiste .oly-arena-buehne-titel{flex-basis:480px}
+  .oly-arena-buehne-leiste .oly-regie-schritt:not([data-status="aktuell"]) span:not(.nr){display:none}
+  .oly-arena-buehne-leiste .oly-regie-schritt:not([data-status="aktuell"]) .nr{margin:0 -3px}
+}
+/* Über dem Endbildschirm steuert nichts mehr (der Hauptknopf „Weiter“ steht oben rechts). */
+.oly-arena-buehne:has(.oly-hud-erlebnis.sp-verdeckt) .oly-arena-buehne-bedien{display:none!important}

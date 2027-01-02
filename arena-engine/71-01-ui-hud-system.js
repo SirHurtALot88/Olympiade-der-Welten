@@ -841,7 +841,11 @@
       });
       const paarungen=Array.from(document.querySelectorAll("#mdffaPaarungen .mdffa-paarung")).map(b=>({titel:((b.querySelector("b")||{}).textContent||"").trim(),
         text:Array.from(b.childNodes).filter(n=>n.nodeType===3).map(n=>n.textContent).join("").trim()}));
-      basis.pod={art:"mini-dm",teams:teams.length?teams:null,paarungen:paarungen.length?paarungen:null}; return basis;
+      basis.pod={art:"mini-dm",teams:teams.length?teams:null,paarungen:paarungen.length?paarungen:null};
+      // <hash-aus> Endstand erreicht (Merker aus 80-01/83-01): das HUD zeigt dann den Endbildschirm.
+      if(mdffaEndstandGezeigt){ basis.done=true; basis.laeuft=false; }
+      // </hash-aus>
+      return basis;
     }
     // STAFFEL „GROSS“ (18.12., 84-05 staffelGrossHudDaten ueber sgzAnschlussHudDaten): alle Teams der Liga mit Platz, Abstand, Punkte-Vorschau und Bilanz
     if(istBahn(disc)&&sgzAnschlussAktiv()){
