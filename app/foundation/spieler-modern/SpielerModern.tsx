@@ -686,7 +686,7 @@ export default function SpielerModern(props: SpielerModernProps) {
   const zustandZelle = (z: SpielerZeile) => {
     if (z.verletzt) {
       const angabe = verletzungsAngabeFuer(gameState, z.id);
-      const n = angabe ? angabe.restSpieltage : verletzungSpieltage(gameState, z.verletztBis);
+      const n = angabe ? (angabe.spanne ? (angabe.spanne.min === angabe.spanne.max ? angabe.spanne.min : `${angabe.spanne.min}–${angabe.spanne.max}`) : null) : verletzungSpieltage(gameState, z.verletztBis);
       return (
         <span className="spm-tag w" title={angabe ? `${angabe.satz} · nicht einsetzbar` : "Verletzt: nicht einsetzbar, in der Verletzungs-Disziplin nur 50 %"} data-verletzt="1">
           verletzt{n != null ? ` · ${n} ST` : ""}

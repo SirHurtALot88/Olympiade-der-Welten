@@ -28,6 +28,7 @@ export type SaisonLeistungVerletzung = {
   seasonId: string;
   matchdayId: string;
   matchdaysMissed: number;
+  ausfallSpanne?: { min: number; max: number };
   diagnose?: string | null;
   schwere?: string | null;
   disziplinId?: string | null;
@@ -118,7 +119,7 @@ export type SaisonZeile = {
   sperreAusgeloest: "rot" | "gelb5" | "bestechung" | null;
   support: NonNullable<PlayerDisciplinePerformanceRecord["support"]> | null;
   /** Verletzung, die an diesem Spieltag eingetreten ist. */
-  verletzung: { diagnose: string | null; schwere: string | null; spieltage: number } | null;
+  verletzung: { diagnose: string | null; schwere: string | null; spieltage: number; spanne?: { min: number; max: number } } | null;
   /** Größte Abweichung nach oben in dieser Saison. */
   groessteUeberraschung: boolean;
   /** Stand nach diesem Spieltag (nur gebuchte Spieltage). */
@@ -354,7 +355,7 @@ export function baueSaisonLeistung(eingabe: SaisonLeistungEingabe): SaisonLeistu
       .map((f) => [f.matchdayId, f] as const),
   );
   const verletzungen = (eingabe.verletzungen ?? []).filter((v) => v.seasonId === saisonId);
-  const fehltVerletzt = (spieltag: number) => verletzungen.some((v) => spieltag > nummer(v.matchdayId) && spieltag <= nummer(v.matchdayId) + v.matchdaysMissed);
+  const fehltVerletzt = (spieltag: number) => verletzungen.some((v) => spieltag > nummer(v.matchdayId) && spieltag <= nummer(v.matchdayId) + (v.ausfallSpanne?.max ?? v.matchdaysMissed));
   const sperren = (stand.kartenKonto?.sperren ?? []).filter((s) => s.spielerId === playerId);
   const wechsel = (gameState.transferHistory ?? [])
     .filter((t) => t.playerId === playerId && t.seasonId === saisonId && t.matchdayId)
@@ -459,7 +460,7 @@ export function baueSaisonLeistung(eingabe: SaisonLeistungEingabe): SaisonLeistu
       spieltag: tag.spieltag,
       matchdayId: tag.matchdayId,
       disziplinen: tag.disziplinen,
-      verletzung: verletzt ? { diagnose: verletzt.diagnose ?? null, schwere: verletzt.schwere ?? null, spieltage: verletzt.matchdaysMissed } : null,
+      verletzung: verletzt ? { diagnose: verletzt.diagnose ?? null, schwere: verletzt.schwere ?? null, spieltage: verletzt.matchdaysMissed, ...(verletzt.ausfallSpanne ? { spanne: verletzt.ausfallSpanne } : {}) } : null,
       sperreAusgeloest: sperre?.grund ?? null,
       spielerDesSpieltags: sds.has(tag.matchdayId),
     };

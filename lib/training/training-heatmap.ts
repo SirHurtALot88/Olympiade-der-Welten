@@ -15,6 +15,7 @@
  *
  * Die Leistungs-Haelfte der Entwicklung (PP) und der Abbau sind hier bewusst nicht dabei: die Heatmap zeigt, WOHIN Training wirkt.
  */
+import { ausfallFuerVorschau } from "@/lib/verletzung/verletzungs-anzeige";
 import type {
   GameState,
   Player,
@@ -139,7 +140,7 @@ function modusVon(player: Player): PlayerTrainingMode {
     : "mittel";
 }
 
-/** Die Trainings-Spieltage ab dem naechsten, ohne Ausfall-Spieltage des Spielers (dieselbe Quelle wie die Buchung). */
+/** Die Trainings-Spieltage ab dem naechsten, ohne Ausfall-Spieltage des Spielers (Verletzte: bis zum oberen Ende der angezeigten Spanne). */
 export function trainingsFenster(
   gameState: GameState,
   playerId: string,
@@ -150,7 +151,7 @@ export function trainingsFenster(
   const ids: string[] = [];
   let verletzt = 0;
   for (const id of alle.slice(ab)) {
-    if (bestimmeAusfallSpielerFuerSpieltag(gameState, id).has(playerId))
+    if (ausfallFuerVorschau(gameState, id, bestimmeAusfallSpielerFuerSpieltag(gameState, id)).has(playerId))
       verletzt += 1;
     else ids.push(id);
   }

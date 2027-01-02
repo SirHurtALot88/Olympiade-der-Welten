@@ -36,6 +36,11 @@
 - **Anzeige:** eine Quelle `lib/verletzung/verletzungs-anzeige.ts` (`verletzungsAngabeFuer`: Name, Schwere, Ursache, Restdauer). Ohne Namen (alter Regelstand) bleiben die bisherigen Texte.
 - **„× 50 %“:** eine reine Einsatzverletzung trägt `ohneAbzug`; die Leistung an ihrem Spieltag ist nicht halbiert (bis V2). Jede Anzeige fragt `halbiertAmSpieltag`.
 
+## Dauer als Spanne (Chris 02.01., reine Anzeige)
+Wortlaut: „bei schweren Verletzungen, wie zum Beispiel hier bei Nile Deep, 16 Spieltage Pause, dass gesagt wird, weiß ich nicht, 12 bis 20 Spieltage Pause. Und je näher man dem Ende kommt, desto genauer wird es dann entsprechend. Und wenn er in Behandlung ist […] dann ist es natürlich eher am unteren Ende.“
+- **Nie die gebuchte Dauer zeigen.** Laufende Verletzungen nur über `verletzungsAngabeFuer` / `ausfallDauerFuer` (`lib/verletzung/verletzungs-anzeige.ts`), Rechnung in `verletzungs-spanne.ts`. Summen über `verpasstBisher`, Vorschauen über `ausfallFuerVorschau` (bis zum oberen Ende).
+- Bis 3 Spieltage (Dauer oder Rest) genau; darüber halbe Dauer als Breite; wird nur enger. Reha-Stufe beim Verletzen (`InjuryEventRecord.rehaStufe`) rückt die echte Dauer ans untere Ende; die Verkürzung selbst steht unter „Reha“.
+
 ## Wächter
 
 `tests/verletzungs-diagnosen.test.ts` (Spannen, Abdeckung, Anzeige, keine Halbierungs-Anzeige bei Einsatzverletzung).

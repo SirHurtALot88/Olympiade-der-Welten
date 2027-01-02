@@ -34,6 +34,8 @@
  * DATENLAGE, gemessen: `seasonState.injuryEvents` faehrt vollstaendig in den Browser (5032
  * Eintraege, auch im kompakten Payload; davon 44 mit `result === "injured"`).
  */
+import { ausfallDauerFuer } from "@/lib/verletzung/verletzungs-anzeige";
+import { spanneText } from "@/lib/verletzung/verletzungs-spanne";
 import type { GameState, InjuryEventRecord } from "@/lib/data/olyDataTypes";
 import { countTeamInjuredPlayers } from "@/lib/fatigue/fatigue-injury-service";
 import { injuryEventToPlayerHistoryRecord } from "@/lib/foundation/player-injury-history";
@@ -43,6 +45,8 @@ export type SpieltagsVerletzterSpieler = {
   playerName: string;
   /** Wie viele Spieltage der Ausfall dauert (aus der Buchung, nicht geschaetzt). */
   matchdaysMissed: number;
+  /** Anzeige der Dauer (Spanne, solange die Verletzung läuft); ohne: `matchdaysMissed`. */
+  ausfallText?: string;
   /** V3: Name der Verletzung, fehlt bei älteren Einträgen. */
   diagnose?: string;
 };
@@ -100,6 +104,7 @@ export function buildMatchdayInjuryMarks(
       playerId: event.playerId,
       playerName: namensregister.get(event.playerId) ?? event.playerId,
       matchdaysMissed: buchung.matchdaysMissed,
+      ausfallText: spanneText(ausfallDauerFuer(gameState, { seasonId: event.seasonId, playerId: event.playerId, matchdayId: event.matchdayId, dauer: buchung.matchdaysMissed })),
       ...(buchung.diagnose ? { diagnose: buchung.diagnose } : {}),
     };
   };
@@ -143,7 +148,7 @@ export function beschreibeSpieltagsVerletzungsMarke(marke: SpieltagsVerletzungsM
   if (marke.zugezogen.length > 0) {
     teile.push(
       `An diesem Spieltag verletzt: ${marke.zugezogen
-        .map((spieler) => `${spieler.playerName} (${spieler.diagnose ? `${spieler.diagnose}, ` : ""}fällt ${spieler.matchdaysMissed} Spieltag${spieler.matchdaysMissed === 1 ? "" : "e"} aus)`)
+        .map((spieler) => `${spieler.playerName} (${spieler.diagnose ? `${spieler.diagnose}, ` : ""}fällt ${spieler.ausfallText ?? `${spieler.matchdaysMissed} Spieltag${spieler.matchdaysMissed === 1 ? "" : "e"}`} aus)`)
         .join(", ")}`,
     );
   }
