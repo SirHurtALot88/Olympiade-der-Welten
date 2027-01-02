@@ -22,5 +22,6 @@ export const LAUF_NAMEN: Record<string, string> = {
   spartest: "Renner-Spartest",
   ranking: "Game Ranking",
   "beendete-angebote": "Beendete Angebote aus dem Kampagnenbericht",
+  "ebay-verkaeufe-auto": "Umsatz und Kosten in eBay Verkäufe eintragen",
   "wal-kuerzen": "Datenbank-Journal kürzen (nachts)",
 };

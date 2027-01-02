@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { monatsBlick, treppe, type PlanAusschnitt } from "@/lib/verkaeufe/ueberblick";
+import type { AutoMarke } from "@/lib/verkaeufe/auto";
 import type { UstQuoten, VerkaufTabelle } from "@/lib/verkaeufe/tabelle";
 
 const MONATE = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
@@ -16,7 +17,7 @@ function Vergleich({ aktuell, vorher, label, neutral }: { aktuell: number | null
   return <span className={`vk-vgl ${d >= 0 ? "gut" : "schlecht"}`}>{label} {eur(vorher)} ({d >= 0 ? "+" : "−"}{pct(Math.abs(d))})</span>;
 }
 
-export function MonatBlick({ t, monat, setMonat, heute, quoten, plan }: { t: VerkaufTabelle; monat: string; setMonat: (m: string) => void; heute: string; quoten?: UstQuoten; plan: PlanAusschnitt | null }) {
+export function MonatBlick({ marke, t, monat, setMonat, heute, quoten, plan }: { marke: AutoMarke | null; t: VerkaufTabelle; monat: string; setMonat: (m: string) => void; heute: string; quoten?: UstQuoten; plan: PlanAusschnitt | null }) {
   const b = monatsBlick(t, monat, heute, quoten, plan);
   if (!b) return null;
   const i = t.zeilen.findIndex((z) => z.monat === monat);
@@ -26,7 +27,7 @@ export function MonatBlick({ t, monat, setMonat, heute, quoten, plan }: { t: Ver
   return (
     <section className="vk-blick" aria-label="Monat auf einen Blick">
       <div className="vk-blick-kopf">
-        <h2>{monatName(monat)}{b.laufend && <span className="vk-tag">läuft noch, Tag {b.tageBisher} von {b.tageImMonat}</span>}</h2>
+        <h2>{monatName(monat)}{b.laufend && <span className="vk-tag">läuft noch, Tag {b.tageBisher} von {b.tageImMonat}</span>}{marke && (marke.b || marke.c) && <span className="vk-tag auto" title={marke.schaetzung ? `Enthält ${eur(marke.schaetzung)} geschätzte Shop-Gebühr, die eBay erst später bucht.` : undefined}>automatisch von eBay, vorläufig, Stand bis {marke.standBis.slice(8, 10)}.{marke.standBis.slice(5, 7)}.</span>}</h2>
         <label className="vk-wahl">Monat
           <select value={monat} onChange={(e) => setMonat(e.target.value)}>{monate.map((m) => <option key={m} value={m}>{monatName(m)}</option>)}</select>
         </label>
