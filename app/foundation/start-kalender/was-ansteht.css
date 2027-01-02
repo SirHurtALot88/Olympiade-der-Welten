@@ -1,11 +1,11 @@
-.wa{display:flex;align-items:stretch;gap:.6em;flex:none;min-width:0;font-family:var(--schrift-zahl);color:#eef2f8}
-.wa h2{margin:0;align-self:center;font:italic 400 1.3em/1.15 var(--schrift-haus);color:#f4e6c4;white-space:nowrap;padding-right:.3em}
-.wa p{margin:0;align-self:center;color:#9aa7ba}
-.wa button{flex:1 1 0;min-width:0;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:.5em;align-items:center;text-align:left;background:#0c1017;border:1px solid rgba(244,230,196,.18);border-radius:.55em;padding:.4em .8em;color:inherit;font:inherit;cursor:pointer}
-.wa button:hover{border-color:#f0c35a}
-.wa button:focus-visible{outline:2px solid #f0c35a;outline-offset:2px}
-.wa b{font-size:.82em;letter-spacing:.06em;text-transform:uppercase;color:#f0c35a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.wa span{grid-column:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
-.wa i{grid-column:2;grid-row:1/span 2;font-style:normal;color:#9aa7ba;font-size:1.3em}
-.wa button.is-rot{border-color:#c9574b;background:#1c0f10}
-.wa button.is-rot b{color:#ff9d92}
+.was-ansteht{display:flex;align-items:stretch;gap:.6em;flex:none;min-width:0;font-family:var(--schrift-zahl);color:#eef2f8}
+.was-ansteht h2{margin:0;align-self:center;font:italic 400 1.3em/1.15 var(--schrift-haus);color:#f4e6c4;white-space:nowrap;padding-right:.3em}
+.was-ansteht p{margin:0;align-self:center;color:#9aa7ba}
+.was-ansteht button{flex:1 1 0;min-width:0;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:.5em;align-items:center;text-align:left;background:#0c1017;border:1px solid rgba(244,230,196,.18);border-radius:.55em;padding:.4em .8em;color:inherit;font:inherit;cursor:pointer}
+.was-ansteht button:hover{border-color:#f0c35a}
+.was-ansteht button:focus-visible{outline:2px solid #f0c35a;outline-offset:2px}
+.was-ansteht b{font-size:.82em;letter-spacing:.06em;text-transform:uppercase;color:#f0c35a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.was-ansteht span{grid-column:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.was-ansteht i{grid-column:2;grid-row:1/span 2;font-style:normal;color:#9aa7ba;font-size:1.3em}
+.was-ansteht button.is-rot{border-color:#c9574b;background:#1c0f10}
+.was-ansteht button.is-rot b{color:#ff9d92}

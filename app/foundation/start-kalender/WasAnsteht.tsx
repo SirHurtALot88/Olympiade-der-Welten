@@ -7,7 +7,7 @@ import "./was-ansteht.css";
 
 export default function WasAnsteht({ eintraege, onZiel }: { eintraege: readonly WasAnstehtEintrag[]; onZiel: (ziel: WasAnstehtZiel) => void }) {
   return (
-    <nav className="wa" data-testid="was-ansteht" aria-label="Was ansteht">
+    <nav className="was-ansteht" data-testid="was-ansteht" aria-label="Was ansteht">
       <h2>Was ansteht</h2>
       {eintraege.length === 0 ? <p>Nichts Dringendes. Weiter geht es mit der Aufstellung.</p> : null}
       {eintraege.map((e) => (
