@@ -25,10 +25,18 @@ describe("Monatsblick", () => {
     expect(b.laufend).toBe(true);
     expect(b.vormonat).toBe(2000);
     expect(b.vorjahr).toBe(1000);
-    expect(b.hochrechnung).toBeCloseTo((1190 / 10) * 31, 5);
+    expect(b.hochrechnung).toBeCloseTo((1190 / 9) * 31, 5);
     expect(b.einkaufFrei).toBe(400);
     expect(b.ampel).toBe("gut");
     expect(monatsBlick(tab, "2027-01", "2027-01-10", {}, { revenue: 3000, purchase: 150 })!.ampel).toBe("schlecht");
+  });
+  it("Monatsanfang ist ein Zwischenstand ohne Marge und Quote, Hochrechnung erst ab 3 Tagen", () => {
+    const b = monatsBlick(tab, "2027-01", "2027-01-02", {}, null)!;
+    expect(b.zwischenstand).toBe(true);
+    expect(b.marge).toBeNull();
+    expect(b.einkaufQuote).toBeNull();
+    expect(b.hochrechnung).toBeNull();
+    expect(b.urteil).toContain("Zwischenstand");
   });
   it("Treppe endet beim Gewinn der Tabelle, ab 2027 mit Umsatzsteuer und Kosten ohne Vorsteuer", () => {
     const s = treppe(tab.zeilen[2], tab.zeilen[1], "2027-02-01", {});

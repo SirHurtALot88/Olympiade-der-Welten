@@ -1,5 +1,5 @@
 import { eur0, MONTHS, pct1, signed } from "./format";
-import type { Model, Row, Settings, Year } from "./model";
+import type { Adjustment, Model, Row, Settings, Year } from "./model";
 
 /**
  * Vergleichswerte zu den Hebeln (Chris, 01.12.2026: „mir fehlen die Benchmarks bei Wareneinkauf-Quote und Gebühren im Vergleich zum Vorjahr,
@@ -32,7 +32,15 @@ const growth = (a: number, b: number) => (b ? (a / b - 1) * 100 : 0);
 type QuotaKey = "qWE26" | "qWE27" | "qWE28" | "qZ26" | "qZ27" | "qZ28";
 const QUOTA: Record<QuotaKey, "WE" | "Z"> = { qWE26: "WE", qWE27: "WE", qWE28: "WE", qZ26: "Z", qZ27: "Z", qZ28: "Z" };
 
-export function leverBench(model: Model, s: Settings, key: keyof Settings, year: Year): LeverBench | null {
+/** Display-Käufe des Jahres aus dem Set-Kalender (Anpassungen mit tag "display", Chris 02.01.2027) in Prozent vom Jahresumsatz. */
+export function displayAnteil(model: Model, adj: Adjustment[], year: Year): number {
+  const u = sumU(model.rows[year]);
+  if (!u) return 0;
+  const d = adj.filter((a) => a.on && a.tag === "display" && a.t === "Wareneinkauf" && a.mode === "abs" && a.from.startsWith(`${year}-`)).reduce((x, a) => x + a.v, 0);
+  return (d / u) * 100;
+}
+
+export function leverBench(model: Model, s: Settings, key: keyof Settings, year: Year, adj: Adjustment[] = []): LeverBench | null {
   const ist = model.rows[2026].filter((r) => r.ist);
   const last6 = ist.slice(-6);
   const py25 = model.py[2026];
@@ -45,13 +53,16 @@ export function leverBench(model: Model, s: Settings, key: keyof Settings, year:
     const refs: { label: string; v: number }[] = [];
     if (year === 2026) refs.push({ label: "Dezember 2025", v: quote([py25[11]], k) });
     refs.push({ label: "2025", v: quote(py25, k) }, { label: "2026 bis jetzt", v: quote(ist, k) }, { label: "letzte 12 Monate", v: quote(last12, k) });
-    const v = s[key];
+    // Stehen die Displays als eigene Anpassungen drin, ist die Quote nur der Rest: verglichen wird Quote plus Displays.
+    const disp = k === "WE" ? displayAnteil(model, adj, year) : 0;
+    const v = s[key] + disp;
     const mid = (quote(ist, k) + quote(last12, k)) / 2;
     const diff = v - mid;
     const verdict: Verdict = diff < -2.5 ? "ambitioniert" : diff <= 0.5 ? "machbar" : "vorsichtig";
     const l6 = quote(last12, k);
     const what = k === "WE" ? "Wareneinkauf" : "Gebühren und Übrige";
-    const note = `${what} ${pct1(v)}: ${Math.abs(v - l6).toFixed(1).replace(".", ",")} Pkt ${v <= l6 ? "unter" : "über"} den letzten 12 Monaten (${pct1(l6)}), ${Math.abs(v - quote(ist, k)).toFixed(1).replace(".", ",")} Pkt ${v <= quote(ist, k) ? "unter" : "über"} dem Schnitt 2026 (${pct1(quote(ist, k))}).`;
+    const vorne = disp > 0 ? `${what} ${pct1(s[key])} plus Displays ${pct1(disp)} = ${pct1(v)}` : `${what} ${pct1(v)}`;
+    const note = `${vorne}: ${Math.abs(v - l6).toFixed(1).replace(".", ",")} Pkt ${v <= l6 ? "unter" : "über"} den letzten 12 Monaten (${pct1(l6)}), ${Math.abs(v - quote(ist, k)).toFixed(1).replace(".", ",")} Pkt ${v <= quote(ist, k) ? "unter" : "über"} dem Schnitt 2026 (${pct1(quote(ist, k))}).`;
     return { refs: refs.map((r) => ({ label: r.label, text: pct1(r.v) })), verdict, note };
   }
 

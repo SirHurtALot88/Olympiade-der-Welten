@@ -3,7 +3,7 @@ import { DEFAULT_ADJUSTMENTS, DEFAULT_SETTINGS as DEFAULT_SETTINGS_NEU, MID_FALL
 import { aktionImDezember2026, cleanAdjustments, cleanFactors, cleanSettings, wendeSeedKorrekturenAn } from "./store";
 import { adjusted, adjustmentEffect, berlinYmd, budgetRows, buildModel, dampfeAusreisser, defaultBudget, flatFactors, freezeBudget, istAnteil, monthShares, totals, zahllast, type EuerMonat } from "./model";
 import { buildWarnings } from "./warnings";
-import { leverBench } from "./benchmarks";
+import { displayAnteil, leverBench } from "./benchmarks";
 import { euerStand } from "./format";
 
 /** Die Tests rechnen mit dem Plan vom 01.12. (Wachstum 9,4 %, Wareneinkauf 36 %, Gebühren 34 %); der Mid-Fall steht unten. */
@@ -201,6 +201,17 @@ describe("Benchmarks zu den Hebeln", () => {
     expect(text("qWE27", 2027, { ...DEFAULT_SETTINGS, qWE27: 40 }).verdict).toBe("vorsichtig");
   });
 
+  it("Displays als eigene Anpassungen: verglichen wird Quote plus Displays", () => {
+    const disp = [1000, 1000].map((v, i) => ({ on: true, t: "Wareneinkauf" as const, mode: "abs" as const, v, from: `2027-0${i + 1}`, to: `2027-0${i + 1}`, note: "", tag: "display" }));
+    const anteil = displayAnteil(m, disp, 2027);
+    expect(anteil).toBeGreaterThan(0);
+    const s = { ...DEFAULT_SETTINGS, qWE27: 36 - anteil };
+    const b = leverBench(m, s, "qWE27", 2027, disp)!;
+    expect(b.verdict).toBe("machbar");
+    expect(b.note).toContain("plus Displays");
+    expect(leverBench(m, s, "qWE27", 2027)!.verdict).toBe("ambitioniert");
+  });
+
   it("Umsatzwachstum 9,4 % ist ambitioniert gegen die letzten Jahre, 3 % machbar", () => {
     expect(text("g27", 2027).verdict).toBe("ambitioniert");
     expect(text("g27", 2027, { ...DEFAULT_SETTINGS, g27: 3 }).verdict).toBe("machbar");
@@ -246,13 +257,13 @@ describe("Stand 05.12.: November echt (mit beiden Claude-Belegen 107,10 € und 
 });
 
 describe("Telefon ab April 2027", () => {
-  it("spart 33 € je Monat: 297 € in 2027 (9 Monate), 396 € in 2028", () => {
+  it("spart 34 € je Monat (44,99 € → 10,99 €): 306 € in 2027 (9 Monate), 408 € in 2028", () => {
     const tel = DEFAULT_ADJUSTMENTS.filter((a) => a.tag === "telefon");
     expect(tel).toHaveLength(1);
     const mit = buildModel(SEED_EUER, DEFAULT_SETTINGS, tel);
     const ohne = buildModel(SEED_EUER, DEFAULT_SETTINGS, []);
-    expect(totals(ohne.rows[2027]).R - totals(mit.rows[2027]).R).toBeCloseTo(297, 2);
-    expect(totals(ohne.rows[2028]).R - totals(mit.rows[2028]).R).toBeCloseTo(396, 2);
+    expect(totals(ohne.rows[2027]).R - totals(mit.rows[2027]).R).toBeCloseTo(306, 2);
+    expect(totals(ohne.rows[2028]).R - totals(mit.rows[2028]).R).toBeCloseTo(408, 2);
   });
 });
 
@@ -277,12 +288,12 @@ describe("Mid-Fall als Vorgabe (02.12.)", () => {
     for (const [k, v] of Object.entries(SCENARIOS.plan)) expect(DEFAULT_SETTINGS_NEU[k as keyof typeof DEFAULT_SETTINGS_NEU]).toBe(v);
   });
 
-  it("Mid-Fall 2027: Umsatz 26.792 €, Ergebnis vor Umsatzsteuer 3.250 € (Porto als Quote, 11,5 %, Nebenkosten-Aufschlag 80 €)", () => {
+  it("Mid-Fall 2027: Umsatz 26.792 €, Ergebnis vor Umsatzsteuer 3.259 € (Porto als Quote, 11,5 %, Nebenkosten-Aufschlag 80 €)", () => {
     const m = buildModel(SEED_EUER, DEFAULT_SETTINGS_NEU, DEFAULT_ADJUSTMENTS);
     const t = totals(m.rows[2027]);
     expect(t.U).toBeCloseTo(26792, -1);
-    // Mit Porto als Quote (Hebel 5, 05.12.): 3.172 € statt 3.333 € mit festen Betriebskosten; mit der EÜR-Basis 11,5 % (statt 10,7 %) 3.160 €; mit dem Nebenkosten-Aufschlag aus der Haushaltsplanung (80 statt 170 €, 06.12.) 3.250 €.
-    expect(t.E).toBeCloseTo(3250, -1);
+    // Mit Porto als Quote (Hebel 5, 05.12.): 3.172 € statt 3.333 € mit festen Betriebskosten; mit der EÜR-Basis 11,5 % (statt 10,7 %) 3.160 €; mit dem Nebenkosten-Aufschlag aus der Haushaltsplanung (80 statt 170 €, 06.12.) 3.250 €; mit Telefon 10,99 € statt 11,99 € (02.01.2027) 3.259 €.
+    expect(t.E).toBeCloseTo(3259, -1);
   });
 });
 
