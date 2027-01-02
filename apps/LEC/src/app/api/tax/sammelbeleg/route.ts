@@ -13,6 +13,7 @@ export const dynamic = "force-dynamic";
 export async function GET(req: NextRequest) {
   const p = req.nextUrl.searchParams;
   try {
+    if (p.get("probe") === "1") return NextResponse.json(await probeTransaktionen(p.get("von") ?? "", p.get("bis") ?? "", (p.get("orders") ?? "").split(",").filter(Boolean)));
     const monat = p.get("monat");
     if (monat) return istMonat(monat) ? NextResponse.json(await ladeMonatsbeleg(prisma, monat)) : NextResponse.json({ error: "monat im Format JJJJ-MM" }, { status: 400 });
     const payout = p.get("payout");
@@ -24,4 +25,30 @@ export async function GET(req: NextRequest) {
   } catch (e) {
     return NextResponse.json({ error: e instanceof Error ? e.message : String(e) }, { status: 502 });
   }
+}
+
+/** Hilfsroute zur Diagnose (nur Feldnamen, Zählungen und Beträge, keine Namen): welche Felder eBay je Buchung liefert. */
+async function probeTransaktionen(von: string, bis: string, orders: string[]) {
+  const { getAccessToken } = await import("@/lib/ebay/oauth");
+  const { ladeOderErzeugeSchluessel } = await import("@/lib/ebay/signatur");
+  const { hole, FINANCES_BASE, mitSignaturVarianten } = await import("@/lib/ebay/finances");
+  const token = await getAccessToken(prisma);
+  const signer = await ladeOderErzeugeSchluessel(prisma);
+  const filter = `transactionDate:[${von}T00:00:00.000Z..${bis}T00:00:00.000Z]`;
+  const url = `${FINANCES_BASE}/transaction?filter=${encodeURIComponent(filter)}&limit=200`;
+  const { wert } = await mitSignaturVarianten((v) => hole<{ transactions?: Record<string, unknown>[]; total?: number }>(url, token, fetch, signer, v));
+  const liste = wert.transactions ?? [];
+  const schluessel = new Set<string>();
+  for (const t of liste) for (const k of Object.keys(t)) schluessel.add(k);
+  const zaehl = (f: (t: Record<string, unknown>) => string) => liste.reduce<Record<string, number>>((m, t) => ((m[f(t)] = (m[f(t)] ?? 0) + 1), m), {});
+  return {
+    gesamt: wert.total ?? null,
+    geladen: liste.length,
+    schluessel: [...schluessel].sort(),
+    status: zaehl((t) => String(t.transactionStatus)),
+    payoutIdVorhanden: zaehl((t) => (t.payoutId ? "ja" : "nein")),
+    ausgewaehlt: liste
+      .filter((t) => typeof t.orderId === "string" && orders.includes(t.orderId as string))
+      .map((t) => ({ orderId: t.orderId, typ: t.transactionType, status: t.transactionStatus, payoutId: t.payoutId ?? null, datum: t.transactionDate, betrag: t.amount, gebuehr: t.totalFeeAmount, buchung: t.bookingEntry })),
+  };
 }
