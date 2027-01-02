@@ -114,6 +114,30 @@ describe("rote Pflicht-Meldungen: Verletzung und Sperre", () => {
   });
 });
 
+describe("rot bleibt rot, anhalten nur bei Ausfall in der Aufstellung (02.01.)", () => {
+  const mitAufstellung = (spielerId: string) => {
+    const gs = spielstand();
+    gs.seasonState.lineupDrafts = [
+      { lineupId: "l1", saveId: "save-1", seasonId: "s", matchdayId: gs.matchdayState.matchdayId, teamId: "M-M", status: "draft", createdAt: "", updatedAt: "", entries: [{ disciplineId: "d", disciplineSide: "d1", slotIndex: 0, playerId: spielerId, activePlayerId: spielerId }] },
+    ] as never;
+    return gs;
+  };
+  it("Gesperrter in der Aufstellung hält an, auch gelesen; der andere Ausfall nicht", () => {
+    const gs = mitAufstellung("p-gesperrt");
+    const liste = pflicht(baue(gs));
+    const gesperrt = liste.find((item) => item.playerId === "p-gesperrt")!;
+    expect(gesperrt.severity).toBe("critical");
+    expect(istOffeneAusfallPflicht(gesperrt)).toBe(true);
+    expect(liste.find((item) => item.playerId === "p-verletzt")!.severity).toBe("warning");
+    const gelesen = pflicht(baue(setzeInboxGelesen(gs, "user_local", [gesperrt.itemId], true)));
+    expect(gelesen.find((item) => item.playerId === "p-gesperrt")!.severity).toBe("critical");
+  });
+  it("Verletzter in der Aufstellung: genau eine haltende Meldung", () => {
+    const alle = baue(mitAufstellung("p-verletzt")).filter((item) => item.playerId === "p-verletzt" && item.severity === "critical");
+    expect(alle).toHaveLength(1);
+  });
+});
+
 describe("Leertaste führt zuerst zur roten Pflicht-Meldung", () => {
   const fluss = (stepId: string, status: "blocked" | "pending") => ({ stepId, label: stepId, cta: stepId, status, targetView: "lineup", blockers: status === "blocked" ? ["x"] : [], warnings: [] }) as never;
   it("die Pflicht-Meldung steht vor einem roten Schritt des Spieltagsablaufs; nach dem Lesen springt die Leertaste zum Schritt", () => {

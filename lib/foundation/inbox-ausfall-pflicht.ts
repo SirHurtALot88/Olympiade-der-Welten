@@ -9,9 +9,9 @@
  *  - `ausfall_sperre`: der Spieler ist am nächsten Spieltag gesperrt (Rote Karte oder fünfte Gelbe, `kartenKonto`).
  * KI-Teams bekommen nichts (sie setzen ihre Einsatzliste ohnehin ohne Gesperrte und Verletzte auf).
  *
- * LESE-BRIEFE HALTEN NICHT MEHR AUF (02.01., Chris' Ja zu „Hinweise nur, wenn es brennt“, ersetzt den 16.12.): ungelesen ist die
- * Meldung rot markiert (`targetParams.rot`, Schwere `warning`), sperrt aber „Weiter“ nicht. Steht ein Verletzter noch in der Aufstellung,
- * hält weiterhin die eigene Gesundheits-Meldung auf. Sobald gelesen (`seasonState.inboxGelesen`), ist sie `info`. Eine Quelle für Postfach,
+ * ROT BLEIBT ROT, ANHALTEN NUR, WENN ES BRENNT (02.01., ergänzt den 16.12.): ungelesen ist die Meldung rot markiert
+ * (`targetParams.rot`). `critical` (hält „Weiter“ an) ist sie nur, wenn der Verletzte oder Gesperrte in der offenen Aufstellung steht;
+ * fehlt eine Stammkraft und bleibt ihr Platz leer, hält die Meldung „Aufstellung fehlt“ auf. Sonst `warning`. Sobald gelesen (`seasonState.inboxGelesen`), ist sie `info`. Eine Quelle für Postfach,
  * Taktgeber und Weiter-Knopf: der Schweregrad wird hier beim Bauen aus dem Gelesen-Stand abgeleitet, nicht in jedem Verbraucher einzeln.
  *
  * Reine Funktionen, kein React, keine Wertungsänderung: gelesen werden nur schon vorhandene Daten (`getPlayerAvailabilityView`, `sperreFuer`).
@@ -36,6 +36,8 @@ type AusfallEingabe = {
   playerById: Map<string, Player>;
   controlMode: string;
   createdAt: string;
+  /** Offene Aufstellung dieses Spieltags; steht der Ausfall darin, hält die Meldung „Weiter“ an. */
+  lineupDraft?: { entries: ReadonlyArray<{ playerId?: string | null; activePlayerId?: string | null }> } | null;
 };
 
 /** Ist das eine Pflicht-Meldung zum Lesen (Verletzung oder Sperre)? */
@@ -53,7 +55,7 @@ export function istLesePflicht(item: Pick<GameInboxItem, "source">): boolean {
 
 /** Ungelesene Pflicht-Meldung: die Leertaste geht erst nach dem Lesen weiter. */
 export function istOffeneAusfallPflicht(item: Pick<GameInboxItem, "source" | "severity" | "status">): boolean {
-  return istLesePflicht(item) && item.status === "open" && item.severity === "critical";
+  return (istLesePflicht(item) || istAusfallPflicht(item)) && item.status === "open" && item.severity === "critical";
 }
 
 function spieltagNummer(gameState: GameState, matchdayId: string | null | undefined): number | null {
@@ -80,6 +82,8 @@ export function buildAusfallPflichtMeldungen(input: AusfallEingabe): GameInboxIt
     .reverse()
     .find((ergebnis) => ergebnis.status === "preview_applied" && ergebnis.seasonId === seasonId);
   const items: GameInboxItem[] = [];
+  // Ist Disziplin 1 schon gewertet, steht die Aufstellung fest: kein Halt, den niemand auflösen kann.
+  const festgelegt = (gameState.seasonState.matchdayResults ?? []).some((r) => r.seasonId === seasonId && r.matchdayId === matchdayId);
 
   const lege = (
     art: AusfallArt,
@@ -87,6 +91,10 @@ export function buildAusfallPflichtMeldungen(input: AusfallEingabe): GameInboxIt
     itemId: string,
     inhalt: { title: string; description: string; spieltage: number; zurueck: string | null; grund: string; details?: string; /** Ausfall als Text, bei benannter Verletzung eine Spanne. */ dauerText?: string },
   ) => {
+    // Steht er noch in der offenen Aufstellung, muss er ersetzt werden: dann hält die Meldung an. Eine gelesene Verletzung übernimmt
+    // die Karte „Verletzter Spieler“, eine Sperre hat keine zweite Meldung und hält auch gelesen.
+    const haelt = !festgelegt && (art === "sperre" || !gelesen.has(itemId)) &&
+      (input.lineupDraft?.entries.some((e) => e.playerId === spieler.id || e.activePlayerId === spieler.id) ?? false);
     items.push({
       itemId,
       saveId: input.saveId,
@@ -95,7 +103,7 @@ export function buildAusfallPflichtMeldungen(input: AusfallEingabe): GameInboxIt
       teamId: team.teamId,
       playerId: spieler.id,
       category: "warning",
-      severity: gelesen.has(itemId) ? "info" : "warning",
+      severity: haelt ? "critical" : gelesen.has(itemId) ? "info" : "warning",
       title: inhalt.title,
       description: inhalt.description,
       ctaLabel: "Zur Einsatzliste",
@@ -105,7 +113,7 @@ export function buildAusfallPflichtMeldungen(input: AusfallEingabe): GameInboxIt
         player: spieler.id,
         art,
         grund: inhalt.grund,
-        ...(gelesen.has(itemId) ? {} : { rot: true }),
+        ...(gelesen.has(itemId) && !haelt ? {} : { rot: true }),
         spieltage: inhalt.spieltage,
         zurueck: inhalt.zurueck,
         ...(inhalt.details ? { details: inhalt.details } : {}),

@@ -1285,6 +1285,7 @@ function buildTeamTasks(input: BuildGameInboxInput, visibleTeamIds: Set<string>,
       playerById,
       controlMode,
       createdAt,
+      lineupDraft,
     });
 
     items.push(
