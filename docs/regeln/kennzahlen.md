@@ -20,4 +20,4 @@ Grenzen des Quelltext-Wächters: Er sieht keine zusammengesetzten Beschriftungen
 
 ## Altlasten
 
-`scripts/kennzahlen-altlasten.json`: Abschnitt `ohneDefinition` (Schlüssel `datei|beschriftung`), Abschnitt `abweichungen` gehört dem Browser-Wächter. Die Liste darf nur schrumpfen: Kennzahl definieren, dann `node scripts/kennzahlen-regeln.mjs --altlasten-schreiben`. Ein erledigter Eintrag, der stehen bleibt, macht den Test rot. Nie neue Einträge von Hand dazuschreiben.
+`scripts/kennzahlen-altlasten.json`: Abschnitt `ohneDefinition` (Schlüssel `datei|beschriftung`), Abschnitt `abweichungen` gehört dem Browser-Wächter. Die Liste darf nur schrumpfen: Kennzahl definieren, dann `node scripts/kennzahlen-regeln.mjs --altlasten-schreiben`. Erledigte Einträge nennt der Test als Hinweis, dann mit demselben Befehl streichen. Nie neue Einträge von Hand dazuschreiben.
