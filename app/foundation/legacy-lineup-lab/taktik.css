@@ -271,3 +271,61 @@
 .tk .elm-hka__team.is-neg { color: #ff6b66; }
 .tk .tk-kap { display: block; font-size: .85em; font-weight: 700; white-space: nowrap; color: var(--bc-leise); }
 .tk .tk-kap.is-ja { color: var(--bc-gold); }
+
+/* Die Mitte ist die Hauptsache (Chris, 02.01.): Kader und Spieler schmaler, Plätze deutlich größer. */
+.tk .tk-work { grid-template-columns: minmax(0, 52fr) minmax(0, 92fr) minmax(0, 32fr); }
+.tk .tk-slot__rolle { font-size: 1.4em; }
+.tk .tk-slot__satz { font-size: 1em; }
+.tk [data-testid="elm-kreis"].tk-slot__por { width: 104px; height: 104px; }
+.tk [data-testid="elm-kreis"].elm-geist__por { width: 88px; height: 88px; }
+.tk .tk-slot__nm { font-size: 1.85em; }
+.tk .tk-slot__art { font-size: 1.1em; }
+.tk .tk-slot__zahl { padding: 4px 16px; }
+.tk .tk-slot__zahl strong { font-size: 2.4em; }
+.tk .elm-geist { flex-basis: 40%; }
+.tk .elm-geist__txt b { font-size: 1.5em; }
+.tk .elm-geist__sp { font-size: 1.9em; }
+.tk .tk-bau, .tk .tk-vital { font-size: 1.06em; }
+.tk .tk-plaetze.is-eng [data-testid="elm-kreis"].tk-slot__por { width: 76px; height: 76px; }
+.tk .tk-plaetze.is-eng [data-testid="elm-kreis"].elm-geist__por { width: 52px; height: 52px; }
+.tk .tk-plaetze.is-eng .tk-slot__nm { font-size: 1.5em; }
+.tk .tk-plaetze.is-eng .tk-slot__zahl strong { font-size: 2em; }
+.tk .tk-plaetze.is-eng .elm-geist__txt b { font-size: 1.3em; }
+.tk .tk-plaetze.is-eng .elm-geist__sp { font-size: 1.5em; }
+/* Rechts: der freie Platz unten geht an die zwanzig Disziplinen und den nächsten Spieltag. */
+@media (min-height: 1000px) {
+  .tk .tk-sp__sp { gap: 8px; padding-top: 6px; }
+  .tk .tk-sp__d { padding: 4px 0; }
+  .tk .tk-sp__danach { gap: 10px; }
+  .tk [data-testid="elm-kreis"].tk-sp__bpor { width: 36px; height: 36px; }
+}
+@media (max-width: 1599px) {
+  .tk [data-testid="elm-kreis"].tk-slot__por { width: 72px; height: 72px; }
+  .tk [data-testid="elm-kreis"].elm-geist__por { width: 52px; height: 52px; }
+  .tk .tk-slot__nm { font-size: 1.4em; }
+  .tk .tk-slot__zahl strong { font-size: 1.8em; }
+  .tk .elm-geist__txt b { font-size: 1.15em; }
+  .tk .elm-geist__sp { font-size: 1.4em; }
+}
+@media (min-width: 2200px) and (min-height: 1200px) {
+  .tk [data-testid="elm-kreis"].tk-slot__por { width: 140px; height: 140px; }
+  .tk [data-testid="elm-kreis"].elm-geist__por { width: 112px; height: 112px; }
+  .tk .tk-plaetze.is-eng [data-testid="elm-kreis"].tk-slot__por { width: 104px; height: 104px; }
+  .tk .tk-plaetze.is-eng [data-testid="elm-kreis"].elm-geist__por { width: 70px; height: 70px; }
+}
+@media (min-height: 1000px) {
+  .tk [data-testid="elm-kreis"].tk-sp__bpor { width: 28px; height: 28px; }
+  .tk .tk-sp__sp { gap: 12px; }
+  .tk .tk-sp__d { padding: 5px 0; }
+  .tk .tk-sp__dz { gap: 5px; }
+  .tk .tk-sp__dzn { flex: none; }
+}
+.tk .elm-geist__txt { padding-right: .35em; }
+@media (min-width: 1101px) and (max-width: 1599px) {
+  .tk .tk-work { grid-template-columns: minmax(0, 10fr) minmax(0, 14fr) minmax(0, 7fr); }
+}
+@media (max-width: 1799px) {
+  .tk [data-testid="elm-kreis"].tk-sp__bpor { width: 22px; height: 22px; }
+  .tk .tk-sp__dz { gap: 3px; }
+  .tk .tk-sp__dz .disz-ikon { display: none !important; }
+}

@@ -1919,12 +1919,12 @@ export default function EinsatzlisteModern(props: Props) {
         );
       },
     },
-    { key: "d1", kopf: disziKopf("d1"), breite: "82px", onKopf: () => klickSort("d1"), aktiv: sortKey === "d1", render: (z) => (z.sperre ? <span className="bc-null">–</span> : disziZelle(z, "d1")) },
-    { key: "d2", kopf: disziKopf("d2"), breite: "82px", onKopf: () => klickSort("d2"), aktiv: sortKey === "d2", render: (z) => (z.sperre ? <span className="bc-null">–</span> : disziZelle(z, "d2")) },
+    { key: "d1", kopf: disziKopf("d1"), breite: "68px", onKopf: () => klickSort("d1"), aktiv: sortKey === "d1", render: (z) => (z.sperre ? <span className="bc-null">–</span> : disziZelle(z, "d1")) },
+    { key: "d2", kopf: disziKopf("d2"), breite: "68px", onKopf: () => klickSort("d2"), aktiv: sortKey === "d2", render: (z) => (z.sperre ? <span className="bc-null">–</span> : disziZelle(z, "d2")) },
     {
       key: "muede",
       kopf: <span data-bc-tip="Erschöpfung jetzt und nach diesem Spieltag, 0 ist frisch">Müde danach</span>,
-      breite: "clamp(84px, 6vw, 130px)",
+      breite: "clamp(72px, 4.6vw, 120px)",
       rechts: true,
       onKopf: () => klickSort("muede"),
       aktiv: sortKey === "muede",
