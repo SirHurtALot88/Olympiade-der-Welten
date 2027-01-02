@@ -13,6 +13,8 @@ import { BcHeroKulisse } from "@/components/foundation/broadcast/BcHeroKulisse";
 import { PassendText } from "@/components/foundation/PassendText";
 import { feldAusschnitt } from "@/lib/lineups/einsatzliste-diszi-rang";
 import { TeamBildLink } from "@/app/foundation/shared/ProfilBild";
+import { TaktikReiter } from "@/app/foundation/shared/TaktikReiter";
+import { tastenReiter } from "@/lib/foundation/tastatur-fenster";
 
 /** Ein Team des gemeinsamen Felds in der Kachel: Vierergruppe (25.12.) oder alle Teams der Liga (große Staffel). */
 export type KopfTeamFeld = {
@@ -112,6 +114,7 @@ export function EinsatzlisteKopf({
   formKopf,
   kacheln,
   tun,
+  onFormBilanz,
 }: {
   kulisseUrl: string | null | undefined;
   wappen: string | null | undefined;
@@ -121,17 +124,30 @@ export function EinsatzlisteKopf({
   formKopf: ReactNode;
   kacheln: KopfKachel[];
   tun: ReactNode;
+  /** Reiter „Taktik / Form-Bilanz“ im Kopf; ohne ihn (keine Form-Bilanz) stehen Teamname und Unterzeile wie bisher. */
+  onFormBilanz?: () => void;
 }) {
   return (
     <header className="elm-kopf">
       <BcHeroKulisse url={kulisseUrl} />
-      <div className="elm-kopf__wer">
+      <div className={`elm-kopf__wer${onFormBilanz ? " has-reiter" : ""}`}>
         <TeamBildLink id={teamId}><OptimizedMediaImage src={wappen} alt={`${teamName} Logo`} className="elm-kopf__wappen" loading="eager" /></TeamBildLink>
-        <div>
-          <PassendText as="b" mindest={0.6}><TeamLink id={teamId}>{teamName}</TeamLink></PassendText>
-          <span className="elm-kopf__unter">{unterzeile}</span>
-          {formKopf}
-        </div>
+        {onFormBilanz ? (
+          <div className="elm-kopf__reiterblock">
+            <div className="bc-reiterzeile elm-kopf__reiter">
+              <div className="bc-reiterzeile__reiter" role="tablist" aria-label="Taktik" {...tastenReiter()}>
+                <TaktikReiter aktiv="lineup" onWahl={(id) => (id === "formBilanz" ? onFormBilanz() : undefined)} />
+              </div>
+            </div>
+            {formKopf}
+          </div>
+        ) : (
+          <div>
+            <PassendText as="b" mindest={0.6}><TeamLink id={teamId}>{teamName}</TeamLink></PassendText>
+            <span className="elm-kopf__unter">{unterzeile}</span>
+            {formKopf}
+          </div>
+        )}
       </div>
       <div className="elm-kopf__dz" role="tablist">
         {kacheln.map((k) => (

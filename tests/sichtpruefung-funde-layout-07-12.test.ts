@@ -31,11 +31,6 @@ describe("Sichtprüfung 07.12.: Layout", () => {
     expect(regel).not.toContain("text-overflow: ellipsis");
   });
 
-  it("Historie: Regieband rückt enger, wenn Kennzahlen im Band stehen", () => {
-    const css = lies("components/foundation/historie/historie-modern.css");
-    expect(css).toContain(".fb-band:has(.hi-bandkpis) .foundation-subnav-item");
-  });
-
   it("Saisonstand: Höhe hängt am Fenster unter dem Band (kein Seitenscroll)", () => {
     // Neubau 22.12.: die Wurzel ist ein `.bl` (Bestenlisten-Rahmen), dessen Höhe am Fenster hängt.
     expect(lies("app/foundation/season-v2/SeasonStandingsModern.tsx")).toContain('className="bc bl ssn" data-testid="saisonstand-modern"');

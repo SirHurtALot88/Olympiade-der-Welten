@@ -110,7 +110,6 @@ export default function HistorieTeamHistorie({ gameState, ownTeamId, model, onOp
           { label: `Ø Punkte Liga ${liga}`, wert: teamSortiert[0]?.teamCode ?? "—", klein: teamSortiert[0]?.schnitt != null ? `${fmtZahl(teamSortiert[0].schnitt)} P` : undefined },
           { label: "Meiste Titel", wert: meisteTitel && meisteTitel.platz1 > 0 ? meisteTitel.teamCode : "—", klein: meisteTitel && meisteTitel.platz1 > 0 ? `${meisteTitel.platz1}×` : undefined },
           { label: "Höchstes Vermögen", wert: reichstes?.vermoegen != null ? reichstes.teamCode : "—", klein: "Kasse + Kader" },
-          { label: "Saisons im Archiv", wert: anzahl, klein: "abgeschlossen" },
         ]}
       />
     ) : (
@@ -119,7 +118,6 @@ export default function HistorieTeamHistorie({ gameState, ownTeamId, model, onOp
           { label: "Ø PP je Saison", wert: spielerAlle[0]?.name ?? "—", klein: spielerAlle[0]?.schnitt != null ? `${fmtZahl(spielerAlle[0].schnitt)} PP` : undefined },
           { label: "Meiste Tagessiege", wert: meisteTage && meisteTage.tagesbester > 0 ? meisteTage.name : "—", klein: meisteTage && meisteTage.tagesbester > 0 ? `${meisteTage.tagesbester}×` : undefined },
           { label: "Spieler im Archiv", wert: spielerAlle.length },
-          { label: "Saisons im Archiv", wert: anzahl },
         ]}
       />
     );

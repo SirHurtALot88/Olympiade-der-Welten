@@ -19,7 +19,10 @@
 .bc.bl.ssn .bc-seg button:not([aria-pressed="true"]) { color: var(--bc-leise); }
 
 /* Kopf */
-.ssn-sprung { border-left: 1px solid var(--bl-linie); padding-left: 1.1em; }
+.ssn-reiter { flex: 1 1 0; min-width: 0; display: flex; align-items: stretch; gap: 6px; }
+.ssn-kacheln { display: flex; align-items: stretch; min-width: 0; flex: 0 1 auto; }
+.ssn-filter { display: flex; align-items: center; gap: 1.2em; min-width: 0; }
+.ssn .bc-reiter .ssn-zwei { flex-wrap: nowrap; font-size: 1em; }
 .ssn-liga { display: flex; align-items: center; gap: 0.8em; min-width: 0; }
 .ssn-liga-info { color: var(--bl-leise); font-size: 0.88em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ssn-kopftext { color: var(--bl-leise); font-size: 0.9em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
@@ -28,8 +31,6 @@
 .ssn .bl-gr > span { font-size: 0.64em; letter-spacing: 0.16em; color: var(--bl-stumm); font-weight: 700; text-transform: uppercase; white-space: nowrap; align-self: end; }
 
 /* Kacheln */
-.ssn-kkwappen { width: 2.5em; height: 2.5em; border-radius: 0.4em; object-fit: cover; border: 1px solid var(--bl-linie-2); }
-.ssn .bl-kk b.ssn-zwei, .ssn .bl-kk b > .ssn-zwei { display: flex; flex-wrap: wrap; gap: 0 0.5em; min-width: 0; white-space: normal; }
 .ssn-zwei { display: flex; flex-wrap: wrap; gap: 0 0.5em; min-width: 0; font-size: 0.74em; line-height: 1.15; }
 .ssn-zwei > span { display: inline-flex; align-items: center; gap: 0.2em; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .ssn-di { display: inline-flex; flex: none; align-items: center; margin-right: 0.15em; }

@@ -73,10 +73,9 @@ describe("foundation v2-only ui contract", () => {
     const kurz = await fs.readFile(`${root}/app/foundation/spielerprofil/SpielerKurzprofil.tsx`, "utf8");
     const dienst = await fs.readFile(`${root}/lib/foundation/player-profile-service.ts`, "utf8");
 
-    // Die Reiter stehen im Unterreiter-Platz des Regiebands, Name und Zustand im Seiten-Slot.
-    const huelle = await fs.readFile(`${root}/app/foundation/FoundationShellRouterBody.tsx`, "utf8");
-    expect(huelle).toContain("sichtbareProfilReiter");
-    expect(seite).toContain("FoundationBandSlot");
+    // Die Reiter stehen in EINER Reiter-Zeile der Seite (Chris, 02.01.), nicht mehr im Unterreiter-Platz des Bands.
+    expect(seite).toContain("sichtbareProfilReiter");
+    expect(seite).toContain("<BcReiterZeile");
     expect(dienst.match(/\{ id: "/g)?.length).toBe(9);
     expect(dienst).toContain('id: "relations"');
     expect(dienst).not.toContain('id: "achievements"');
@@ -90,7 +89,7 @@ describe("foundation v2-only ui contract", () => {
     const foundationText = await readFoundationSurfaceSource(root);
 
     expect(foundationText).toContain('activeView === "lineup"');
-    expect(foundationText).toContain("items={TAKTIK_REITER}");
+    expect(await fs.readFile(`${root}/app/foundation/shared/TaktikReiter.tsx`, "utf8")).toContain("TAKTIK_REITER.map(");
     expect(foundationText).not.toContain('label: "Formplan"');
     // Der eigene Lineup-Shell-Host, den dieser Test vorher separat gelesen hat, wurde entfernt
     // (kein Aufrufer mehr). Die geprüfte Eigenschaft — die Shell steuert den Taktik-Umschalter

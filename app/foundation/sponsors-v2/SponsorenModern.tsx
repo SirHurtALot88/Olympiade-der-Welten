@@ -11,7 +11,7 @@ import { formatPunkte } from "@/lib/standings/punkte-format";
 import { SeitenInfo } from "@/components/foundation/info-fenster/SeitenInfo";
 import { Fragment, useMemo, useState } from "react";
 
-import { BcHero, BcIcon, BcReiter } from "@/components/foundation/broadcast";
+import { BcIcon, BcReiter, BcReiterZeile } from "@/components/foundation/broadcast";
 import { getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { evaluateGamePhaseAction } from "@/lib/foundation/game-phase-action-policy";
@@ -103,50 +103,45 @@ export default function SponsorenModern({
   const [ansicht, setAnsicht] = useSeitenStand<SponsorenAnsicht>("sponsoren:ansicht", startAnsicht ?? (u.vertrag ? "vertrag" : "angebote"));
   const eigen = u.liga_vergleich.find((t) => t.teamId === teamId) ?? null;
   const wappen = getStaticTeamLogoUrl(teamId) ?? gameState.teams.find((t) => t.teamId === teamId)?.logoPath ?? null;
-  const platzText = eigen?.platz != null ? `Platz ${eigen.platz}` : "vor Spieltag 1";
   const erwText = eigen ? zahlDe(Math.round(eigen.erwartungsrang * 10) / 10, 1).replace(/,0$/, "") : "–";
   const faktorText = u.faktor >= 1.005 ? "Konjunktur gut" : u.faktor <= 0.995 ? "Konjunktur schwach" : "Liga im Gleichgewicht";
 
   return (
     <div className="bc so-seite" id="sponsor-choice" data-testid="sponsoren-modern">
       <SeitenInfo seite="sponsoren" />
-      <BcHero
-        wappen={wappen}
-        wappenAlt={teamName}
-        dachzeile={<>{u.gebuchteSpieltage <= 0 ? "Vor Spieltag 1" : `Nach Spieltag ${u.gebuchteSpieltage} von ${u.spieltage}`}</>}
-        untertitel={
-          <>
-            <b className="bc-t"><TeamLink id={teamId}>{teamName}</TeamLink></b> · Liga {u.liga} · {platzText} · Erwartung <b className="bc-t">{erwText}</b>
-          </>
-        }
-        mitte={
-          <>
-            <BcReiter
-              aktiv={ansicht === "vertrag"}
-              onClick={() => setAnsicht("vertrag")}
-              eyebrow="Laufender Vertrag"
-              titel={u.vertrag?.markeName ?? "Kein Vertrag"}
-              symbol={<BcIcon name="liste" />}
-            />
-            <BcReiter
-              aktiv={ansicht === "angebote"}
-              onClick={() => setAnsicht("angebote")}
-              eyebrow={u.vertrag ? "Angebote ab Saisonende" : "Angebote für diese Saison"}
-              titel="Verhandlung"
-              symbol={<BcIcon name="karte" />}
-            />
-            <BcReiter aktiv={ansicht === "liga"} onClick={() => setAnsicht("liga")} eyebrow="Wer bekommt was" titel={<><span className="so-lang">Liga-Vergleich</span><span className="so-kurz">Vergleich</span></>} symbol={<BcIcon name="krone" />} />
-            <BcReiter aktiv={ansicht === "rechnung"} onClick={() => setAnsicht("rechnung")} eyebrow="So wird gerechnet" titel="Saisonfaktor" symbol={<BcIcon name="bank" />} />
-          </>
-        }
-        rechts={
-          <div className="so-fakt" title="Saisonfaktor F = Grundwert 1,00 x Konjunktur der Saison">
-            <strong className="bc-t">{zahlDe(u.faktor, 2)}</strong>
-            <span>Saisonfaktor</span>
-            <i>{faktorText}</i>
-          </div>
-        }
-      />
+      <BcReiterZeile wappen={wappen} wappenAlt={teamName}>
+        <BcReiter
+          aktiv={ansicht === "vertrag"}
+          onClick={() => setAnsicht("vertrag")}
+          titel={u.vertrag?.markeName ?? "Kein Vertrag"}
+          symbol={<BcIcon name="liste" />}
+          wert={u.vertrag ? `${zahlDe(u.vertrag.zeilen.grund.saison, 1)} C` : undefined}
+          wertNote={u.vertrag ? "Grundbetrag" : undefined}
+        />
+        <BcReiter
+          aktiv={ansicht === "angebote"}
+          onClick={() => setAnsicht("angebote")}
+          titel="Verhandlung"
+          symbol={<BcIcon name="karte" />}
+        />
+        <BcReiter
+          aktiv={ansicht === "liga"}
+          onClick={() => setAnsicht("liga")}
+          titel={<><span className="so-lang">Liga-Vergleich</span><span className="so-kurz">Vergleich</span></>}
+          symbol={<BcIcon name="krone" />}
+          wert={eigen ? erwText : undefined}
+          wertNote={eigen ? "Erwartungsrang" : undefined}
+        />
+        <BcReiter
+          aktiv={ansicht === "rechnung"}
+          onClick={() => setAnsicht("rechnung")}
+          titel="Saisonfaktor"
+          symbol={<BcIcon name="bank" />}
+          wert={zahlDe(u.faktor, 2)}
+          wertNote={faktorText}
+          hover={<p className="so-hover">Saisonfaktor F = Grundwert 1,00 x Konjunktur der Saison</p>}
+        />
+      </BcReiterZeile>
       <div className={`so-work v-${ansicht}`}>
         {ansicht === "vertrag" ? (
           <VertragAnsicht gameState={gameState} teamId={teamId} u={u} kannVerwalten={kannVerwalten} onTerminAntwort={onTerminAntwort} terminBeschaeftigt={terminBeschaeftigt ?? null} onAngebote={() => setAnsicht("angebote")} />

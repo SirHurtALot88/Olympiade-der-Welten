@@ -16,6 +16,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { FeierSzene, legendeZeilen } from "@/app/foundation/saisonende-feier/FeierSzene";
+import { HistorieBandKpis } from "@/components/foundation/historie/historie-bits";
 import { getTeamLogoModel } from "@/lib/data/mediaAssets";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { zaehleFiguren } from "@/lib/feier/erinnerungsfoto";
@@ -727,14 +728,8 @@ function Album({ gameState, feier, fotos, logoFuer, viewerTeamId, fotoWunsch, on
 
   return (
     <div className="bc sfe" data-testid="saisonende-feier" data-ansicht="galerie">
-      {/* Eine Reiterzeile: „Erinnerungsfotos“ steht schon im Historie-Band der Shell; hier nur Kennzahlen ohne zweite Reiterzeile und Brotkrumen. */}
-      <Kopf
-        kpis={
-          <>
-            <Kpi titel="Fotos im Album" wert={fotos.length} sub={`aus ${saisons.length} ${saisons.length === 1 ? "Saison" : "Saisons"}`} />
-          </>
-        }
-      />
+      {/* Reiter und Zahl stehen im Kopf der Historie (HistorieKopf). */}
+      <HistorieBandKpis items={[{ label: "Fotos im Album", wert: fotos.length, klein: `aus ${saisons.length} ${saisons.length === 1 ? "Saison" : "Saisons"}` }]} />
       <div className="sfe-koerper">
         {!sel ? (
           <div className="sfe-seite" style={{ placeItems: "center" }}>

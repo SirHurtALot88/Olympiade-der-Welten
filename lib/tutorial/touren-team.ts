@@ -80,7 +80,7 @@ export const TEAM_SCHRITTE: readonly TourSchritt[] = [
     wirkt: "Verletzte sind nicht einsetzbar. Form und Moral gehen in die Leistung ein.",
   },
   {
-    id: "profil.reiter", art: "I", ziel: t("foundation-subnav"), ansichten: ["playerProfile"],
+    id: "profil.reiter", art: "I", ziel: t("spielerprofil-reiter"), ansichten: ["playerProfile"],
     titel: "Die Reiter des Profils",
     was: "Überblick, Leistung, Entwicklung, Vertrag, Disziplinen, Vergleich, Charakter, Awards und Karriere. Im Charakter stehen seine Wesenszüge und wer mit wem gut oder schlecht kann.",
     tust: "Reiter anklicken. Was du nicht gescoutet hast, bleibt verschleiert.",

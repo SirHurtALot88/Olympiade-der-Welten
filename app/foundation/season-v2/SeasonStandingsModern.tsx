@@ -14,7 +14,7 @@ import { gebuchteSiegPunkte } from "@/lib/foundation/siegpunkte-je-einsatz";
 import { PassendText } from "@/components/foundation/PassendText";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { BcPanel, BcSeg, NamenLink, TeamLink } from "@/components/foundation/broadcast";
+import { BcPanel, BcSeg, NamenLink, TeamLink, BcIcon, BcReiter, BcReiterZeile, type BcIconName } from "@/components/foundation/broadcast";
 import type { SeasonStandingsV2ClientProps, SeasonV2StandingsRow } from "@/app/foundation/season-v2/SeasonStandingsV2Client";
 import {
   SEASON_DISCIPLINE_AREA_GROUPS_IN_STANDARD_ORDER,
@@ -48,7 +48,7 @@ import "@/app/foundation/bestenliste/bestenliste.css";
 import "./saisonstand-modern.css";
 import "./saisonstand-neu.css";
 import SaisonstandPlayoff from "@/app/foundation/season-v2/SaisonstandPlayoff";
-import Kacheln from "@/app/foundation/season-v2/saisonstand/Kacheln";
+import Kacheln, { reiterWerte } from "@/app/foundation/season-v2/saisonstand/Kacheln";
 import Tabelle, { type TabellenExtra } from "@/app/foundation/season-v2/saisonstand/Tabelle";
 import Verlauf from "@/app/foundation/season-v2/saisonstand/Verlauf";
 import Erwartet from "@/app/foundation/season-v2/saisonstand/Erwartet";
@@ -103,6 +103,8 @@ export type SeasonStandingsModernProps = SeasonStandingsV2ClientProps & {
   /** Sprung in die Bestenliste (eigene Seite). */
   onOpenBestenliste?: () => void;
 };
+
+const REITER_SYMBOL: Record<Ansicht, BcIconName> = { tabelle: "liste", matrix: "karte", verlauf: "balken" };
 
 export default function SeasonStandingsModern(props: SeasonStandingsModernProps) {
   const {
@@ -630,48 +632,53 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
   // In einer Auslandswelt gibt es nur die Tabelle (Matrix und Verlauf brauchen Duell-Buchungen, die es nur bei uns gibt).
   const ansichtJetzt: Ansicht = fremd ? "tabelle" : ansicht;
   const ligaReiter: Array<{ id: LigaAnsicht; titel: string }> = hatLiga ? [{ id: "liga1", titel: "Liga 1" }, { id: "liga2", titel: "Liga 2" }] : [];
+  const werte = reiterWerte(ctx, eigenesKachel);
   const pause = spieltage?.pause && gespielt === spieltage.pause.nachSpieltag ? " · Pause · Regeneration" : "";
   const stand = isSeasonEnded || (gesamtSpieltage > 0 && gespielt >= gesamtSpieltage) ? "Endstand" : gespielt === 0 ? `vor Spieltag 1 von ${gesamtSpieltage}` : `nach Spieltag ${gespielt} von ${gesamtSpieltage}${pause}`;
 
   return (
     <div className="bc bl ssn" data-testid="saisonstand-modern" aria-busy={isLoading || undefined}>
-      <div className="bl-kopf">
-        <nav className="bl-reiter" role="tablist" aria-label="Ansicht" {...tastenReiter()}>
-          {reiter.map((a) => (
-            <button key={a.id} type="button" role="tab" aria-selected={ansichtJetzt === a.id} className={ansichtJetzt === a.id ? "an" : ""} onClick={() => setAnsicht(a.id)}>
-              {a.label}
-            </button>
-          ))}
-          {onOpenBestenliste ? <button type="button" className="ssn-sprung" onClick={onOpenBestenliste} data-testid="ssn-bestenliste">Bestenliste ›</button> : null}
-        </nav>
-        {!fremd && hatLiga ? (
-          // Ein Umschalter Liga 1 / Liga 2 stellt die ganze Seite um; Teams werden nur innerhalb ihrer Liga verglichen.
-          <div className="ssn-liga" data-testid="ssm-liga-wahl" {...tastenReiter()}>
-            <div className="bl-zeit" role="group" aria-label="Liga wählen">
-              {ligaReiter.map((r) => (
-                <button
-                  type="button"
-                  key={r.id}
-                  className={(aktiveLiga === "liga2" ? "liga2" : "liga1") === r.id ? "an" : ""}
-                  aria-pressed={(aktiveLiga === "liga2" ? "liga2" : "liga1") === r.id}
-                  onClick={() => {
-                    setLiga(r.id);
-                    setKartenTeamId(null);
-                  }}
-                >
-                  {r.titel}
-                </button>
-              ))}
-            </div>
-          </div>
-        ) : null}
-        <div className="bl-rest">
-          <span className="ssn-kopftext"><b>{saisonAnzeige(selectedSeasonLabel)}</b>{isArchived ? " · Archiv" : ""}{gesamtSpieltage > 0 ? ` · ${stand}` : ""}</span>
-          {kontinente.length > 0 ? <WeltUmschalter kontinente={kontinente} wahl={weltWahl} setze={setzeWeltWahl} /> : null}
+      <BcReiterZeile wappen={eigenesKachel?.team.zeile.logoUrl ?? null} wappenAlt={eigenesKachel?.team.zeile.teamName}>
+        <div className="ssn-reiter" role="presentation" data-testid="ssn-reiter" {...tastenReiter()}>
+          {reiter.map((a) => {
+            const w = fremd ? undefined : werte[a.id];
+            return (
+              <BcReiter key={a.id} testId={`ssn-reiter-${a.id}`} aktiv={ansichtJetzt === a.id} onClick={() => setAnsicht(a.id)} titel={a.label} symbol={<BcIcon name={REITER_SYMBOL[a.id]} />} wert={w?.wert} wertNote={w?.note} hover={w?.hover} />
+            );
+          })}
         </div>
-      </div>
+        {!fremd ? <Kacheln ctx={ctx} /> : null}
+      </BcReiterZeile>
       <div className={`bl-seite${fremd ? " bl-seite--voll" : ""}`}>
-        {!fremd ? <Kacheln ctx={ctx} eigenes={eigenesKachel} /> : null}
+        {/* Filter gehören in den Inhalt (Chris 02.01.): Liga und Welt. */}
+        <div className="ssn-filter">
+          {!fremd && hatLiga ? (
+            // Ein Umschalter Liga 1 / Liga 2 stellt die ganze Seite um; Teams werden nur innerhalb ihrer Liga verglichen.
+            <div className="ssn-liga" data-testid="ssm-liga-wahl" {...tastenReiter()}>
+              <div className="bl-zeit" role="group" aria-label="Liga wählen">
+                {ligaReiter.map((r) => (
+                  <button
+                    type="button"
+                    key={r.id}
+                    className={(aktiveLiga === "liga2" ? "liga2" : "liga1") === r.id ? "an" : ""}
+                    aria-pressed={(aktiveLiga === "liga2" ? "liga2" : "liga1") === r.id}
+                    onClick={() => {
+                      setLiga(r.id);
+                      setKartenTeamId(null);
+                    }}
+                  >
+                    {r.titel}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : null}
+          {kontinente.length > 0 ? <WeltUmschalter kontinente={kontinente} wahl={weltWahl} setze={setzeWeltWahl} /> : null}
+          <div className="bl-rest">
+            {isArchived || fremd ? <span className="ssn-kopftext"><b>{saisonAnzeige(selectedSeasonLabel)}</b>{isArchived ? " · Archiv" : ""}{gesamtSpieltage > 0 ? ` · ${stand}` : ""}</span> : null}
+            {onOpenBestenliste ? <button type="button" className="ssn-sprung" onClick={onOpenBestenliste} data-testid="ssn-bestenliste">Bestenliste ›</button> : null}
+          </div>
+        </div>
         <div className={`bl-haupt ssn-haupt${ansichtJetzt === "tabelle" ? " ssn-haupt--halb" : ""}`}>
           {fremd && weltQuelle ? (
             <div className="ssn-inhalt">
