@@ -1,0 +1,324 @@
+/* TAKTIKSEITE (02.01., Skizze 02-taktik): Reiter-Zeile, Kader mit beiden Disziplinen, Plätze, Spieler rechts, Karten unten. */
+
+.bc.tk {
+  --tk-u: clamp(12.5px, 0.52vw + 2.6px, 19px);
+  font-size: var(--tk-u);
+  height: max(680px, var(--fb-seiten-h, calc(100dvh - 132px)));
+  min-height: 0;
+  border: 0;
+  overflow: hidden;
+}
+
+/* ---------- Reiter-Zeile ---------- */
+.tk .tk-reiter { flex: none; display: flex; align-items: stretch; gap: 10px; border-bottom: 1px solid var(--bc-linie); }
+.tk .tk-reiter .bc-reiterzeile { flex: 1; min-width: 0; border-bottom: 0; }
+.tk .tk-reiter .bc-reiterzeile__reiter { justify-content: flex-start; }
+.tk .tk-reiter .bc-reiterzeile .bc-reiter { flex: 0 1 15em; }
+.tk .tk-reiter__ic { width: 26px; height: 26px; object-fit: contain; }
+.tk .tk-reiter__tun { display: flex; align-items: center; gap: 8px; padding-right: 10px; flex: none; }
+.tk .tk-leeren { position: relative; }
+.tk .tk-leeren__menue { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; display: flex; flex-direction: column; gap: 6px; padding: 8px; white-space: nowrap; background: var(--bc-panel, #111a2b); border: 1px solid var(--bc-linie); border-radius: 8px; box-shadow: 0 10px 30px rgba(0, 0, 0, .5); }
+
+/* ---------- Raster ---------- */
+.tk .tk-work {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 11fr) minmax(0, 12fr) minmax(0, 6.4fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 8px;
+  padding: 8px 10px 10px;
+}
+.tk .tk-kader { grid-column: 1; grid-row: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.tk .tk-mitte { grid-column: 2; grid-row: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; overflow: hidden; }
+.tk .tk-rechts { grid-column: 3; grid-row: 1 / span 2; min-height: 0; display: flex; flex-direction: column; border: 1px solid var(--bc-linie); border-radius: var(--bc-r); background: rgba(255, 255, 255, .02); overflow: hidden; }
+.tk .tk-unten { grid-column: 1 / span 2; grid-row: 2; display: flex; gap: 14px; align-items: stretch; border: 1px solid var(--bc-linie); border-radius: var(--bc-r); background: rgba(255, 255, 255, .02); padding: 6px 12px; min-width: 0; }
+
+/* ---------- Kader ---------- */
+.tk .tk-kader .bc-pan__kopf { padding: 6px 10px; gap: 10px; flex-wrap: nowrap; }
+.tk .tk-kader .bc-pan__titel small { font-family: var(--schrift-zahl); font-size: .6em; color: var(--bc-leise); margin-left: 6px; text-transform: none; letter-spacing: 0; }
+.tk .tk-kader .elm-such { margin-left: auto; min-width: 0; max-width: 15em; }
+.tk .tk-leiste { padding: 2px 10px 6px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.tk .tk-kader .bc-tbl { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.tk .tk-kader .bc-tbl__kopf { gap: 8px; padding: 2px 10px 4px; align-items: end; }
+.tk .tk-kader .bc-tbl__koerper { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; }
+.tk .tk-kader .bc-tbl__zeile { gap: 8px; padding: 3px 10px; min-height: 58px; flex: 1 0 58px; height: auto; text-align: left; align-items: center; border-left: 3px solid transparent; }
+.tk .tk-kader .bc-tbl__zeile.is-spieler { border-left-color: var(--bc-gold); background: color-mix(in srgb, var(--bc-gold) 12%, transparent); }
+.tk .tk-kader .bc-tbl__zeile.is-gold .tk-porw .tk-por { box-shadow: 0 0 0 2px var(--bc-gold); }
+.tk .tk-kader .bc-tbl__zeile.is-aus { opacity: .55; }
+.tk .tk-porw { position: relative; display: block; }
+.tk .tk-por { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 8px; overflow: hidden; position: relative; background: #131c2d; font-weight: 700; }
+.tk .tk-por img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.tk .tk-nm { display: flex; flex-direction: column; min-width: 0; line-height: 1.15; }
+.tk .tk-nm > b, .tk .tk-nm b { font-family: var(--schrift-haus); font-size: 1.18em; white-space: nowrap; overflow: hidden; }
+.tk .tk-nm__z { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; font-weight: 600; }
+.tk .tk-nm__platz { color: var(--bc-leise); font-weight: 500; }
+.tk .tk-danach-schild { display: inline-flex; gap: 2px; padding: 1px 5px; border-radius: 5px; background: rgba(90, 150, 255, .22); border: 1px solid rgba(120, 170, 255, .5); }
+.tk .tk-kopfd { display: flex; flex-direction: column; align-items: center; gap: 1px; text-transform: uppercase; letter-spacing: .06em; }
+.tk .tk-kader .bc-tbl__kopf button:has(.tk-kopfd) { text-align: center !important; }
+.tk .tk-kopfd small { font-size: .74em; white-space: nowrap; max-width: 100%; overflow: hidden; }
+.tk .tk-zelle { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; padding: 2px 4px; border: 1.5px solid transparent; border-radius: 8px; line-height: 1.1; }
+.tk .tk-zelle strong { font-size: 1.28em; }
+.tk .tk-zelle small { color: var(--bc-leise); font-size: .84em; white-space: nowrap; }
+.tk .tk-zelle.is-gut { border-color: #5fd38d; background: rgba(60, 200, 120, .12); }
+.tk .tk-zelle.is-schwach { border-color: #ff6b66; background: rgba(255, 90, 90, .12); }
+.tk .tk-zelle.is-frei { border-color: var(--bc-gold); border-style: dashed; }
+.tk .tk-mz { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
+.tk .tk-muede { position: relative; display: block; width: 100%; height: 7px; border-radius: 4px; background: rgba(255, 255, 255, .1); overflow: hidden; }
+.tk .tk-muede > i { position: absolute; inset: 0 auto 0 0; background: #5fd38d; }
+.tk .tk-muede > u { position: absolute; top: 0; bottom: 0; background: repeating-linear-gradient(115deg, #f0a040 0 4px, #8a5a20 4px 7px); }
+.tk .tk-tausch { flex: none; display: flex; align-items: center; gap: 12px; margin: 4px 8px 8px; padding: 5px 10px; border-radius: 8px; border: 1px solid rgba(95, 211, 141, .45); background: rgba(60, 200, 120, .09); }
+.tk .tk-tausch > span { display: inline-flex; align-items: center; gap: 5px; }
+.tk .tk-tausch__por { display: grid; place-items: center; position: relative; width: 28px; height: 28px; border-radius: 6px; overflow: hidden; background: #131c2d; font-size: .75em; }
+.tk .tk-tausch__por img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.tk .tk-tausch button { margin-left: auto; }
+
+/* ---------- Balken und Einsatz ---------- */
+.tk .tk-oben { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.tk .tk-waage { flex: 1 1 14em; display: grid; grid-template-columns: auto minmax(6em, 1fr) auto; align-items: center; column-gap: 10px; }
+.tk .tk-waage__wir { font-size: 1.9em; color: #f0a040; line-height: 1; }
+.tk .tk-waage__g { font-size: 1.9em; color: #62c7e8; line-height: 1; white-space: nowrap; }
+.tk .tk-waage__bar { position: relative; height: 10px; border-radius: 6px; background: #2b6680; overflow: hidden; }
+.tk .tk-waage__bar > i { position: absolute; inset: 0 auto 0 0; background: #f0a040; }
+.tk .tk-waage__bar > u { position: absolute; top: 0; bottom: 0; background: repeating-linear-gradient(115deg, #5fd38d 0 5px, #24614a 5px 9px); }
+.tk .tk-waage__vor { grid-column: 2; min-height: 1.2em; color: #5fd38d; font-size: .9em; font-weight: 700; }
+.tk .tk-einsatz { flex: none; }
+.tk .tk-einsatz .bc-gk { display: none; }
+.tk .tk-info { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; color: var(--bc-leise); }
+.tk .tk-info .elm-hinw { margin-left: auto; }
+.tk .tk-mitte > .elm-feld4 { align-self: flex-start; }
+
+/* ---------- Plätze ---------- */
+.tk .tk-plaetze { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: minmax(0, 1fr); gap: 7px; overflow-y: auto; }
+.tk .tk-plaetze.is-eng { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.tk .tk-duell { display: flex; min-width: 0; min-height: 0; border: 1px solid var(--bc-linie); border-radius: 10px; background: linear-gradient(180deg, rgba(255, 255, 255, .045), rgba(255, 255, 255, .015)); overflow: hidden; }
+.tk .tk-duell > .tk-slot { flex: 1 1 0; }
+.tk .elm-geist { display: flex; flex: 0 0 38%; min-width: 0; align-items: center; justify-content: flex-end; gap: 10px; cursor: default; }
+.tk .elm-geist__txt { display: flex; flex-direction: column; min-width: 0; text-align: right; }
+.tk .elm-geist__txt b { font-family: var(--schrift-haus); font-size: 1.18em; font-weight: 700; line-height: 1.1; color: var(--bc-tinte); overflow-wrap: anywhere; }
+.tk .elm-geist__pl { display: none; }
+.tk .elm-geist__sp { order: -1; font-size: 1.4em; color: #62c7e8; font-weight: 700; white-space: nowrap; }
+.tk [data-testid="elm-kreis"].elm-geist__por { width: 58px; height: 58px; border-radius: 9px; }
+.tk .tk-slot { position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 4px; padding: 6px 14px 8px; min-width: 0; cursor: pointer; container-type: inline-size; }
+.tk .tk-slot.is-gew, .tk .tk-slot.is-spieler { box-shadow: inset 0 0 0 2px var(--bc-gold); }
+.tk .tk-slot.is-ziel { box-shadow: inset 0 0 0 2px rgba(240, 195, 90, .45); }
+.tk .tk-slot.is-fehl { box-shadow: inset 0 0 0 2px #ff6b66; }
+.tk .tk-slot__ro { display: flex; align-items: baseline; justify-content: center; gap: 8px; min-width: 0; cursor: pointer; }
+.tk .tk-slot__rolle { font-family: var(--schrift-haus); font-size: 1.22em; white-space: nowrap; }
+.tk .tk-slot__satz { color: var(--bc-leise); font-size: .92em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.tk .tk-slot__cap { display: inline-grid; place-items: center; width: 1.4em; height: 1.4em; border-radius: 50%; background: var(--bc-gold); color: #16110a; font-weight: 800; font-size: .85em; }
+.tk .tk-slot__lf, .tk .tk-slot__verl { font-size: .8em; padding: 0 5px; border-radius: 4px; background: rgba(255, 255, 255, .08); white-space: nowrap; }
+.tk .tk-slot__verl { background: rgba(255, 90, 90, .25); }
+.tk .tk-slot__marke { display: inline-flex; align-items: center; gap: 4px; }
+.tk .tk-slot__urteil { font-size: .8em; font-weight: 700; white-space: nowrap; }
+.tk .tk-slot__urteil.is-bester { color: var(--bc-gold); }
+.tk .tk-slot__urteil.is-schont { color: #5fd38d; }
+.tk .tk-slot__raute { width: 8px; height: 8px; transform: rotate(45deg); background: var(--bc-gold); }
+.tk .tk-slot__weg { position: absolute; right: 4px; top: 3px; background: none; border: 0; color: var(--bc-leise); cursor: pointer; opacity: 0; padding: 2px; z-index: 3; }
+.tk .tk-slot:hover .tk-slot__weg, .tk .tk-slot__weg:focus-visible { opacity: 1; }
+.tk .tk-slot__besser { position: absolute; left: 8px; top: 4px; font-size: .78em; color: #5fd38d; white-space: nowrap; z-index: 2; max-width: 40%; overflow: hidden; }
+.tk .tk-slot__haupt { flex: 1; display: flex; align-items: center; gap: 12px; min-width: 0; min-height: 0; }
+.tk .tk-slot__bild { display: flex; flex: none; flex-direction: column; align-items: center; gap: 2px; }
+.tk [data-testid="elm-kreis"].tk-slot__por { width: 76px; height: 76px; border-radius: 10px; }
+.tk .tk-slot__kl { display: none; }
+.tk .tk-slot__wer { display: flex; flex: 1 1 0; flex-direction: column; min-width: 0; line-height: 1.15; }
+.tk .tk-slot__nm { font-family: var(--schrift-haus); font-size: 1.4em; white-space: nowrap; overflow: hidden; }
+.tk .tk-slot__art { order: 2; font-weight: 700; }
+.tk .tk-slot__zahl { flex: none; display: flex; flex-direction: column; align-items: center; padding: 2px 12px; border-radius: 9px; border: 1.5px solid color-mix(in srgb, var(--bc-gold) 55%, transparent); background: rgba(240, 195, 90, .1); color: inherit; cursor: pointer; font: inherit; }
+.tk .tk-slot__zahl strong { font-size: 1.75em; line-height: 1.05; }
+.tk .tk-slot__zahl small { font-size: .68em; color: var(--bc-leise); white-space: nowrap; }
+.tk .tk-slot__zahl.is-verl { border-color: #ff6b66; }
+.tk .tk-slot__fuss { display: flex; align-items: center; flex-wrap: wrap; gap: 3px 14px; }
+.tk .tk-bau { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: .92em; }
+.tk .tk-bau__k { display: inline-flex; align-items: baseline; gap: 3px; white-space: nowrap; }
+.tk .tk-bau__k small { color: var(--bc-leise); }
+.tk .tk-bau__k.is-plus b { color: #5fd38d; }
+.tk .tk-bau__k.is-minus b { color: #ff6b66; }
+.tk .tk-vital { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 2px 12px; margin-left: auto; font-size: .92em; }
+.tk .tk-vital__k { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.tk .tk-vital__k small { color: var(--bc-leise); }
+.tk .tk-vital__k.is-hoch b { color: #ff6b66; }
+.tk .tk-vital__k.is-gelb b { color: #f0c35a; }
+.tk .tk-ersch { position: relative; display: inline-block; width: 52px; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .1); overflow: hidden; }
+.tk .tk-ersch > i { position: absolute; inset: 0 auto 0 0; background: #5fd38d; }
+.tk .tk-ersch > u { position: absolute; top: 0; bottom: 0; background: #f0a040; }
+.tk .tk-slot__leer { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; flex: 1 1 0; align-self: stretch; min-width: 0; border: 1.5px dashed color-mix(in srgb, #ff8b86 55%, transparent); border-radius: 9px; padding: 6px; }
+.tk .tk-slot__offen { color: var(--bc-leise); }
+.tk .tk-slot__tipp { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--bc-linie); border-radius: 8px; background: rgba(255, 255, 255, .04); color: inherit; font: inherit; padding: 4px 10px; cursor: pointer; }
+.tk .tk-slot__tz { font-size: 1.2em; font-weight: 800; color: var(--bc-gold); }
+.tk .elm-aus--slot { position: absolute; left: 6px; top: 6px; z-index: 3; }
+.tk .tk-plaetze.is-eng .tk-slot__satz { display: none; }
+.tk .tk-plaetze.is-eng .tk-slot__haupt { flex-wrap: wrap; align-content: center; gap: 6px 10px; }
+.tk .tk-plaetze.is-eng [data-testid="elm-kreis"].tk-slot__por { width: 56px; height: 56px; }
+.tk .tk-plaetze.is-eng .elm-geist { flex-basis: 100%; justify-content: center; border-top: 1px solid var(--bc-linie); padding-top: 4px; }
+.tk .tk-plaetze.is-eng [data-testid="elm-kreis"].elm-geist__por { width: 36px; height: 36px; }
+.tk .tk-plaetze.is-eng .tk-slot__zahl small { display: none; }
+
+/* Werte des gezogenen oder gewählten Spielers auf diesem Platz */
+.tk .tk-vs { position: absolute; left: 6px; right: 6px; bottom: 4px; z-index: 4; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 3px 14px; padding: 4px 8px; border-radius: 8px; background: rgba(10, 16, 28, .96); border: 1px solid var(--bc-gold); }
+.tk .tk-vs.is-aus { border-color: var(--bc-linie); color: var(--bc-leise); }
+.tk .tk-vs__w, .tk .tk-vs__l { display: inline-flex; align-items: baseline; gap: 5px; font-weight: 700; }
+.tk .tk-vs small { color: var(--bc-leise); font-weight: 500; }
+.tk .tk-vs__setzen { border: 0; border-radius: 6px; background: var(--bc-gold); color: #16110a; font: inherit; font-weight: 800; padding: 2px 10px; cursor: pointer; }
+
+/* ---------- Spieler rechts ---------- */
+.tk .tk-sp { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; overflow-y: auto; overflow-x: hidden; }
+.tk .tk-sp__kopf { display: flex; align-items: center; gap: 10px; }
+.tk .tk-sp__por { width: 62px; height: 62px; border-radius: 10px; flex: none; }
+.tk .tk-sp__wer { min-width: 0; display: flex; flex-direction: column; }
+.tk .tk-sp__nm { font-family: var(--schrift-haus); font-size: 1.75em; white-space: nowrap; overflow: hidden; }
+.tk .tk-sp__kl { display: flex; align-items: center; gap: 10px; font-weight: 700; }
+.tk .tk-sp__moral { display: inline-flex; align-items: center; gap: 4px; }
+.tk .tk-sp__platz { display: flex; align-items: center; gap: 8px; padding: 5px 10px; border-radius: 9px; background: rgba(240, 195, 90, .12); }
+.tk .tk-sp__platz b { font-family: var(--schrift-haus); font-size: 1.2em; }
+.tk .tk-sp__platz strong { margin-left: auto; font-size: 1.5em; color: var(--bc-gold); }
+.tk .tk-sp__dl { margin: 0; display: flex; flex-direction: column; }
+.tk .tk-sp__dl > div { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 3px 0; border-bottom: 1px solid var(--bc-linie); }
+.tk .tk-sp__dl dt { color: var(--bc-leise); }
+.tk .tk-sp__dl dd { margin: 0; display: flex; align-items: center; gap: 7px; font-weight: 700; white-space: nowrap; }
+.tk .tk-sp__dl .tk-muede { width: 60px; }
+.tk .tk-sp__dl dd.is-rot { color: #ff6b66; }
+.tk .tk-sp__dl dd.is-gelb { color: #f0c35a; }
+.tk .tk-sp__h { margin: 2px 0 0; font-size: .82em; letter-spacing: .14em; text-transform: uppercase; color: var(--bc-leise); }
+.tk .tk-sp__raster { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 6px; }
+.tk .tk-sp__sp { display: flex; flex-direction: column; gap: 2px; border-top: 2px solid var(--bc-linie); padding-top: 3px; }
+.tk .tk-sp__sp:nth-child(1) { border-top-color: #ff8b86; }
+.tk .tk-sp__sp:nth-child(2) { border-top-color: #a8e7aa; }
+.tk .tk-sp__sp:nth-child(3) { border-top-color: #a9ccff; }
+.tk .tk-sp__sp:nth-child(4) { border-top-color: #ffd987; }
+.tk .tk-sp__d { display: flex; flex-direction: column; align-items: center; padding: 1px 0; border: 1.5px solid transparent; border-radius: 7px; min-width: 0; }
+.tk .tk-sp__d > span { display: inline-flex; align-items: center; gap: 4px; }
+.tk .tk-sp__d small { font-size: .74em; color: var(--bc-leise); white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.tk .tk-sp__d.is-heute { border-color: var(--bc-gold); background: rgba(240, 195, 90, .1); }
+.tk .tk-sp__danach { display: flex; flex-direction: column; gap: 4px; }
+.tk .tk-sp__dz { display: flex; align-items: center; gap: 8px; }
+.tk .tk-sp__dzn { display: flex; flex-direction: column; min-width: 0; line-height: 1.1; margin-right: auto; }
+.tk .tk-sp__dzn b { font-family: var(--schrift-haus); white-space: nowrap; overflow: hidden; }
+.tk .tk-sp__dzn small { color: var(--bc-leise); }
+.tk .tk-sp__best { display: inline-flex; align-items: center; gap: 4px; background: none; border: 0; color: inherit; font: inherit; cursor: pointer; padding: 0; }
+.tk .tk-sp__bpor { width: 28px; height: 28px; border-radius: 6px; }
+.tk .tk-sp__schonen { align-self: flex-start; background: none; border: 0; padding: 0; color: #62c7e8; font: inherit; font-weight: 700; cursor: pointer; }
+.tk .tk-sp__fuss { margin-top: auto; display: flex; flex-direction: column; gap: 5px; padding-top: 6px; border-top: 1px solid var(--bc-linie); }
+.tk .tk-sp__stand, .tk .tk-sp__mehr { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 8px; }
+.tk .tk-sp__stand button, .tk .tk-sp__mehr button { background: none; border: 0; color: var(--bc-gold); font: inherit; font-weight: 700; cursor: pointer; padding: 0; }
+.tk .tk-sp__mehr button { color: var(--bc-leise); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.tk .tk-sp__stand button.is-warn { color: #f0a040; }
+
+/* ---------- Unten: Karten, Kapitän ---------- */
+.tk .tk-karten { flex: 1; min-width: 0; }
+.tk .tk-karten .elm-hand { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; }
+.tk .tk-karten .elm-hand__kopf { flex-basis: 100%; }
+.tk .tk-karten .elm-hand__zeile { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.tk .tk-karten .elm-hand__reihe { display: none; }
+.tk .tk-karten .elm-hand__karten { display: flex; flex-wrap: wrap; gap: 5px; }
+.tk .tk-wahl { flex: none; display: flex; flex-direction: column; justify-content: center; gap: 4px; max-width: 34%; }
+.tk .tk-wahl .elm-capwahl { max-width: 16em; }
+.tk .tk-status { display: flex; align-items: center; gap: 8px; font-size: .9em; white-space: nowrap; }
+.tk .tk-status .elm-weg { color: var(--bc-leise); }
+
+.tk-details .elm-kb { max-height: 70vh; overflow-y: auto; }
+
+@media (max-width: 1599px) {
+  .tk .tk-work { grid-template-columns: minmax(0, 11fr) minmax(0, 11fr) minmax(0, 7fr); }
+  .tk .tk-slot__satz { display: none; }
+}
+
+@media (max-width: 1100px) {
+  .bc.tk { height: auto; overflow: visible; }
+  .tk .tk-work { display: flex; flex-direction: column; }
+  .tk .tk-plaetze, .tk .tk-plaetze.is-eng { grid-template-columns: minmax(0, 1fr); grid-auto-rows: auto; }
+  .tk .tk-unten, .tk .tk-reiter { flex-wrap: wrap; }
+}
+
+/* Porträts: SpielerKreis bringt eigene Maße mit, hier gelten die der Taktikseite. */
+.tk [data-testid="elm-kreis"].tk-sp__por { width: 62px; height: 62px; }
+.tk [data-testid="elm-kreis"].tk-sp__bpor { width: 28px; height: 28px; }
+
+/* BcPanel legt einen eigenen Körper um den Inhalt: die Plätze bekommen die ganze Höhe. */
+.tk .tk-mitte > .bc-pan__koerper { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px; padding: 0; overflow: hidden; }
+/* Echtes Porträt füllt den Kreis (die Regel der alten Seite gilt nur für ihre eigenen Klassen). */
+.tk [data-testid="elm-kreis"] { position: relative; display: grid; place-items: center; overflow: hidden; flex: none; font-weight: 700; background: #131c2d; }
+.tk [data-testid="elm-kreis"] > img:not(.elm-kreis__fig) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.tk .tk-wahl > div:not(.tk-status) { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; }
+.tk .tk-wahl .bc-gk { white-space: nowrap; margin: 0; }
+.tk .tk-karten .elm-hand { border-top: 0; padding: 0; }
+.tk .tk-karten { align-self: center; }
+
+/* Farbe der Zahl sagt selbst, wie stark sie ist (Skizze): dieselben Stufen wie überall. */
+.tk .tk-zelle strong.tk-farbe { color: var(--tk-f, inherit); padding: 0 .35em; border-radius: .3em; background: color-mix(in srgb, var(--tk-f, transparent) 14%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tk-f, transparent) 55%, transparent); }
+.tk .tk-slot__zahl.tk-farbe { border-color: color-mix(in srgb, var(--tk-f, var(--bc-gold)) 65%, transparent); background: color-mix(in srgb, var(--tk-f, var(--bc-gold)) 13%, transparent); }
+.tk .tk-slot__zahl.tk-farbe strong { color: var(--tk-f, inherit); }
+.tk .tk-slot__zahl.tk-farbe.is-verl { border-color: #ff6b66; }
+
+/* Große Monitore (2560×1440): größere Schrift und Porträts, damit die Fläche genutzt wird. */
+@media (min-width: 2200px) and (min-height: 1200px) {
+  .tk .tk-work, .tk .tk-reiter { font-size: 1.2em; }
+  .tk [data-testid="elm-kreis"].tk-slot__por { width: 76px; height: 76px; }
+  .tk [data-testid="elm-kreis"].tk-sp__por { width: 88px; height: 88px; }
+}
+
+/* Disziplin-Zeichen sind dunkel gezeichnet: auf der dunklen Seite aufhellen, Farbe bleibt. */
+.tk .disz-ikon, .tk .tk-reiter__ic { filter: brightness(2.5) saturate(1.25); }
+/* Das Regel-Zeichen steht in der Info-Zeile, nicht unten links über den Formkarten. */
+.tk .tk-info .elm-hinw { position: static; inset: auto; margin: 0; }
+/* Gegner ohne eigenen Kasten: steht wie in der Skizze in derselben Zeile wie unser Wert. */
+.tk .tk-duell .elm-geist { border: 0; background: none; box-shadow: none; padding: 0; }
+.tk .tk-plaetze.is-eng .tk-duell .elm-geist { border-top: 1px solid var(--bc-linie); padding-top: 4px; border-radius: 0; }
+
+/* Die Mitte ist die Hauptsache (Chris, 02.01.): Kader und Spieler schmaler, Plätze deutlich größer. */
+.tk .tk-work { grid-template-columns: minmax(0, 52fr) minmax(0, 92fr) minmax(0, 32fr); }
+.tk .tk-slot__rolle { font-size: 1.4em; }
+.tk .tk-slot__satz { font-size: 1em; }
+.tk [data-testid="elm-kreis"].tk-slot__por { width: 104px; height: 104px; }
+.tk [data-testid="elm-kreis"].elm-geist__por { width: 88px; height: 88px; }
+.tk .tk-slot__nm { font-size: 1.85em; }
+.tk .tk-slot__art { font-size: 1.1em; }
+.tk .tk-slot__zahl { padding: 4px 16px; }
+.tk .tk-slot__zahl strong { font-size: 2.4em; }
+.tk .elm-geist { flex-basis: 40%; }
+.tk .elm-geist__txt b { font-size: 1.5em; }
+.tk .elm-geist__sp { font-size: 1.9em; }
+.tk .tk-bau, .tk .tk-vital { font-size: 1.06em; }
+.tk .tk-plaetze.is-eng [data-testid="elm-kreis"].tk-slot__por { width: 76px; height: 76px; }
+.tk .tk-plaetze.is-eng [data-testid="elm-kreis"].elm-geist__por { width: 52px; height: 52px; }
+.tk .tk-plaetze.is-eng .tk-slot__nm { font-size: 1.5em; }
+.tk .tk-plaetze.is-eng .tk-slot__zahl strong { font-size: 2em; }
+.tk .tk-plaetze.is-eng .elm-geist__txt b { font-size: 1.3em; }
+.tk .tk-plaetze.is-eng .elm-geist__sp { font-size: 1.5em; }
+/* Rechts: der freie Platz unten geht an die zwanzig Disziplinen und den nächsten Spieltag. */
+@media (min-height: 1000px) {
+  .tk .tk-sp__sp { gap: 8px; padding-top: 6px; }
+  .tk .tk-sp__d { padding: 4px 0; }
+  .tk .tk-sp__danach { gap: 10px; }
+  .tk [data-testid="elm-kreis"].tk-sp__bpor { width: 36px; height: 36px; }
+}
+@media (max-width: 1599px) {
+  .tk [data-testid="elm-kreis"].tk-slot__por { width: 72px; height: 72px; }
+  .tk [data-testid="elm-kreis"].elm-geist__por { width: 52px; height: 52px; }
+  .tk .tk-slot__nm { font-size: 1.4em; }
+  .tk .tk-slot__zahl strong { font-size: 1.8em; }
+  .tk .elm-geist__txt b { font-size: 1.15em; }
+  .tk .elm-geist__sp { font-size: 1.4em; }
+}
+@media (min-width: 2200px) and (min-height: 1200px) {
+  .tk [data-testid="elm-kreis"].tk-slot__por { width: 140px; height: 140px; }
+  .tk [data-testid="elm-kreis"].elm-geist__por { width: 112px; height: 112px; }
+  .tk .tk-plaetze.is-eng [data-testid="elm-kreis"].tk-slot__por { width: 104px; height: 104px; }
+  .tk .tk-plaetze.is-eng [data-testid="elm-kreis"].elm-geist__por { width: 70px; height: 70px; }
+}
+@media (min-height: 1000px) {
+  .tk [data-testid="elm-kreis"].tk-sp__bpor { width: 28px; height: 28px; }
+  .tk .tk-sp__sp { gap: 12px; }
+  .tk .tk-sp__d { padding: 5px 0; }
+  .tk .tk-sp__dz { gap: 5px; }
+  .tk .tk-sp__dzn { flex: none; }
+}
+.tk .elm-geist__txt { padding-right: .35em; }
+@media (min-width: 1101px) and (max-width: 1599px) {
+  .tk .tk-work { grid-template-columns: minmax(0, 10fr) minmax(0, 14fr) minmax(0, 7fr); }
+}
+@media (max-width: 1799px) {
+  .tk [data-testid="elm-kreis"].tk-sp__bpor { width: 22px; height: 22px; }
+  .tk .tk-sp__dz { gap: 3px; }
+  .tk .tk-sp__dz .disz-ikon { display: none !important; }
+}

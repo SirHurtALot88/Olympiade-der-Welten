@@ -1699,7 +1699,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
             return { label: "Zum Draft", title: "Der Draft wartet auf dich", statusClass: "is-ready", onClick: startErledigt ? () => geheZuStartSchritt("draft") : ligaDraftTor.oeffnen };
           }
           if (quelle === "einsatzliste" && einsatzlisteAbgabe) {
-            return { label: einsatzlisteAbgabe.label, title: einsatzlisteAbgabe.title, statusClass: einsatzlisteAbgabe.statusClass, onClick: einsatzlisteAbgabe.onClick, busy: einsatzlisteAbgabe.busy, plan: taktPlan };
+            return { label: einsatzlisteAbgabe.label, title: einsatzlisteAbgabe.title, statusClass: einsatzlisteAbgabe.statusClass, onClick: einsatzlisteAbgabe.onClick, busy: einsatzlisteAbgabe.busy, zusatz: einsatzlisteAbgabe.hinweis, plan: taktPlan };
           }
           if (quelle === "arena-vorspiel" && arenaTakt) {
             return { label: arenaTakt.label, title: arenaTakt.title, statusClass: arenaTakt.statusClass, onClick: arenaTakt.onClick, busy: arenaTakt.busy, plan: taktPlan };
@@ -1837,7 +1837,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
             // Historie: die Reiter stehen im Kopf der Seite (HistorieKopf).
             null
           ) : activeView === "lineup" || activeView === "lineupV2" ? (
-            // Taktik/Form-Bilanz stehen im Kopf der Ansicht selbst (TaktikReiter).
+            // Die Reiter (Disziplinen, Form-Bilanz) stehen in der einen Reiter-Zeile der Seite selbst (TaktikReiter).
             null
           ) : activeView === "inboxV2" ? (
             // EIN Filtersystem (Audit I1): Die äußeren Kategorie-Reiter sind weg — sie

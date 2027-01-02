@@ -857,3 +857,6 @@ button.fb-chip:hover {
     padding: 0 0 1rem;
   }
 }
+
+/* Kleiner Zusatz im Weiter-Knopf (Taktik: „2 Plätze frei“). */
+.foundation-takt-knopf .foundation-takt-zusatz { font-style: normal; font-size: .68em; font-weight: 600; opacity: .82; line-height: 1.05; max-width: 5.5em; text-align: center; flex: none; }

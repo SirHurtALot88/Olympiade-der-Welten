@@ -144,7 +144,8 @@ describe("Form-Bilanz: Anschluss an Taktik, Router und Mehrspieler", () => {
     const shell = quelle("app/foundation/FoundationShellRouterBody.tsx");
     // Chris 02.01.: die Reiter stehen im Kopf der Ansicht (TaktikReiter), nicht in einer eigenen Zeile der Shell.
     expect(quelle("app/foundation/shared/TaktikReiter.tsx")).toContain("TAKTIK_REITER.map(");
-    expect(quelle("app/foundation/legacy-lineup-lab/EinsatzlisteKopf.tsx")).toContain("<TaktikReiter");
+    // Neue Taktikseite: „Form-Bilanz“ steht dort in der Reiter-Zeile neben den beiden Disziplinen.
+    expect(quelle("app/foundation/legacy-lineup-lab/EinsatzlisteModern.tsx")).toContain("onClick: props.onFormBilanz");
     expect(quelle("app/foundation/form-bilanz/FormBilanzModern.tsx")).toContain("<TaktikReiter");
     expect(quelle("lib/foundation/suche-ziele.ts")).toContain('{ id: "formBilanz", label: "Form-Bilanz" }');
     expect(shell).toContain("<FormBilanzModern gameState={gameState} teamId={activeManagerTeamId} />");
