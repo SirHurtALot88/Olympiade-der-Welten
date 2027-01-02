@@ -11,6 +11,7 @@
 
 import { deltaKlasse } from "@/components/foundation/broadcast/Delta";
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { merkeSprung, useSprungZiel } from "@/lib/foundation/sprung";
 
 import PlayerPixelSprite from "@/app/foundation/PlayerPixelSprite";
 import { PassendText } from "@/components/foundation/PassendText";
@@ -1769,6 +1770,14 @@ export default function TrainingModern(props: TrainingModernProps) {
   // Stand vor „Alle auf Wunschstufe“, je Team (Mehrspieler: ein Teamwechsel nimmt ihn nicht mit).
   const [wunschVorher, setWunschVorher] = useState<{ teamId: string; stufen: Array<[string, PlayerTrainingMode]> } | null>(null);
   const [legendeOffen, setLegendeOffen] = useState(false);
+  // Sprung-Karte (02.01.): ein Klick auf Belastung oder Verletzung holt genau diesen Spieler „Im Blick“. Einmalig.
+  const sprung = useSprungZiel();
+  useEffect(() => {
+    if (sprung?.art !== "training" || !playerRows.some((row) => row.player.id === sprung.playerId)) return;
+    setAnsicht("kader");
+    setGewaehlt(sprung.playerId);
+    merkeSprung(null);
+  }, [sprung, playerRows, setAnsicht, setGewaehlt]);
   const wurzelRef = useRef<HTMLDivElement | null>(null);
   useFesteTipps(wurzelRef);
   const saveId = useFoundationStateOptional()?.activeSaveId ?? null;

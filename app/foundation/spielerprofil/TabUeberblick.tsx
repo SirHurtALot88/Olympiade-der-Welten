@@ -482,6 +482,7 @@ export function TabUeberblick({
             <StartRolle data={data} modell={modell} felder={felder} rolle={rolle} onDepthChart={onDepthChart} />
           </div>}
           <StartLeistung
+            playerId={data.playerId}
             modell={modell}
             felder={felder}
             leistung={data.ausland ? null : leistung}

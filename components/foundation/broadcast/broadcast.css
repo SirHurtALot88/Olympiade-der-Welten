@@ -361,6 +361,22 @@ body > .bc-hk * {
   text-decoration-thickness: 0.08em;
 }
 
+/* Sprung-Karte: anklickbare Zahl, Zeile oder Kachel (`sprungEigenschaften`). Nur Zeiger und Rahmen, kein Layout. */
+.bc [data-sprung-link] {
+  cursor: pointer;
+}
+.bc [data-sprung-link]:hover,
+.bc [data-sprung-link]:focus-visible {
+  outline: 1px solid var(--bc-gold);
+  outline-offset: 1px;
+}
+/* Die angesprungene Stelle auf der Zielseite. */
+.bc [data-sprung-markiert] {
+  outline: 2px solid var(--bc-gold);
+  outline-offset: -2px;
+  background-color: color-mix(in srgb, var(--bc-gold) 16%, transparent);
+}
+
 /* ---------- Knöpfe ---------- */
 .bc-btn {
   flex: none;

@@ -1,7 +1,8 @@
 "use client";
 
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { merkeSprung, useSprungZiel } from "@/lib/foundation/sprung";
 import { vertragLaeuftAus } from "@/lib/contracts/vertragslaufzeit";
 import { getInitials } from "@/lib/foundation/tabs/foundation-format-render-helpers";
 
@@ -1093,6 +1094,16 @@ export default function TrainingCompactNewLook({
    */
   const [simulationMode, setSimulationMode] = useState<PlayerTrainingMode | null>(null);
   const sortedPlayerRows = useMemo(() => sortTrainingPlayerRows(playerRows, sortKey), [playerRows, sortKey]);
+  // Sprung-Karte (02.01.): ein Klick auf Belastung oder Verletzung klappt hier genau diesen Spieler auf. Einmalig, dann vergessen.
+  const sprung = useSprungZiel();
+  useEffect(() => {
+    if (sprung?.art !== "training") return;
+    const row = playerRows.find((zeile) => zeile.player.id === sprung.playerId);
+    if (!row) return;
+    setExpandedEntryId(row.entryId);
+    merkeSprung(null);
+    window.setTimeout(() => document.getElementById(`training-player-${sprung.playerId}`)?.scrollIntoView?.({ block: "center" }), 100);
+  }, [sprung, playerRows]);
   const modeSegments = useMemo(
     () =>
       buildTrainingModeSegments(
