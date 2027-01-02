@@ -4,7 +4,7 @@
 
 ## Die eine Liste
 
-`lib/contracts/vertrags-punkte.ts`, `VERTRAGS_PUNKTE`: Gehalt, Laufzeit, Vertragsform, Werbeklausel, Handgeld, Rolle, Ausstiegsklausel, Einsatzprämie. Kauf, Draft, Verlängern und Vertragslose bieten dieselben Punkte an. Gerechnet und gebucht wird für alle Tische in `lib/contracts/vertrags-punkte-rechnung.ts` (`rechneVertragsPunkte`, `wendeVertragsPunkteAn`), angezeigt von `VertragsPunkteFeld.tsx`. Keine eigenen Zahlen: Rolle aus `kaderrolle.ts`, Klausel und Prämie aus `spieler-klauseln.ts`/`klauseln.ts` wie beim Kauf. Siegbonus gibt es je Spieler am Tisch nicht (nur die teamweite Siegprämie im Büro).
+`lib/contracts/vertrags-punkte.ts`, `VERTRAGS_PUNKTE`: Gehalt, Laufzeit, Vertragsform, Werbeklausel, Handgeld, Rolle, Ausstiegsklausel, Einsatzprämie. Kauf, Draft, Verlängern und Vertragslose bieten dieselben Punkte an. Gerechnet und gebucht wird für alle Tische in `lib/contracts/vertrags-punkte-rechnung.ts` (`rechneVertragsPunkte`, `wendeVertragsPunkteAn`), angezeigt von `VertragsPunkteFeld.tsx`. Keine eigenen Zahlen: Rolle aus `kaderrolle.ts`, Klausel und Prämie aus `spieler-klauseln.ts`/`klauseln.ts` wie beim Kauf. Siegbonus gibt es je Spieler am Tisch nicht (nur die teamweite Siegprämie im Büro). Am Spieler-Tisch ist die Höhe der Ausstiegsklausel frei in den Stufen des Servers wählbar (Regler, 1,3- bis 2-fach), darunter stehen die Gehälter je Saison mit Summe (dieselbe Verteilung wie bei der Unterschrift, `verteileJahresgehalt`).
 
 ## Die vier Wege (`VERTRAGS_WEGE`)
 

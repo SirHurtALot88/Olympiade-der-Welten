@@ -18,6 +18,7 @@ import {
   spielerTischEinZug,
   spielerTischLesen,
 } from "@/lib/contracts/spieler-tisch";
+import { verteileJahresgehalt } from "@/lib/market/contract-shape-weights";
 import { tischAnsicht } from "@/lib/contracts/spieler-tisch-ansicht";
 import { erwarteteRolleImTeam } from "@/lib/contracts/tisch-vertragspunkte";
 import * as renewal from "@/lib/contracts/contract-renewal-service";
@@ -332,6 +333,18 @@ describe("Spieler-Tisch am Spielstand", () => {
     expect(s.stand().gameState.seasonState.spielerTisch?.["A-A|p1"]?.phase).toBe("einig");
     expect(eintrag.negotiatedAnnualSalary).toBeCloseTo(eins.verlangt, 2);
     expect(spielerTischBieten({ save: s.stand(), persistence: s.persistence, ...s.ref, angebot: { laufzeit: 3 } })).toMatchObject({ ok: false, grund: "schon_einig" });
+  });
+
+  it("Gehälter je Saison am Tisch sind die gebuchten (alle Formen)", () => {
+    for (const form of ["front_loaded", "balanced", "back_loaded"] as const) {
+      const s = spiel();
+      const a = spielerTischLesen({ save: s.stand(), ...s.ref, angebot: { laufzeit: 3, form } });
+      if (!a.ok) throw new Error(a.grund);
+      const gebot = Math.round((a.ansicht.verlangt! + 0.37) * 100) / 100;
+      const r = spielerTischBieten({ save: s.stand(), persistence: s.persistence, ...s.ref, angebot: { laufzeit: 3, form, gehalt: gebot } });
+      if (!r.ok) throw new Error(`${r.grund} ${r.sperren}`);
+      expect(s.stand().gameState.rosters[0]!.yearlySalarySchedule!.map((z) => z.salary)).toEqual(verteileJahresgehalt(gebot, 3, form));
+    }
   });
 
   it("die genannte Zahl geht durch Vorschau und Unterschrift", () => {

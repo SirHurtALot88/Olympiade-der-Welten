@@ -132,3 +132,14 @@
 .stt-neben dd{text-align:right;font-weight:600;color:#fff}
 /* Bild-Link ins Profil (02.01.): der Link hat keinen eigenen Kasten, das Bild liegt wie vorher. */
 .bc-name.durch-link { display: contents !important; }
+
+.stt-klausel{flex:3 1 0;min-width:0;gap:calc(10 * var(--s))}
+.stt-klausel output{min-width:calc(150 * var(--s));font-size:calc(22 * var(--s));white-space:nowrap}
+.stt-klausel.aus input,.stt-klausel.aus output{opacity:.45}
+.stt-wunschzeile .stt-klausel{flex:1 1 100%}
+.stt-plan{display:flex;justify-content:flex-end;gap:calc(22 * var(--s));padding:calc(7 * var(--s)) 0;border-bottom:1px solid #1d2430}
+.stt-plan span{display:flex;align-items:baseline;gap:calc(7 * var(--s))}
+.stt-plan small{color:#9aa3b4;font-size:calc(14 * var(--s))}
+.stt-plan b{font-size:calc(20 * var(--s));font-weight:600;color:#e9e4d6}
+.stt-plan .summe{padding-left:calc(20 * var(--s));border-left:1px solid #2f394c}
+.stt-plan .summe b{color:#f0c35a}

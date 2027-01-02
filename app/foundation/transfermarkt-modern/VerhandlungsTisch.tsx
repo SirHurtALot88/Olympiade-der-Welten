@@ -1145,7 +1145,7 @@ export default function VerhandlungsTisch(props: TischProps) {
               {klauselSatz ? <div className="lz-satz" data-testid="tisch-abstiegsklausel">{klauselSatz}</div> : null}
               {plan.length > 0 && (
                 <>
-                  <h4>Gehalt je Saison der Laufzeit</h4>
+                  <h4 data-testid="tisch-plan-summe">Gehalt je Saison der Laufzeit · Summe {de(planGehaelter.reduce((s, x) => s + x, 0), 1)}</h4>
                   <div className="treppe">
                     {plan.map((j, i) => (
                       <div key={i}>

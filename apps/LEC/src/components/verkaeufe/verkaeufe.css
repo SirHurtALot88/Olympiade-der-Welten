@@ -36,3 +36,62 @@
 .vk-legende .l-umsatz { background: var(--accent-soft); } .vk-legende .l-netto { background: var(--accent); } .vk-legende .l-gewinn { background: var(--good); }
 .vk-table tr.jahr td { background: var(--panel2); font-weight: 700; border-top: 2px solid var(--border); }
 .vk-table tr.jahr button { background: none; border: 0; color: inherit; font: inherit; cursor: pointer; padding: 6px 0; }
+
+/* Neu 02.01.2027: Monat auf einen Blick, Treppe, Schnellformular, Handy-Karten */
+.vk-blick, .vk-eintrag { background: var(--panel); border: 1px solid var(--border); border-radius: var(--r); padding: 14px 16px; box-shadow: var(--shadow); display: grid; gap: 10px; }
+.vk-blick-kopf { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.vk-blick h2 { margin: 0; font-size: 1.15rem; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.vk-tag { font-size: 0.72rem; font-weight: 600; color: var(--accent-ink); background: var(--accent-soft); border-radius: 999px; padding: 2px 10px; }
+.vk-wahl { font-size: 0.78rem; color: var(--muted); display: flex; gap: 8px; align-items: center; }
+.vk-wahl select, .vk-felder input { font: inherit; color: inherit; background: var(--panel2); border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; }
+.vk-blick-raster { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+.vk-gross { background: var(--panel2); border: 1px solid var(--line); border-radius: var(--r-sm); padding: 12px 14px; }
+.vk-gross .t { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+.vk-gross .w { font-size: 1.9rem; font-weight: 750; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.vk-gross .w.neg { color: var(--crit); }
+.vk-vgls { display: flex; flex-direction: column; gap: 2px; font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
+.vk-vgl.gut { color: var(--good); } .vk-vgl.schlecht { color: var(--crit); }
+.vk-ampel { display: inline-block; width: fit-content; padding: 1px 10px; border-radius: 999px; font-weight: 650; background: var(--good-bg); color: var(--good); }
+.vk-ampel.achtung { background: var(--warn-bg); color: var(--warn); } .vk-ampel.schlecht { background: var(--crit-bg); color: var(--crit); }
+.vk-urteil { margin: 0; font-size: 0.95rem; }
+.vk-h3 { margin: 4px 0 0; font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); }
+.vk-treppe { display: grid; gap: 4px; }
+.vk-stufe { display: grid; grid-template-columns: minmax(150px, 260px) 1fr 110px; gap: 10px; align-items: center; font-size: 0.86rem; }
+.vk-stufe .l small { color: var(--muted); }
+.vk-stufe .vk-bar { background: var(--line); border-radius: 6px; height: 14px; overflow: hidden; }
+.vk-stufe .vk-bar i { display: block; height: 100%; border-radius: 6px; background: var(--market); }
+.vk-stufe.start .vk-bar i { background: var(--faint); } .vk-stufe.abzug .vk-bar i { background: var(--warn); opacity: 0.75; }
+.vk-stufe.zwischen .vk-bar i { background: var(--accent); } .vk-stufe.ende .vk-bar i { background: var(--good); } .vk-stufe .vk-bar i.neg { background: var(--crit); }
+.vk-stufe .v { text-align: right; font-variant-numeric: tabular-nums; font-weight: 650; }
+.vk-stufe.zwischen, .vk-stufe.ende { font-weight: 700; }
+.vk-bst-sub { margin: 0; font-size: 0.8rem; color: var(--muted); }
+.vk-felder { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+.vk-felder label { display: grid; gap: 3px; font-size: 0.8rem; font-weight: 600; }
+.vk-felder small { font-weight: 400; color: var(--muted); font-size: 0.72rem; }
+.vk-felder input { text-align: right; font-variant-numeric: tabular-nums; font-size: 1rem; }
+.vk-felder input:focus { outline: 2px solid var(--accent); }
+.vk-aenderung { margin: 0; padding-left: 18px; font-size: 0.84rem; } .vk-aenderung .neg { color: var(--crit); }
+.vk-btn.primaer { background: var(--accent); color: #fff; border-color: var(--accent); }
+.vk-btn:disabled { opacity: 0.5; cursor: default; }
+.vk-ok { color: var(--good); font-weight: 600; }
+.vk-karten { display: none; }
+.vk-abgleich { background: var(--panel); border: 1px solid var(--border); border-radius: var(--r-sm); padding: 8px 12px; font-size: 0.84rem; }
+.vk-abgleich summary { cursor: pointer; font-weight: 600; }
+.vk-mini { border-collapse: collapse; width: 100%; margin-top: 8px; font-variant-numeric: tabular-nums; }
+.vk-mini th, .vk-mini td { padding: 4px 8px; border-bottom: 1px solid var(--line); text-align: right; } .vk-mini th:first-child, .vk-mini td:first-child { text-align: left; }
+.vk-mini .neg { color: var(--crit); }
+@media (max-width: 720px) {
+  .vk-blick, .vk-eintrag { padding: 12px; }
+  .vk-blick-raster { grid-template-columns: 1fr 1fr; } .vk-gross:last-child { grid-column: 1 / -1; } .vk-gross .w { font-size: 1.35rem; }
+  .vk-stufe { grid-template-columns: 1fr 90px; } .vk-stufe .vk-bar { grid-column: 1 / -1; grid-row: 2; height: 8px; }
+  .vk-scroll, .vk-table { display: none; }
+  .vk-karten { display: grid; gap: 10px; }
+  .vk-karte { background: var(--panel); border: 1px solid var(--border); border-radius: var(--r-sm); padding: 10px 12px; display: grid; gap: 4px; }
+  .vk-karte h4 { margin: 0 0 4px; font-size: 0.95rem; }
+  .vk-karte .zeile { display: flex; justify-content: space-between; align-items: center; font-size: 0.86rem; gap: 10px; }
+  .vk-karte .zeile .neg { color: var(--crit); }
+  .vk-karte .ein { background: var(--accent-soft); border-radius: 6px; width: 120px; }
+  .vk-karte .ein input { width: 100%; border: 0; background: transparent; color: inherit; font: inherit; text-align: right; padding: 5px 8px; }
+}
+.vk-tag.auto { background: var(--market-bg); color: var(--market); }
+.vk-table td.ein.auto, .vk-karte .ein.auto { background: var(--market-bg); font-style: italic; }
