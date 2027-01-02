@@ -1,6 +1,8 @@
 "use client";
 
 import { DisziplinIkon } from "@/app/foundation/DisciplineIcon";
+import { sprungEigenschaften } from "@/components/foundation/broadcast";
+import type { SprungZiel } from "@/lib/foundation/sprung";
 import { HoverKarte } from "@/components/foundation/broadcast/HoverKarte";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
 import type { RolleStart } from "@/lib/foundation/spielerprofil-leistung-modell";
@@ -30,6 +32,7 @@ export function StartRolle({
   /** Öffnet den Depth Chart des Teams; fehlt der Aufrufer (großes Profil im Drawer), fehlt der Knopf. */
   onDepthChart?: () => void;
 }) {
+  const einsaetze = (disziplinId: string): SprungZiel | null => (data.ausland ? null : { art: "profil", playerId: data.playerId, reiter: "performance", disziplinId });
   const wertVon = new Map(data.disciplineValues.map((zeile) => [zeile.id, zeile] as const));
   return (
     <Tafel
@@ -88,7 +91,7 @@ export function StartRolle({
                       }
                     >
                       {(p) => (
-                        <span {...p} className={`sps-zf${eintrag.stamm ? " is-stamm" : ""}${eintrag.nummerEins ? " is-eins" : ""}`} data-disziplin={eintrag.disziplinId}>
+                        <span {...p} {...sprungEigenschaften(einsaetze(eintrag.disziplinId), "")} className={`sps-zf${eintrag.stamm ? " is-stamm" : ""}${eintrag.nummerEins ? " is-eins" : ""}`} data-disziplin={eintrag.disziplinId}>
                           <DisziplinIkon disciplineId={eintrag.disziplinId} label={modell.disziplinLabel(eintrag.disziplinId)} size="1.3em" rand="0" />
                         </span>
                       )}
@@ -108,7 +111,7 @@ export function StartRolle({
             <div className="sps-leer">Kein Einsatz mehr: Karriereende.</div>
           ) : rolle.naechste.length > 0 ? (
             rolle.naechste.map((eintrag) => (
-              <div key={`${eintrag.spieltag}-${eintrag.disziplinId}`} className="sps-nx">
+              <div key={`${eintrag.spieltag}-${eintrag.disziplinId}`} className="sps-nx" {...sprungEigenschaften(einsaetze(eintrag.disziplinId), "Seine Einsätze in dieser Disziplin")}>
                 <small>{eintrag.heute ? "Heute" : `ST ${eintrag.spieltag}`}</small>
                 <DisziplinIkon disciplineId={eintrag.disziplinId} label={modell.disziplinLabel(eintrag.disziplinId)} size="1.2em" rand="0" />
                 <b>{modell.disziplinLabel(eintrag.disziplinId)}</b>

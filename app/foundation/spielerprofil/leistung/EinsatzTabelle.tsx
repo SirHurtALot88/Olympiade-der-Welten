@@ -5,7 +5,7 @@
  * Auflistung im Hover. Spieltage ohne Einsatz sagen in einer breiten Zeile, warum. Kommende Erwartungen sind Schätzungen
  * (gestrichelt und blass). Gezeigt wird der GEBUCHTE Platz (`platz`), nie `platzNachPp`.
  */
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { DisziplinIkon } from "@/app/foundation/DisciplineIcon";
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
@@ -23,7 +23,8 @@ import {
   type LeistungSpalte,
 } from "@/lib/foundation/spielerprofil-leistung-ansicht";
 import type { SaisonLeistung, SaisonLeistungVerletzung, SaisonZeile } from "@/lib/foundation/spielerprofil-leistung-saison";
-import { spieltagNummer } from "@/lib/foundation/spielerprofil-modell";
+import { spieltagNummer, type AchseId } from "@/lib/foundation/spielerprofil-modell";
+import type { ProfilMarke } from "@/lib/foundation/sprung";
 
 import { FARBE } from "../../KlassenFarbTag";
 import { HoverListe, type HoverZeile } from "../gemeinsam/HoverListe";
@@ -78,9 +79,14 @@ export type EinsatzTabelleProps = {
   wahl?: ReactNode;
   /** Frühere Saison: Summenzeile „Saison gesamt“ statt „Saison bisher“. */
   abgeschlossen?: boolean;
+  /** Sprung-Karte: nur ein Bereich bzw. eine Disziplin, oder ein Spieltag aufgeklappt. */
+  marke?: ProfilMarke | null;
+  achseVon?: (disziplinId: string) => AchseId | string;
+  onFilterAus?: () => void;
+  onEignung?: (disziplinId: string) => void;
 };
 
-export function EinsatzTabelle({ leistung: l, gameState, name, saisonName, aktuellerSpieltag, label, eignungsFeld, feldName, verletzungen, leer, onOpenBestenliste, wahl, abgeschlossen }: EinsatzTabelleProps) {
+export function EinsatzTabelle({ leistung: l, gameState, name, saisonName, aktuellerSpieltag, label, eignungsFeld, feldName, verletzungen, leer, onOpenBestenliste, wahl, abgeschlossen, marke, achseVon, onFilterAus, onEignung }: EinsatzTabelleProps) {
   const [sort, setSort] = useState<{ spalte: LeistungSpalte; richtung: Richtung }>({ spalte: "st", richtung: 1 });
   const onSort = (spalte: LeistungSpalte) =>
     setSort((alt) => ({ spalte, richtung: alt.spalte === spalte ? (alt.richtung === 1 ? -1 : 1) : ERSTE_RICHTUNG[spalte] }));
@@ -91,7 +97,24 @@ export function EinsatzTabelle({ leistung: l, gameState, name, saisonName, aktue
   const istHeute = (z: SaisonZeile) => z.art === "heute" || (z.spieltag === aktuellerSpieltag && z.art !== "gespielt" && z.ppGesamt == null);
   const hinweisText = (z: SaisonZeile) =>
     !z.disziplinId && z.art !== "gespielt" ? null : zeilenHinweise(z, istHeute(z))[0]?.text ?? null;
-  const zeilen = sortiereZeilen(l.zeilen, sort.spalte, sort.richtung, { label, hinweis: hinweisText });
+  // Sprung-Karte: Filter auf Bereich oder Disziplin (auch geplante Einsätze zählen mit), Spieltag wird aufgeklappt.
+  const filterDisziplin = marke?.disziplinId ?? null;
+  const filterBereich = marke?.bereich ?? null;
+  const passt = (z: SaisonZeile) => {
+    const ids = z.disziplinId ? [z.disziplinId as string] : (z.disziplinen as string[]);
+    if (filterDisziplin) return ids.includes(filterDisziplin);
+    if (filterBereich) return ids.some((id) => achseVon?.(id) === filterBereich);
+    return true;
+  };
+  const gefiltert = Boolean(filterDisziplin || filterBereich);
+  const zeilen = sortiereZeilen(l.zeilen, sort.spalte, sort.richtung, { label, hinweis: hinweisText }).filter(passt);
+  const gefilterteEinsaetze = gefiltert ? zeilen.filter((z) => z.art === "gespielt") : [];
+  const offenerSpieltag = marke?.spieltag ?? null;
+  const offeneZeile = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    offeneZeile.current?.scrollIntoView?.({ block: "nearest" });
+  }, [offenerSpieltag]);
+  const bereichName: Record<string, string> = { pow: "Power", spe: "Speed", men: "Mental", soc: "Social" };
   const vorZeile = new Map(l.zeilen.map((z, i) => [z.schluessel, l.zeilen[i - 1] ?? null] as const));
 
   const besser = (istBest: boolean, inhalt: ReactNode) => (istBest ? <span className="spl-best">{inhalt}</span> : inhalt);
@@ -438,7 +461,7 @@ export function EinsatzTabelle({ leistung: l, gameState, name, saisonName, aktue
   const zelle = (z: SaisonZeile, i: number, inhalt: ReactNode) => {
     const s = SPALTEN[i];
     return s ? (
-      <span key={s[0]} role="cell" className={s[3] || undefined}>
+      <span key={s[0]} role="cell" className={s[3] || undefined} data-sprung={s[0] === "form" ? "form" : undefined}>
         {inhalt}
       </span>
     ) : (
@@ -452,8 +475,9 @@ export function EinsatzTabelle({ leistung: l, gameState, name, saisonName, aktue
     const breit = z.art !== "gespielt" && !z.disziplinId;
     const breitVon = SPALTEN.findIndex((s) => s?.[0] === "eignung");
     const breitBis = SPALTEN.findIndex((s) => s?.[0] === "support");
-    return (
-      <div key={z.schluessel} role="row" className={`spl-z${klasse}`} data-art={z.art} data-testid={`spielerprofil-leistung-zeile-${z.spieltag}`}>
+    const offen = offenerSpieltag != null && z.spieltag === offenerSpieltag;
+    const reihe = (
+      <div key={z.schluessel} ref={offen ? offeneZeile : undefined} role="row" className={`spl-z${klasse}`} data-sprung-markiert={offen ? "" : undefined} data-art={z.art} data-testid={`spielerprofil-leistung-zeile-${z.spieltag}`}>
         {SPALTEN.map((s, i) => {
           if (breit && i > breitVon && i <= breitBis) return null;
           if (breit && i === breitVon) {
@@ -473,6 +497,16 @@ export function EinsatzTabelle({ leistung: l, gameState, name, saisonName, aktue
           }
           return zelle(z, i, s ? k[s[0]] ?? null : null);
         })}
+      </div>
+    );
+    if (!offen || z.art !== "gespielt") return reihe;
+    return (
+      <div key={z.schluessel} role="rowgroup">
+        {reihe}
+        <div className="spl-auf" data-testid="spielerprofil-leistung-aufgeklappt">
+          <div className="spl-auf__t">{tippPp(z)}</div>
+          {z.form ? <div className="spl-auf__t">{tippForm(z)}</div> : null}
+        </div>
       </div>
     );
   };
@@ -555,6 +589,24 @@ export function EinsatzTabelle({ leistung: l, gameState, name, saisonName, aktue
         {wahl}
       </header>
       {l.summe.spieltage === 0 && l.summe.einsaetze === 0 ? <p className="splg-leer">{leer}</p> : null}
+      {gefiltert ? (
+        <div className="spl-filter" data-testid="spielerprofil-leistung-filter">
+          <b>Nur {filterDisziplin ? label(filterDisziplin) : bereichName[filterBereich!]}</b>
+          <span>
+            {gefilterteEinsaetze.length === 0
+              ? "noch kein Einsatz"
+              : `${gefilterteEinsaetze.length} ${gefilterteEinsaetze.length === 1 ? "Einsatz" : "Einsätze"} · ${de(gefilterteEinsaetze.reduce((a, z) => a + (z.pp ?? 0), 0))} PP`}
+          </span>
+          {filterDisziplin && onEignung ? (
+            <button type="button" className="spl-schild" onClick={() => onEignung(filterDisziplin)}>
+              Eignung in {label(filterDisziplin)}
+            </button>
+          ) : null}
+          <button type="button" className="spl-schild" onClick={onFilterAus} data-testid="spielerprofil-leistung-filter-aus">
+            Alle Spieltage zeigen
+          </button>
+        </div>
+      ) : null}
       <div className="spl-tabelle" role="table" aria-label={`${saisonName}: Einsatz für Einsatz`} style={{ ["--spl-spalten" as string]: l.zeilen.some((z) => z.einsatzPp) ? GRID_EINSATZ : GRID }}>
         <div className="splg-kopf" role="rowgroup">
           <div className="spl-gruppen" aria-hidden="true">
@@ -579,7 +631,7 @@ export function EinsatzTabelle({ leistung: l, gameState, name, saisonName, aktue
         <div className="spl-koerper" role="rowgroup">
           {zeilen.map(zeile)}
         </div>
-        <div className="spl-fuss" role="rowgroup">
+        {gefiltert ? null : <div className="spl-fuss" role="rowgroup">
           {[["summe", summeZellen] as const, ["schnitt", schnittZellen] as const, ...(fcZellen ? [["fc", fcZellen] as const] : [])].map(([art, k]) => (
             <div key={art} role="row" className={`spl-z is-${art}`} data-testid={`spielerprofil-leistung-${art}`}>
               {SPALTEN.map((sp, i) =>
@@ -593,7 +645,7 @@ export function EinsatzTabelle({ leistung: l, gameState, name, saisonName, aktue
               )}
             </div>
           ))}
-        </div>
+        </div>}
       </div>
     </section>
   );

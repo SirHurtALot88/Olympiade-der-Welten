@@ -280,3 +280,7 @@ Chris 21.12.: „was ich da nicht brauche, ist diese Bezeichnung so D2RS, D2PA. 
 ## Best-of in jeder Disziplin (Chris, 30.12.)
 
 Wörtlich: „eher 1-2 minuten bei allen diszis“ (ersetzt 2 bis 3 Minuten vom 29.12.). Kurze Formate, etwa ein Shootout, dürfen ganz laufen, „Ganzes Spiel“ bleibt wählbar. Nach jedem Schnitt müssen Zeit, Führung und Abstand klar sein; lieber weniger Szenen, die man versteht, als viele kurze. Baustein: `arena-engine/71-09-kern-bestof.js` (Anschluss: `docs/design/best-of-alle-30-12.md`).
+
+## Sprung-Karte: ein Klick landet an der passenden Stelle (Chris, 02.01.)
+
+Chris zum Konzept Spielfluss: „Ja, so bauen“, mit dem Wunsch, dass ein Klick auf Spielerpunkte, eine Disziplin oder den Marktwert genau die passende Stelle öffnet. Ein Baustein: Ziel und `springe` in `lib/foundation/sprung.ts`, Klickfläche per `sprungEigenschaften` (`components/foundation/broadcast/ProfilLinks.tsx`), gehört wird nur in der Spielhülle. Der Scouting-Nebel gilt am Ziel wie dort ohnehin; ein Sprung zeigt nie mehr.
