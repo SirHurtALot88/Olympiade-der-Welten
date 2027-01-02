@@ -1,0 +1,1056 @@
+{
+  "kennzahlen": [
+    {
+      "id": "marktwert",
+      "name": "Marktwert",
+      "ebene": "spieler",
+      "bedeutung": "Was der Spieler am Markt wert ist.",
+      "warum": "Er folgt Stärke, Potenzial, Alter und Leistung.",
+      "rechenstelle": "lib/foundation/player-display-market-value.ts#getPlayerDisplayMarketValue",
+      "einheit": "C",
+      "nachkommastellen": 1,
+      "beschriftungen": [
+        "Marktwert",
+        "MW",
+        "Akt. MW",
+        "MW · Marktwert"
+      ]
+    },
+    {
+      "id": "gehalt",
+      "name": "Gehalt",
+      "ebene": "spieler",
+      "bedeutung": "Was der Spieler in dieser Saison verdient.",
+      "warum": "Es ändert sich mit einem neuen Vertrag oder einer Verlängerung und mit der Vertragsform, die das Gehalt über die Jahre verteilt.",
+      "rechenstelle": "lib/foundation/tabs/season-stand-render-helpers.tsx#getRosterEntryDisplaySalary",
+      "einheit": "C",
+      "nachkommastellen": 1,
+      "beschriftungen": [
+        "Gehalt",
+        "Gehalt je Saison",
+        "Gehalt / Saison",
+        "Gehalt/S.",
+        "Aktuelles Gehalt"
+      ]
+    },
+    {
+      "id": "ovr",
+      "name": "OVR",
+      "ebene": "spieler",
+      "bedeutung": "Gesamtwert des Spielers von 0 bis 100 im Vergleich mit allen.",
+      "warum": "Er steigt mit Attributen, PP und MVS der Saison, und er sinkt, wenn andere stärker zulegen.",
+      "rechenstelle": "lib/foundation/player-rating-contract.ts#buildPlayerRatingContractRows",
+      "einheit": "",
+      "nachkommastellen": 0,
+      "beschriftungen": [
+        "OVR"
+      ]
+    },
+    {
+      "id": "staerke",
+      "name": "Stärke",
+      "ebene": "spieler",
+      "bedeutung": "Mittel der zwölf Attribute auf der Skala der Welt.",
+      "warum": "Sie steigt durch Training und Einsätze und sinkt durch Alter, Belastung und Verletzungen, auch im Vergleich zur Welt.",
+      "rechenstelle": "lib/foundation/spielerprofil-potenzial-modell.ts#baueStaerkePotenzial",
+      "einheit": "",
+      "nachkommastellen": 0,
+      "beschriftungen": [
+        "Stärke"
+      ]
+    },
+    {
+      "id": "potenzial",
+      "name": "Potenzial",
+      "ebene": "spieler",
+      "bedeutung": "Wie stark der Spieler höchstens werden kann, bei Fremden als Spanne.",
+      "warum": "Es hängt an den Obergrenzen seiner Attribute und liegt nie unter der Stärke, nicht jeder erreicht es.",
+      "rechenstelle": "lib/foundation/spielerprofil-potenzial-modell.ts#baueStaerkePotenzial",
+      "einheit": "",
+      "nachkommastellen": 0,
+      "beschriftungen": [
+        "Potenzial"
+      ]
+    },
+    {
+      "id": "alter",
+      "name": "Alter",
+      "ebene": "spieler",
+      "bedeutung": "Alter des Spielers in Jahren.",
+      "warum": "Es steigt mit jeder Saison um ein Jahr.",
+      "rechenstelle": "lib/alter/lebenslauf.ts#alterVonSpieler",
+      "einheit": "Jahre",
+      "nachkommastellen": 0,
+      "beschriftungen": [
+        "Alter"
+      ]
+    },
+    {
+      "id": "pp",
+      "name": "PP",
+      "ebene": "spieler",
+      "bedeutung": "Player Points: Leistungspunkte aus den Disziplinen.",
+      "warum": "Sie steigen durch gute Platzierungen im Feld, ohne Einsatz kommt nichts dazu.",
+      "rechenstelle": "lib/foundation/player-points-total.ts#resolveAwardedPlayerPoints",
+      "einheit": "Punkte",
+      "nachkommastellen": 1,
+      "beschriftungen": [
+        "PP",
+        "PPs",
+        "PPs ges.",
+        "Player Points",
+        "Player Points der Saison",
+        "PP gesamt"
+      ]
+    },
+    {
+      "id": "pp-je-einsatz",
+      "name": "PP je Einsatz",
+      "ebene": "spieler",
+      "bedeutung": "Player Points im Schnitt je Einsatz.",
+      "warum": "Sie steigt, wenn die letzten Einsätze besser waren als der bisherige Schnitt.",
+      "rechenstelle": "lib/foundation/spielerprofil-karriere-anzeige.ts#ppJeEinsatz",
+      "einheit": "Punkte",
+      "nachkommastellen": 2,
+      "beschriftungen": [
+        "PP je Einsatz",
+        "PP / Eins.",
+        "Ø PP je Einsatz",
+        "PP je",
+        "Ø PP"
+      ]
+    },
+    {
+      "id": "mvs",
+      "name": "MVS",
+      "ebene": "spieler",
+      "bedeutung": "Wertung für herausragende Leistungen in der Saison.",
+      "warum": "Sie steigt mit vorderen Rängen über beide Ligen, Platz 1 bringt am meisten, ab Platz 50 fast nichts.",
+      "rechenstelle": "lib/foundation/player-rating-contract.ts#resolvePlayerDisplayMvs",
+      "einheit": "Punkte",
+      "nachkommastellen": 1,
+      "beschriftungen": [
+        "MVS"
+      ]
+    },
+    {
+      "id": "erschoepfung",
+      "name": "Erschöpfung",
+      "ebene": "spieler",
+      "bedeutung": "Wie müde der Spieler ist, von 0 bis 100. Weniger ist besser.",
+      "warum": "Sie steigt durch Einsätze und hartes Training und sinkt durch Pausen und das Reha-Zentrum.",
+      "rechenstelle": "lib/fatigue/fatigue-injury-service.ts#getPlayerGesamtFatigue",
+      "einheit": "",
+      "nachkommastellen": 0,
+      "beschriftungen": [
+        "Erschöpfung",
+        "Belastung",
+        "Fatigue"
+      ]
+    },
+    {
+      "id": "erschoepfung-saisonschnitt",
+      "name": "Erschöpfung im Saisonschnitt",
+      "ebene": "spieler",
+      "bedeutung": "Mittlere Erschöpfung an den Spieltagen einer Saison.",
+      "warum": "Sie steigt bei vielen Einsätzen ohne Pause.",
+      "rechenstelle": "lib/foundation/player-season-fatigue-stats.ts#computePlayerSeasonAverageMatchdayFatigue",
+      "einheit": "",
+      "nachkommastellen": 0,
+      "beschriftungen": [
+        "Ø Fatigue"
+      ]
+    },
+    {
+      "id": "moral",
+      "name": "Moral",
+      "ebene": "spieler",
+      "bedeutung": "Wie zufrieden der Spieler ist, von 0 bis 100.",
+      "warum": "Sie folgt Einsätzen, Wünschen, Vertrag und Erfolg des Klubs.",
+      "rechenstelle": "lib/morale/player-morale-service.ts#assessPlayerMorale",
+      "einheit": "",
+      "nachkommastellen": 0,
+      "beschriftungen": [
+        "Moral",
+        "Moral jetzt"
+      ]
+    },
+    {
+      "id": "form",
+      "name": "Form",
+      "ebene": "spieler",
+      "bedeutung": "Aktuelle Verfassung des Spielers als Pfeil in Stufen.",
+      "warum": "Sie folgt den letzten Leistungen, Einsätzen und Überlastung.",
+      "rechenstelle": "lib/lineups/form-moral-anzeige.ts#baueFormMoralAnzeige",
+      "einheit": "",
+      "nachkommastellen": 0,
+      "beschriftungen": [
+        "Form"
+      ]
+    },
+    {
+      "id": "laufzeit",
+      "name": "Laufzeit",
+      "ebene": "spieler",
+      "bedeutung": "Wie viele Saisons der Vertrag noch läuft, die laufende mitgezählt.",
+      "warum": "Sie sinkt mit jeder Saison und steigt durch eine Verlängerung.",
+      "rechenstelle": "lib/contracts/vertragslaufzeit.ts#restlaufzeit",
+      "einheit": "Saisons",
+      "nachkommastellen": 0,
+      "beschriftungen": [
+        "LZ",
+        "Vertrag"
+      ]
+    },
+    {
+      "id": "einsaetze",
+      "name": "Einsätze",
+      "ebene": "spieler",
+      "bedeutung": "Wie oft der Spieler gespielt hat.",
+      "warum": "Jeder Einsatz in einer Disziplin zählt.",
+      "rechenstelle": "lib/foundation/spielerprofil-karriere-modell.ts#baueKarriereSeite",
+      "einheit": "",
+      "nachkommastellen": 0,
+      "beschriftungen": [
+        "Einsätze",
+        "Eins.",
+        "Starts",
+        "Ø Eins."
+      ]
+    },
+    {
+      "id": "ausfall",
+      "name": "Ausfall",
+      "ebene": "spieler",
+      "bedeutung": "Wie viele Spieltage der Spieler verletzt gefehlt hat.",
+      "warum": "Jede Verletzung erhöht die Zahl um ihre Dauer.",
+      "rechenstelle": "lib/board/transfer-bilanz.ts#rechneTransferBilanzen",
+      "einheit": "Spieltage",
+      "nachkommastellen": 0,
+      "beschriftungen": [
+        "Ausfall"
+      ]
+    },
+    {
+      "id": "medaillenpunkte-spieler",
+      "name": "Medaillen-Punkte",
+      "ebene": "spieler",
+      "bedeutung": "Punkte aus Medaillen, Platzierungen und Awards.",
+      "warum": "Gold zählt mehr als Silber und Bronze, auch Plätze in den ersten 10, 25 und 50 zählen.",
+      "rechenstelle": "lib/foundation/medaillen-punkte.ts#spielerMedaillenPunkte",
+      "einheit": "Punkte",
+      "nachkommastellen": 1,
+      "beschriftungen": [
+        "Punkte",
+        "Med.-Pkt."
+      ]
+    },
+    {
+      "id": "kaderwert",
+      "name": "Kaderwert",
+      "ebene": "team",
+      "bedeutung": "Summe der Marktwerte aller Spieler im Kader.",
+      "warum": "Er ändert sich durch Käufe, Verkäufe und die Marktwerte der Spieler.",
+      "rechenstelle": "lib/foundation/kopf-kennzahlen.ts#baueKopfKennzahlen",
+      "einheit": "C",
+      "nachkommastellen": 1,
+      "beschriftungen": [
+        "Kaderwert",
+        "Kaderwert MW",
+        "Marktwert-Score",
+        "Höchster Kader-MW"
+      ]
+    },
+    {
+      "id": "gehaltssumme",
+      "name": "Gehälter",
+      "ebene": "team",
+      "bedeutung": "Gehälter des ganzen Kaders je Saison.",
+      "warum": "Sie steigen durch Käufe und teurere Verträge und sinken durch Abgänge.",
+      "rechenstelle": "lib/foundation/kopf-kennzahlen.ts#baueKopfKennzahlen",
+      "einheit": "C",
+      "nachkommastellen": 1,
+      "beschriftungen": [
+        "Gehälter",
+        "Gehälter / Saison",
+        "Gehaltslast p.a."
+      ]
+    },
+    {
+      "id": "cash",
+      "name": "Cash",
+      "ebene": "team",
+      "bedeutung": "Das Geld auf dem Konto des Klubs.",
+      "warum": "Einnahmen aus Sponsoren, TV-Geldern, Tickets und Verkäufen erhöhen es, Gehälter, Käufe, Gebäude und Kredite senken es.",
+      "rechenstelle": "lib/foundation/shell-kasse.ts#kopfzeilenKasse",
+      "einheit": "C",
+      "nachkommastellen": 1,
+      "beschriftungen": [
+        "Cash",
+        "Kasse",
+        "Cash heute",
+        "Cash · Mini-GuV"
+      ]
+    },
+    {
+      "id": "guv",
+      "name": "GuV",
+      "ebene": "team",
+      "bedeutung": "Gewinn oder Verlust einer Saison: Einnahmen minus Ausgaben.",
+      "warum": "Sie steigt mit mehr Einnahmen und sinkt mit mehr Ausgaben, vor dem Saisonende ist sie eine Prognose.",
+      "rechenstelle": "lib/finance/finanzseite-modell.ts#buildFinanzSeiteModell",
+      "einheit": "C",
+      "nachkommastellen": 1,
+      "beschriftungen": [
+        "GuV",
+        "GuV Prognose"
+      ]
+    },
+    {
+      "id": "kaderstaerke",
+      "name": "Kaderstärke",
+      "ebene": "team",
+      "bedeutung": "Rang des Kaders in der eigenen Liga nach den besten sechs Spielern je Disziplin, Rang 1 ist der beste.",
+      "warum": "Der Rang verbessert sich durch stärkere Spieler und verschlechtert sich, wenn andere Klubs zulegen.",
+      "rechenstelle": "lib/foundation/team-discipline-rank-engine.ts#buildTeamDisciplineRankRowsFromGameState",
+      "einheit": "Platz",
+      "nachkommastellen": 0,
+      "beschriftungen": [
+        "Kaderstärke"
+      ]
+    },
+    {
+      "id": "kaderstaerke-wert",
+      "name": "Kaderstärke als Wert",
+      "ebene": "team",
+      "bedeutung": "Mittel der besten sechs Spieler je Disziplin als Zahl.",
+      "warum": "Sie steigt, wenn die besten sechs stärker werden.",
+      "rechenstelle": "lib/market/transfermarkt-kaderstaerke.ts#berechneStaerke",
+      "einheit": "",
+      "nachkommastellen": 1,
+      "beschriftungen": [
+        "Stärke"
+      ]
+    },
+    {
+      "id": "platz",
+      "name": "Platz",
+      "ebene": "team",
+      "bedeutung": "Platz des Klubs in der Tabelle der Liga, Rang 1 ist der beste.",
+      "warum": "Er folgt den Tabellenpunkten, bei Gleichstand entscheiden weitere Wertungen.",
+      "rechenstelle": "lib/standings/standings-tiebreaker-policy.ts#vergleicheTabellenKennzahlen",
+      "einheit": "Platz",
+      "nachkommastellen": 0,
+      "beschriftungen": [
+        "Platz",
+        "Rang",
+        "Platz heute",
+        "Liga-Rang",
+        "Dein bester Platz"
+      ]
+    },
+    {
+      "id": "punkte",
+      "name": "Punkte",
+      "ebene": "team",
+      "bedeutung": "Tabellenpunkte des Klubs.",
+      "warum": "Siege bringen Punkte, ein Sieg in einer Disziplin mit 5 oder 6 Plätzen bringt 3 statt 2, Unentschieden 1.",
+      "rechenstelle": "lib/resolve/drei-punkte.ts#siegPunkteFuer",
+      "einheit": "Punkte",
+      "nachkommastellen": 1,
+      "beschriftungen": [
+        "Punkte",
+        "Pkt",
+        "Pkt heute",
+        "Punkte heute"
+      ]
+    },
+    {
+      "id": "siegbilanz",
+      "name": "3P-2P-U-N",
+      "ebene": "team",
+      "bedeutung": "Siege mit 3 Punkten, Siege mit 2 Punkten, Unentschieden und Niederlagen.",
+      "warum": "Jedes Duell in einer Disziplin zählt in eine der vier Spalten.",
+      "rechenstelle": "lib/standings/standings-bilanz.ts#formatiereBilanz",
+      "einheit": "",
+      "nachkommastellen": 0,
+      "beschriftungen": [
+        "3P-2P-U-N",
+        "Bilanz",
+        "3P",
+        "2P"
+      ]
+    },
+    {
+      "id": "medaillenpunkte-team",
+      "name": "Medaillen-Punkte des Klubs",
+      "ebene": "team",
+      "bedeutung": "Punkte aus Medaillen und Podestplätzen des Klubs.",
+      "warum": "Gold zählt mehr als Silber und Bronze.",
+      "rechenstelle": "lib/foundation/medaillen-punkte.ts#teamMedaillenPunkte",
+      "einheit": "Punkte",
+      "nachkommastellen": 1,
+      "beschriftungen": [
+        "Med.-Pkt."
+      ]
+    },
+    {
+      "id": "transferbilanz",
+      "name": "Transferbilanz",
+      "ebene": "team",
+      "bedeutung": "Einnahmen minus Ausgaben aus Transfers.",
+      "warum": "Verkäufe erhöhen sie, Käufe senken sie.",
+      "rechenstelle": "lib/foundation/team-seiten-ansichten.ts#transferBilanz",
+      "einheit": "C",
+      "nachkommastellen": 1,
+      "beschriftungen": [
+        "Transferbilanz",
+        "Netto"
+      ]
+    },
+    {
+      "id": "erschoepfung-team-saisonschnitt",
+      "name": "Erschöpfung des Kaders im Saisonschnitt",
+      "ebene": "team",
+      "bedeutung": "Mittlere Erschöpfung der Spieler des Klubs an den Spieltagen.",
+      "warum": "Sie steigt bei vielen Einsätzen mit wenig Wechseln.",
+      "rechenstelle": "lib/foundation/team-history-health-metrics.ts#computeTeamSeasonAverageMatchdayFatigue",
+      "einheit": "",
+      "nachkommastellen": 0,
+      "beschriftungen": [
+        "Ø Fatigue"
+      ]
+    },
+    {
+      "id": "anteil-am-gehalt",
+      "name": "Anteil am Gehalt",
+      "ebene": "team",
+      "bedeutung": "Anteil eines Spielergehalts an allen Gehältern des Kaders.",
+      "warum": "Er steigt mit seinem Gehalt und sinkt, wenn die anderen Gehälter steigen.",
+      "rechenstelle": "lib/foundation/team-seiten-ansichten.ts#anteilAmGehalt",
+      "einheit": "%",
+      "nachkommastellen": 0,
+      "beschriftungen": [
+        "Anteil"
+      ]
+    },
+    {
+      "id": "gehalt-je-spieltag",
+      "name": "Gehalt je Spieltag",
+      "ebene": "team",
+      "bedeutung": "Das Saisongehalt auf einen Spieltag umgerechnet.",
+      "warum": "Es folgt dem Saisongehalt.",
+      "rechenstelle": "lib/foundation/spielerprofil-modell.ts#gehaltJeSpieltag",
+      "einheit": "C",
+      "nachkommastellen": 2,
+      "beschriftungen": [
+        "Gehalt je Spieltag"
+      ]
+    },
+    {
+      "id": "wirtschaftsfaktor",
+      "name": "Wirtschaftsfaktor",
+      "ebene": "welt",
+      "bedeutung": "Wie viel Geld die Wirtschaft in dieser Saison bringt, 1,00 ist normal.",
+      "warum": "Er wird je Saison neu gesetzt und wirkt auf alle Einnahmen beider Ligen, nicht auf Medaillen und Gehälter.",
+      "rechenstelle": "lib/resolve/sponsor-regel.ts#einnahmenFaktorFuer",
+      "einheit": "",
+      "nachkommastellen": 2,
+      "beschriftungen": [
+        "Wirtschaftsfaktor"
+      ]
+    },
+    {
+      "id": "pow",
+      "name": "POW",
+      "ebene": "spieler",
+      "bedeutung": "Bereichswert Kraft: Schnitt der fünf Disziplinen dieses Bereichs.",
+      "warum": "Er folgt den Attributen, die diese fünf Disziplinen brauchen: Training und Einsätze heben sie, Alter und Verletzungen senken sie.",
+      "rechenstelle": "lib/foundation/achsen-schnitt.ts#achsenWert",
+      "einheit": "",
+      "nachkommastellen": 0,
+      "beschriftungen": [
+        "POW"
+      ]
+    },
+    {
+      "id": "spe",
+      "name": "SPE",
+      "ebene": "spieler",
+      "bedeutung": "Bereichswert Tempo: Schnitt der fünf Disziplinen dieses Bereichs.",
+      "warum": "Er folgt den Attributen, die diese fünf Disziplinen brauchen: Training und Einsätze heben sie, Alter und Verletzungen senken sie.",
+      "rechenstelle": "lib/foundation/achsen-schnitt.ts#achsenWert",
+      "einheit": "",
+      "nachkommastellen": 0,
+      "beschriftungen": [
+        "SPE"
+      ]
+    },
+    {
+      "id": "men",
+      "name": "MEN",
+      "ebene": "spieler",
+      "bedeutung": "Bereichswert Kopf: Schnitt der fünf Disziplinen dieses Bereichs.",
+      "warum": "Er folgt den Attributen, die diese fünf Disziplinen brauchen: Training und Einsätze heben sie, Alter und Verletzungen senken sie.",
+      "rechenstelle": "lib/foundation/achsen-schnitt.ts#achsenWert",
+      "einheit": "",
+      "nachkommastellen": 0,
+      "beschriftungen": [
+        "MEN"
+      ]
+    },
+    {
+      "id": "soc",
+      "name": "SOC",
+      "ebene": "spieler",
+      "bedeutung": "Bereichswert Soziales: Schnitt der fünf Disziplinen dieses Bereichs.",
+      "warum": "Er folgt den Attributen, die diese fünf Disziplinen brauchen: Training und Einsätze heben sie, Alter und Verletzungen senken sie.",
+      "rechenstelle": "lib/foundation/achsen-schnitt.ts#achsenWert",
+      "einheit": "",
+      "nachkommastellen": 0,
+      "beschriftungen": [
+        "SOC"
+      ]
+    },
+    {
+      "id": "eignung",
+      "name": "Eignung",
+      "ebene": "spieler",
+      "bedeutung": "Wie gut der Spieler für eine Disziplin geeignet ist.",
+      "warum": "Sie folgt den Attributen, die die Disziplin braucht.",
+      "rechenstelle": "lib/player-formulas/discipline-rating-engine.ts#buildLeagueDisciplineRatingsForPlayers",
+      "einheit": "",
+      "nachkommastellen": 0,
+      "beschriftungen": [
+        "Eignung",
+        "Eig",
+        "Ø Eignung"
+      ]
+    },
+    {
+      "id": "eignung-im-slot",
+      "name": "Eignung auf dem Platz",
+      "ebene": "spieler",
+      "bedeutung": "Eignung für die Disziplin, angepasst an die Rolle auf diesem Platz.",
+      "warum": "Passt die Rolle zu seinen Attributen, liegt sie über der Eignung, sonst darunter.",
+      "rechenstelle": "lib/lineups/slot-eignung.ts#eignungImSlot",
+      "einheit": "",
+      "nachkommastellen": 0,
+      "beschriftungen": [
+        "Eignung im Slot"
+      ]
+    },
+    {
+      "id": "echte-staerke",
+      "name": "Echte Stärke",
+      "ebene": "spieler",
+      "bedeutung": "Die Zahl, mit der die Arena den Spieler auf diesem Platz rechnet.",
+      "warum": "Eignung plus Rolle, Form, Moral, gelegte Karte, Kapitän und Einsatz.",
+      "rechenstelle": "lib/lineups/einsatzliste-platzkarte.ts#platzZahl",
+      "einheit": "",
+      "nachkommastellen": 1,
+      "beschriftungen": [
+        "Echte Stärke"
+      ]
+    },
+    {
+      "id": "pp-je-marktwert",
+      "name": "PP je Marktwert",
+      "ebene": "spieler",
+      "bedeutung": "Player Points je 1 C Marktwert.",
+      "warum": "Sie steigt mit mehr Player Points und sinkt, wenn der Marktwert steigt.",
+      "rechenstelle": "lib/foundation/bestenlisten/effizienz.ts#ppEffizienzRechner",
+      "einheit": "",
+      "nachkommastellen": 2,
+      "beschriftungen": [
+        "PP/MW"
+      ]
+    },
+    {
+      "id": "pp-je-gehalt",
+      "name": "PP je Gehalt",
+      "ebene": "spieler",
+      "bedeutung": "Player Points je 1 C Gehalt.",
+      "warum": "Sie steigt mit mehr Player Points und sinkt bei höherem Gehalt.",
+      "rechenstelle": "lib/foundation/bestenlisten/effizienz.ts#ppEffizienzRechner",
+      "einheit": "",
+      "nachkommastellen": 2,
+      "beschriftungen": [
+        "PP/Geh.",
+        "PP je C"
+      ]
+    },
+    {
+      "id": "pp-soll",
+      "name": "Soll je Einsatz",
+      "ebene": "spieler",
+      "bedeutung": "PP je Einsatz, die der Vorstand beim Kauf erwarten durfte.",
+      "warum": "Es folgt dem Marktwert des Spielers: der Median der Ligaspieler mit ähnlichem Marktwert.",
+      "rechenstelle": "lib/board/marktwert-band-vergleich.ts#sollImMarktwertBand",
+      "einheit": "Punkte",
+      "nachkommastellen": 2,
+      "beschriftungen": [
+        "Soll",
+        "± Soll"
+      ]
+    },
+    {
+      "id": "wertaenderung",
+      "name": "Wertänderung seit Kauf",
+      "ebene": "spieler",
+      "bedeutung": "Wie sich der Marktwert seit dem Kauf verändert hat.",
+      "warum": "Sie folgt dem Marktwert: Stärke, Potenzial, Alter und Leistung.",
+      "rechenstelle": "lib/board/transfer-bilanz.ts#rechneTransferBilanzen",
+      "einheit": "C",
+      "nachkommastellen": 1,
+      "beschriftungen": [
+        "Wert ±"
+      ]
+    },
+    {
+      "id": "pp-rang",
+      "name": "PP-Rang",
+      "ebene": "spieler",
+      "bedeutung": "Platz des Spielers nach Player Points der Saison, Rang 1 ist der beste.",
+      "warum": "Er verbessert sich mit mehr Player Points als die anderen.",
+      "rechenstelle": "lib/foundation/player-rating-contract.ts#buildPlayerRatingContractRows",
+      "einheit": "Platz",
+      "nachkommastellen": 0,
+      "beschriftungen": [
+        "PP-Rang",
+        "Saisonrang"
+      ]
+    },
+    {
+      "id": "verkaufswert",
+      "name": "Verkaufswert",
+      "ebene": "spieler",
+      "bedeutung": "Was ein Verkauf in die Kasse bringt.",
+      "warum": "Er folgt dem Marktwert und dem Verkaufsfaktor.",
+      "rechenstelle": "lib/market/transfermarkt-sell-proceeds.ts#resolveTransfermarktSellProceeds",
+      "einheit": "C",
+      "nachkommastellen": 1,
+      "beschriftungen": [
+        "Verkaufswert",
+        "Preis"
+      ]
+    },
+    {
+      "id": "verkaufsfaktor",
+      "name": "Verkaufsfaktor",
+      "ebene": "spieler",
+      "bedeutung": "Wert, mit dem der Marktwert beim Verkauf malgenommen wird.",
+      "warum": "Er hängt vom Rang des Spielers unter Spielern mit ähnlichem Marktwert ab.",
+      "rechenstelle": "lib/market/verkaufsfaktor-kern.ts#verkaufsfaktorFuerRang",
+      "einheit": "",
+      "nachkommastellen": 2,
+      "beschriftungen": [
+        "= Verkaufsfaktor",
+        "Faktor"
+      ]
+    },
+    {
+      "id": "abloese",
+      "name": "Ablöse",
+      "ebene": "spieler",
+      "bedeutung": "Was bei einem Wechsel an den anderen Klub gezahlt wurde.",
+      "warum": "Sie wird beim Wechsel ausgehandelt, bei Vertragsende ist der Wechsel ablösefrei.",
+      "rechenstelle": "lib/foundation/team-seiten-ansichten.ts#transferZeilen",
+      "einheit": "C",
+      "nachkommastellen": 1,
+      "beschriftungen": [
+        "Ablöse",
+        "Ablösen"
+      ]
+    },
+    {
+      "id": "top-spieler",
+      "name": "Top 10, 25 und 50",
+      "ebene": "spieler",
+      "bedeutung": "Wie oft der Spieler in einer Disziplin unter den ersten 10, 25 oder 50 war.",
+      "warum": "Jeder gute Platz zählt dazu.",
+      "rechenstelle": "lib/foundation/medaillen-punkte.ts#zaehleSpielerPlatz",
+      "einheit": "",
+      "nachkommastellen": 0,
+      "beschriftungen": [
+        "Top 10",
+        "Top 25",
+        "Top 50"
+      ]
+    },
+    {
+      "id": "top-klub",
+      "name": "Top 5 und 10 des Klubs",
+      "ebene": "team",
+      "bedeutung": "Wie oft der Klub in einer Disziplin unter den ersten 5 oder 10 war.",
+      "warum": "Jeder gute Platz zählt dazu.",
+      "rechenstelle": "lib/foundation/medaillen-punkte.ts#zaehleTeamPlatz",
+      "einheit": "",
+      "nachkommastellen": 0,
+      "beschriftungen": [
+        "Top 5",
+        "Top 10"
+      ]
+    },
+    {
+      "id": "gold",
+      "name": "Gold",
+      "ebene": "team",
+      "bedeutung": "Anzahl der Goldmedaillen des Klubs.",
+      "warum": "Jeder passende Platz in einer Disziplin bringt eine Goldmedaille.",
+      "rechenstelle": "lib/awards/awards-historie.ts#baueTeamMedaillen",
+      "einheit": "",
+      "nachkommastellen": 0,
+      "beschriftungen": [
+        "Gold"
+      ]
+    },
+    {
+      "id": "silber",
+      "name": "Silber",
+      "ebene": "team",
+      "bedeutung": "Anzahl der Silbermedaillen des Klubs.",
+      "warum": "Jeder passende Platz in einer Disziplin bringt eine Silbermedaille.",
+      "rechenstelle": "lib/awards/awards-historie.ts#baueTeamMedaillen",
+      "einheit": "",
+      "nachkommastellen": 0,
+      "beschriftungen": [
+        "Silber"
+      ]
+    },
+    {
+      "id": "bronze",
+      "name": "Bronze",
+      "ebene": "team",
+      "bedeutung": "Anzahl der Bronzemedaillen des Klubs.",
+      "warum": "Jeder passende Platz in einer Disziplin bringt eine Bronzemedaille.",
+      "rechenstelle": "lib/awards/awards-historie.ts#baueTeamMedaillen",
+      "einheit": "",
+      "nachkommastellen": 0,
+      "beschriftungen": [
+        "Bronze"
+      ]
+    },
+    {
+      "id": "verletzte",
+      "name": "Verletzte",
+      "ebene": "team",
+      "bedeutung": "Anzahl der verletzten Spieler im Kader.",
+      "warum": "Sie steigt durch Verletzungen und sinkt, wenn Spieler wieder fit sind.",
+      "rechenstelle": "lib/foundation/team-seite-modell.ts#verletzteIdsVon",
+      "einheit": "",
+      "nachkommastellen": 0,
+      "beschriftungen": [
+        "Verletzte",
+        "Verletz.",
+        "Verl.",
+        "Verletzungen"
+      ]
+    },
+    {
+      "id": "auslaufend",
+      "name": "Auslaufende Verträge",
+      "ebene": "team",
+      "bedeutung": "Verträge, die nach dieser Saison enden.",
+      "warum": "Die Zahl sinkt durch Verlängerungen und steigt, wenn Verträge kürzer werden.",
+      "rechenstelle": "lib/foundation/team-seiten-ansichten.ts#auslaufStand",
+      "einheit": "",
+      "nachkommastellen": 0,
+      "beschriftungen": [
+        "Laufen aus",
+        "Auslaufend",
+        "Ausläufer"
+      ]
+    },
+    {
+      "id": "vorstand-vertrauen",
+      "name": "Vertrauen",
+      "ebene": "team",
+      "bedeutung": "Wie sehr der Vorstand dir vertraut, von 1 bis 10.",
+      "warum": "Es folgt dem Erfolg und den Vorstandszielen, die Transferbilanz wirkt nur wenig.",
+      "rechenstelle": "lib/finance/vorstand-budgetfreigabe.ts#resolveVorstandFreigabe",
+      "einheit": "",
+      "nachkommastellen": 1,
+      "beschriftungen": [
+        "Vertrauen"
+      ]
+    },
+    {
+      "id": "vorstand-freigabe",
+      "name": "Freigabe",
+      "ebene": "team",
+      "bedeutung": "Wie viel vom Budget der Vorstand ausgeben lässt.",
+      "warum": "Sie hängt am Vertrauen: mehr Vertrauen, mehr Freigabe.",
+      "rechenstelle": "lib/finance/vorstand-budgetfreigabe.ts#resolveVorstandFreigabe",
+      "einheit": "%",
+      "nachkommastellen": 0,
+      "beschriftungen": [
+        "Freigabe",
+        "Vorstand gibt frei"
+      ]
+    },
+    {
+      "id": "gehalt-frei",
+      "name": "Gehalt frei",
+      "ebene": "team",
+      "bedeutung": "Wie viel Jahresgehalt noch frei ist.",
+      "warum": "Es sinkt durch Käufe und teurere Verträge und steigt durch Abgänge.",
+      "rechenstelle": "lib/finance/gehaltsgeld.ts#gehaltsgeldFuer",
+      "einheit": "C",
+      "nachkommastellen": 1,
+      "beschriftungen": [
+        "Gehalt frei"
+      ]
+    },
+    {
+      "id": "ruhm",
+      "name": "Ruhm",
+      "ebene": "team",
+      "bedeutung": "Die Währung für Truhen und Shop der Ausrüstung.",
+      "warum": "Er kommt aus guten Ergebnissen an Spieltagen.",
+      "rechenstelle": "lib/ausruestung/ausruestung-ruhm.ts#bucheRuhmFuerSpieltag",
+      "einheit": "",
+      "nachkommastellen": 0,
+      "beschriftungen": [
+        "Ruhm"
+      ]
+    },
+    {
+      "id": "fanbasis",
+      "name": "Fanbasis",
+      "ebene": "team",
+      "bedeutung": "Wie viele Fans der Klub hat.",
+      "warum": "Sie steigt durch Erfolg und Stars und sinkt durch schwache Saisons.",
+      "rechenstelle": "lib/facilities/geld-gebaeude-kontext.ts#fanbasisVon",
+      "einheit": "Fans",
+      "nachkommastellen": 0,
+      "beschriftungen": [
+        "Fanbasis",
+        "Fans heute"
+      ]
+    },
+    {
+      "id": "stimmung",
+      "name": "Stimmung",
+      "ebene": "team",
+      "bedeutung": "Wie gut die Stimmung der Fans im Stadion ist.",
+      "warum": "Sie folgt den Ergebnissen, dem Heimrecht und der Serie.",
+      "rechenstelle": "lib/arena/arena-modell.ts#stimmungNachSpieltag",
+      "einheit": "",
+      "nachkommastellen": 0,
+      "beschriftungen": [
+        "Stimmung"
+      ]
+    },
+    {
+      "id": "tv-gelder",
+      "name": "TV-Gelder",
+      "ebene": "team",
+      "bedeutung": "Ligageld: ein fester Sockel und Preisgeld nach dem Platz.",
+      "warum": "Ein besserer Platz bringt mehr Preisgeld.",
+      "rechenstelle": "lib/sponsors/sponsor-topf-buchung.ts#ligageldPreisgeldZeile",
+      "einheit": "C",
+      "nachkommastellen": 1,
+      "beschriftungen": [
+        "TV-Gelder (Ligageld)"
+      ]
+    },
+    {
+      "id": "einnahmen-bisher",
+      "name": "Einnahmen bisher",
+      "ebene": "team",
+      "bedeutung": "Alle Zuflüsse dieser Saison laut Kontoauszug, ohne Kredite.",
+      "warum": "Jede Einnahme erhöht sie.",
+      "rechenstelle": "lib/finance/finanzseite-modell.ts#buildFinanzSeiteModell",
+      "einheit": "C",
+      "nachkommastellen": 1,
+      "beschriftungen": [
+        "Einnahmen bisher"
+      ]
+    },
+    {
+      "id": "ausgaben-bisher",
+      "name": "Ausgaben bisher",
+      "ebene": "team",
+      "bedeutung": "Alle Abflüsse dieser Saison laut Kontoauszug.",
+      "warum": "Jede Ausgabe erhöht sie.",
+      "rechenstelle": "lib/finance/finanzseite-modell.ts#buildFinanzSeiteModell",
+      "einheit": "C",
+      "nachkommastellen": 1,
+      "beschriftungen": [
+        "Ausgaben bisher"
+      ]
+    },
+    {
+      "id": "transfer-einnahmen",
+      "name": "Transfer-Einnahmen",
+      "ebene": "team",
+      "bedeutung": "Summe aller Einnahmen aus Transfers der gewählten Saison.",
+      "warum": "Jeder Verkauf erhöht sie.",
+      "rechenstelle": "lib/foundation/team-seiten-ansichten.ts#transferBilanz",
+      "einheit": "C",
+      "nachkommastellen": 1,
+      "beschriftungen": [
+        "Einnahmen",
+        "Dein Team · Einnahmen"
+      ]
+    },
+    {
+      "id": "transfer-ausgaben",
+      "name": "Transfer-Ausgaben",
+      "ebene": "team",
+      "bedeutung": "Summe aller Ausgaben für Transfers der gewählten Saison.",
+      "warum": "Jeder Kauf erhöht sie.",
+      "rechenstelle": "lib/foundation/team-seiten-ansichten.ts#transferBilanz",
+      "einheit": "C",
+      "nachkommastellen": 1,
+      "beschriftungen": [
+        "Ausgaben",
+        "Dein Team · Ausgaben"
+      ]
+    },
+    {
+      "id": "netto-entwicklung",
+      "name": "Netto-Entwicklung",
+      "ebene": "spieler",
+      "bedeutung": "Zuwachs aus Training und Leistung minus Abbau in Attributpunkten.",
+      "warum": "Training und Leistung heben sie, Alter, Belastung und Abbau senken sie.",
+      "rechenstelle": "lib/training/saison-entwicklung-prognose.ts#prognostiziereSaisonEntwicklung",
+      "einheit": "AP",
+      "nachkommastellen": 1,
+      "beschriftungen": [
+        "Netto / Saison"
+      ]
+    },
+    {
+      "id": "erschoepfung-kader",
+      "name": "Erschöpfung im Kader",
+      "ebene": "team",
+      "bedeutung": "Mittlere Erschöpfung aller Spieler des Kaders, von 0 bis 100.",
+      "warum": "Sie steigt durch Einsätze und hartes Training und sinkt durch Pausen.",
+      "rechenstelle": "lib/training/training-modern-modell.ts#baueKaderKennzahlen",
+      "einheit": "",
+      "nachkommastellen": 0,
+      "beschriftungen": [
+        "Belastung Ø"
+      ]
+    },
+    {
+      "id": "ueberlastet",
+      "name": "Überlastet",
+      "ebene": "team",
+      "bedeutung": "Anzahl der fitten Spieler, die überlastet sind.",
+      "warum": "Sie steigt bei hartem Training und vielen Einsätzen.",
+      "rechenstelle": "lib/training/training-modern-modell.ts#baueKaderKennzahlen",
+      "einheit": "",
+      "nachkommastellen": 0,
+      "beschriftungen": [
+        "Überlastet"
+      ]
+    },
+    {
+      "id": "wuensche-offen",
+      "name": "Wünsche offen",
+      "ebene": "team",
+      "bedeutung": "Anzahl der noch nicht erfüllten Trainingswünsche.",
+      "warum": "Sie sinkt, wenn du Wünsche erfüllst.",
+      "rechenstelle": "lib/training/training-modern-modell.ts#baueKaderKennzahlen",
+      "einheit": "",
+      "nachkommastellen": 0,
+      "beschriftungen": [
+        "Wünsche offen"
+      ]
+    },
+    {
+      "id": "kaderpunkte-prognose",
+      "name": "Attribute im Kader",
+      "ebene": "team",
+      "bedeutung": "Attributpunkte, die der Kader bis Saisonende dazubekommt.",
+      "warum": "Training und Einsätze heben sie, Abbau senkt sie.",
+      "rechenstelle": "lib/training/training-modern-modell.ts#baueKaderKennzahlen",
+      "einheit": "AP",
+      "nachkommastellen": 1,
+      "beschriftungen": [
+        "Attribute im Kader"
+      ]
+    },
+    {
+      "id": "kommerz-score",
+      "name": "Kommerz-Score",
+      "ebene": "team",
+      "bedeutung": "Wie attraktiv der Klub für Sponsoren ist, von 0 bis 100.",
+      "warum": "Er steigt mit Erfolg, Kader und Prestige.",
+      "rechenstelle": "lib/sponsor/sponsor-commercial-rating-service.ts#buildSponsorCommercialRating",
+      "einheit": "",
+      "nachkommastellen": 0,
+      "beschriftungen": [
+        "Kommerz-Score"
+      ]
+    },
+    {
+      "id": "qualitaets-rang",
+      "name": "Qualitäts-Rang",
+      "ebene": "team",
+      "bedeutung": "Rang des Klubs nach Qualität, wie ihn Sponsoren sehen.",
+      "warum": "Er ist gewichtet aus mehreren Rängen, darunter Budget und Kaderwert.",
+      "rechenstelle": "lib/sponsor/sponsor-commercial-rating-service.ts#buildSponsorCommercialRating",
+      "einheit": "Platz",
+      "nachkommastellen": 0,
+      "beschriftungen": [
+        "Qualitäts-Rang"
+      ]
+    },
+    {
+      "id": "mw-perzentil",
+      "name": "MW-Perzentil",
+      "ebene": "team",
+      "bedeutung": "Stellung des Kaderwerts unter allen Klubs in Prozent.",
+      "warum": "Er steigt mit wertvolleren Spielern.",
+      "rechenstelle": "lib/sponsor/sponsor-commercial-rating-service.ts#buildSponsorCommercialRating",
+      "einheit": "%",
+      "nachkommastellen": 0,
+      "beschriftungen": [
+        "MW-Perzentil"
+      ]
+    },
+    {
+      "id": "achsen-perzentil",
+      "name": "Achsen-Perzentil",
+      "ebene": "team",
+      "bedeutung": "Stellung der Bereichswerte unter allen Klubs in Prozent.",
+      "warum": "Er steigt mit besseren Attributen im Kader.",
+      "rechenstelle": "lib/sponsor/sponsor-commercial-rating-service.ts#buildSponsorCommercialRating",
+      "einheit": "%",
+      "nachkommastellen": 0,
+      "beschriftungen": [
+        "Achsen-Perzentil"
+      ]
+    },
+    {
+      "id": "kaderbreite",
+      "name": "Kaderbreite",
+      "ebene": "team",
+      "bedeutung": "Punkte dafür, wie viele Spieler unter Vertrag stehen.",
+      "warum": "Ab 10 und ab 12 Spielern gibt es mehr.",
+      "rechenstelle": "lib/sponsor/sponsor-commercial-rating-service.ts#buildSponsorCommercialRating",
+      "einheit": "",
+      "nachkommastellen": 0,
+      "beschriftungen": [
+        "Kaderbreite"
+      ]
+    },
+    {
+      "id": "prestige-score",
+      "name": "Prestige-Score",
+      "ebene": "team",
+      "bedeutung": "Punkte für Medaillen und Erfolge, von 0 bis 20.",
+      "warum": "Er steigt durch Medaillen und Top-Plätze.",
+      "rechenstelle": "lib/sponsor/sponsor-commercial-rating-service.ts#buildSponsorCommercialRating",
+      "einheit": "",
+      "nachkommastellen": 1,
+      "beschriftungen": [
+        "Prestige-Score"
+      ]
+    }
+  ]
+}

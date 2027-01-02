@@ -397,6 +397,8 @@ jobs:
   # scripts/seiten-waechter-altlasten.json (Muster docs/regeln/lint-regeln.md): sie darf nur schrumpfen. Ein Fund, der
   # behoben ist, wird dort gestrichen (der Lauf nennt ihn); neu aufbauen: `--altlasten-schreiben`.
   # Weiche: auf Pull Requests nur bei berührter Oberfläche (`seiten_laufen`, scripts/ci-umfang.sh), auf main immer.
+  # DRITTER ZWEIG `zahlen` (02.01.): derselbe Aufbau, statt des Seiten-Wächters läuft scripts/zahlen-waechter.mjs (dieselbe Zahl
+  # auf jeder Seite, docs/regeln/kennzahlen.md); Altlasten in scripts/kennzahlen-altlasten.json, Abschnitt "abweichungen".
   seiten-waechter:
     needs: weiche
     if: ${{ !cancelled() && github.event.action != 'closed' && needs.weiche.outputs.nur_kartenschmiede != 'true' && needs.weiche.outputs.schon_geprueft != 'true' && needs.weiche.outputs.seiten_laufen == 'true' }}
@@ -406,8 +408,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        teil: [1, 2]
-    name: seiten-waechter (Teil ${{ matrix.teil }}/2)
+        teil: [1, 2, zahlen]
+    name: seiten-waechter (${{ matrix.teil == 'zahlen' && 'Zahlen' || format('Teil {0}/2', matrix.teil) }})
     steps:
       - uses: actions/checkout@v7
         with:
@@ -452,11 +454,18 @@ jobs:
       # je Warte-/Klickschritt 30 s, Gesamtbudget 9 Minuten auf PRs (nur Schienen-Ansichten, ohne Reiter) bzw. 13 Minuten auf
       # main (mit Reitern); ist es um, werden Reste uebersprungen (Warnung, nie Rot). Fortschritt je Ansicht steht im Log.
       - name: Seiten-Waechter (nur neue Funde sind rot)
+        if: ${{ matrix.teil != 'zahlen' }}
         run: |
           SAVE_ID="$(node -e 'console.log(JSON.parse(require("fs").readFileSync(process.env.RUNNER_TEMP + "/seiten-save.json", "utf8").replace(/^[^{]*/, "")).saveId)')"
           node scripts/seiten-waechter.mjs --save "$SAVE_ID" --url http://localhost:3000 --vps 1920x1080 --max-ansicht 90000 --timeout 30000 $ZEIT --out "${RUNNER_TEMP}/seiten-waechter" --altlasten scripts/seiten-waechter-altlasten.json --teil "${{ matrix.teil }}/2"
         env:
           ZEIT: ${{ github.event_name == 'pull_request' && '--budget 540000 --ohne-reiter' || '--budget 780000' }}
+        timeout-minutes: 15
+      # Immer alle Ansichten mit Reitern (auch auf PRs, damit die Schluessel dieselben sind). Budget 11 Minuten; ist es um, ist
+      # der Lauf ROT (Exit 4), nie still gruen.
+      - name: Zahlen-Waechter (nur neue Abweichungen sind rot)
+        if: ${{ matrix.teil == 'zahlen' }}
+        run: node scripts/zahlen-waechter.mjs --url http://localhost:3000 --timeout 30000 --budget 660000 --out "${RUNNER_TEMP}/seiten-waechter" --altlasten scripts/kennzahlen-altlasten.json
         timeout-minutes: 15
       - name: Bericht und Bilder sichern
         if: ${{ always() }}

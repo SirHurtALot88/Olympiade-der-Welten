@@ -39,7 +39,7 @@ KERN='^(lib/persistence/|lib/game/neues-spiel-regelstand\.ts|lib/resolve/legacy-
 ARENA='^(public/mockups/battle-mode|public/sprites/(arena|kulissen)/|lib/(battle|resolve|arena|matchday-arena|golden-master|player-formulas|season|game|lineups|standings|persistence)/|lib/foundation/(battle-arena|discipline-stage|matchday-|arena-|discipline-scenes)|app/foundation/(discipline-stage|battle-arena)/|app/api/|server\.ts|scripts/(pruefe-wertung|miss-|arena-|smoke-|check-local-live|ensure-ci-gameplay|lib/)|data/generated/[^/]*(kalibrierung|anker|abnahme|referenz|fingerabdruck)|tests/(arena|battle-mode|hud-system|live-stand|mini-dm-ffa|chromium))'
 
 # Oberfläche: was der Seiten-Wächter am Prod-Build sehen kann (Seiten, Komponenten, Foundation-Lib, Schrift/Bilder, Wächter + Altlasten).
-SEITEN='^(app/|components/|lib/foundation/|public/(fonts|sprites|mockups|icons)/|scripts/seiten-waechter)'
+SEITEN='^(app/|components/|lib/foundation/|public/(fonts|sprites|mockups|icons)/|lib/kennzahlen/|scripts/(seiten-waechter|zahlen-waechter|kennzahlen-|lib/zahlen-))'
 
 if [[ "$ereignis" != "pull_request" ]]; then
   printf 'volle_suite=true\narena_laufen=true\nseiten_laufen=true\n'
