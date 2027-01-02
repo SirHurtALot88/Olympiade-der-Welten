@@ -100,7 +100,7 @@ export interface PreisErgebnis {
 }
 
 /** Preis eines Artikels bei eBay setzen, zurücklesen, in LEC merken (ebayPrice, PriceChange). Wirft EbayError mit deutscher Meldung. */
-export async function setzeEbayPreis(prisma: PrismaClient, articleId: string, price: number, fetchFn: FetchFn = fetch, now: Date = new Date()): Promise<PreisErgebnis> {
+export async function setzeEbayPreis(prisma: PrismaClient, articleId: string, price: number, fetchFn: FetchFn = fetch, now: Date = new Date(), grund?: string): Promise<PreisErgebnis> {
   const fehler = preisFehler(price);
   if (fehler) throw new EbayError(fehler);
   const art = await prisma.article.findUnique({ where: { id: articleId }, select: { id: true, ebayItemId: true, ebayPrice: true, ebayPriceAt: true, currentVk: true } });
@@ -122,7 +122,7 @@ export async function setzeEbayPreis(prisma: PrismaClient, articleId: string, pr
   await prisma.$transaction([
     // currentVk ist der VK, den LEC überall zeigt (sonst aus dem Billbee-Artikelstamm); vkGesetztAt schützt ihn, bis Billbee den Preis aus eBay übernommen hat.
     prisma.article.update({ where: { id: art.id }, data: { ebayPrice: price, ebayPriceAt: now, currentVk: price, vkGesetztAt: now } }),
-    ...(vorher !== null && Math.abs(vorher - price) > 0.005 ? [prisma.priceChange.create({ data: { articleId: art.id, at: now, before: vorher, after: price } })] : []),
+    ...(vorher !== null && Math.abs(vorher - price) > 0.005 ? [prisma.priceChange.create({ data: { articleId: art.id, at: now, before: vorher, after: price, ...(grund ? { reason: grund } : {}) } })] : []),
   ]);
   return { articleId: art.id, itemId: art.ebayItemId, vorher, nachher: price, hinweise };
 }

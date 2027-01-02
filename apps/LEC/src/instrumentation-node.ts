@@ -17,6 +17,7 @@ import { runAdsSyncIfDue } from "./lib/ebay/adsSync";
 import { runAngeboteAbgleichIfDue } from "./lib/ebay/angeboteAbgleich";
 import { runWeekSyncIfDue } from "./lib/ads/weekSync";
 import { runAnzeigenAutomatikIfDue } from "./lib/ads/anzeigenAutomatik";
+import { runTrashRegelIfDue } from "./lib/ads/trashRegel";
 import { spartestAutostart } from "./lib/experiments/spartest";
 import { applyEndedFromStoredReport } from "./lib/traffic/endedApply";
 import { rankingJobs } from "./lib/ranking/widget";
@@ -194,6 +195,15 @@ if (process.env.NODE_ENV === "production") {
         nichtsGetan: (r) => r === null,
         fehlerAus: (r) => (r && r.zaehler.fehler > 0 ? `${r.zaehler.fehler} Angebote mit Fehler beim Setzen` : null),
         ergebnis: (r) => (r ? `${r.zaehler.gesetzt + r.zaehler.aktualisiert + r.zaehler.verschoben} Sätze gesetzt, ${r.zaehler.unveraendert} unverändert` : null),
+      }),
+    HOUR_MS
+  );
+  // Trash-Regel (Chris 02.01.2027): günstige Karten ohne Verkauf nachts auf 3,99 €; stündlich prüfen, ob etwas fällig ist (2 bis 5 Uhr, einmal je Tag, Schalter an).
+  setInterval(
+    () => void protokolliere(prisma, "trash-regel", () => runTrashRegelIfDue(prisma), {
+        nichtsGetan: (r) => r === null || (r.gesenkt.length === 0 && r.fehler.length === 0),
+        fehlerAus: (r) => (r && r.fehler.length > 0 ? `${r.fehler.length} Karten nicht gesenkt: ${r.fehler[0].meldung}` : null),
+        ergebnis: (r) => (r ? `${r.gesenkt.length} Karten auf 3,99 € gesenkt` : null),
       }),
     HOUR_MS
   );
