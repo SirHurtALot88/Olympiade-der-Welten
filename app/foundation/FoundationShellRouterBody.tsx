@@ -1759,6 +1759,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                 Boolean(gameState?.seasonState?.spielerBeziehungen),
                 gameState ? persoenlichkeitsRegelFuer(gameState) === "neu" : false,
                 scoutBerichtReiterFuer(gameState, activeManagerTeamId, playerProfileData?.playerId),
+                Boolean(gameState?.seasonState?.skillBaum),
               ).map((tab) => ({ id: tab.id, label: tab.label }))}
               activeId={playerProfileTab === "report" && !scoutBerichtReiterFuer(gameState, activeManagerTeamId, playerProfileData?.playerId) ? "overview" : playerProfileTab}
               onSelect={(id) => {

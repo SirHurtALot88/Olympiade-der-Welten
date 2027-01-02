@@ -193,7 +193,7 @@ export function GrossesProfil({
         {pickFehler ? <small role="alert" data-testid={`${testidPrefix}-pickfehler`} style={{ color: "var(--warn, #ff7a6e)" }}>{pickFehler}</small> : null}
         {/* Reiter des Profils: im App-Profil stehen sie im Band der Shell, hier gehört das Band dem Draft — eigene kleine Leiste. */}
         <nav className="drf-profil-reiter" aria-label="Profil-Reiter" data-testid={`${testidPrefix}-reiter`}>
-          {sichtbareProfilReiter(Boolean(gameState?.seasonState?.spielerBeziehungen), gameState ? persoenlichkeitsRegelFuer(gameState) === "neu" : false, scoutBerichtReiterFuer(gameState, betrachterTeamId, playerId)).map((t) => (
+          {sichtbareProfilReiter(Boolean(gameState?.seasonState?.spielerBeziehungen), gameState ? persoenlichkeitsRegelFuer(gameState) === "neu" : false, scoutBerichtReiterFuer(gameState, betrachterTeamId, playerId), Boolean(gameState?.seasonState?.skillBaum)).map((t) => (
             <button key={t.id} type="button" className={tab === t.id ? "an" : ""} onClick={() => setTab(t.id)} data-testid={`${testidPrefix}-reiter-${t.id}`}>
               {t.label}
             </button>

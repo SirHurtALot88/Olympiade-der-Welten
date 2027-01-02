@@ -17,6 +17,7 @@ import { TabCharakter } from "./TabCharakter";
 import { beziehungenAnzeigeFuer, type LoreGrund } from "@/lib/beziehungen/beziehungen-anzeige";
 import { BEZIEHUNG_MAX_JE_SPIELER } from "@/lib/beziehungen/spieler-beziehungen";
 import { TabLeistung } from "./leistung/TabLeistung";
+import TabSkills from "./TabSkills";
 import { TabUeberblick } from "./TabUeberblick";
 import { TabVergleich } from "./vergleich/TabVergleich";
 import { TabVertrag, type VertragsAktionen } from "./TabVertrag";
@@ -82,7 +83,8 @@ export default function SpielerprofilSeite({
   const betrachterTeamId = useFoundationStateOptional()?.activeManagerTeamId ?? null;
   // „Bericht“ gibt es nur bei fremden Spielern mit Scout-Kraft; sonst zeigt die Seite an dieser Stelle den Überblick.
   const berichtAn = scoutBerichtReiterFuer(modell.gameState, betrachterTeamId, data.playerId);
-  const activeTab: PlayerProfileTabId = gewaehlterReiter === "report" && !berichtAn ? "overview" : gewaehlterReiter;
+  const skillsAn = Boolean(modell.gameState?.seasonState.skillBaum);
+  const activeTab: PlayerProfileTabId = (gewaehlterReiter === "report" && !berichtAn) || (gewaehlterReiter === "skills" && !skillsAn) ? "overview" : gewaehlterReiter;
   useEffect(() => {
     merkeAngesehen(betrachterTeamId, data.playerId);
   }, [betrachterTeamId, data.playerId]);
@@ -205,6 +207,7 @@ export default function SpielerprofilSeite({
             }}
           />
         ) : null}
+        {activeTab === "skills" ? <TabSkills gameState={modell.gameState} playerId={data.playerId} eigen={data.teamId != null && data.teamId === betrachterTeamId} /> : null}
         {activeTab === "disciplines" ? <TabDisziplinen key={`${data.playerId}-${startDisziplin ?? ""}`} data={data} modell={modell} startDisziplin={startDisziplin} /> : null}
         {activeTab === "performance" ? <TabLeistung data={data} modell={modell} onOpenPlayer={onNavigatePlayer} onOpenBestenliste={onOpenBestenliste} /> : null}
         {activeTab === "compare" ? <TabVergleich data={data} modell={modell} gegnerId={vergleichId} onGegner={setVergleichId} ownerId={ownerId} /> : null}
