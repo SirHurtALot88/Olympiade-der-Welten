@@ -73,6 +73,11 @@ export interface RatingItem {
   ekEstimate?: number | null;
   /** EK von Hand gesetzt: zaehlt auch mit 0 (zum Beispiel Karte aus dem Display) als bekannt. */
   manual?: boolean;
+  /**
+   * Stücke dieser Position aus dem § 25a-Topf (ab 2027, laut Zuteilung der Lose, `OrderTax.lots`). Fehlt die Angabe bei allen Positionen
+   * (Bestellung vor 2027 oder noch nicht zugeteilt), rechnet die Bestellung wie bisher pauschal; die Rest-Stücke der Position sind 19 %.
+   */
+  stk25a?: number;
 }
 
 export interface OrderRatingInput {
@@ -102,6 +107,8 @@ export interface OrderLineRating {
   /** Anteil an Gebuehr, Anzeigen, Porto und Verpackung, abzueglich Versand vom Kaeufer. */
   cost: number;
   profit: number;
+  /** Anteil der Umsatzsteuer der Bestellung (steckt schon in `cost`), damit DB I der Position = Umsatz − Umsatzsteuer − Einkauf ist. */
+  ust?: number;
 }
 
 export type StarCount = 1 | 2 | 3 | 4 | 5;
@@ -123,6 +130,11 @@ export interface OrderRating {
   ust: number;
   /** Steuer-Regel am Bestelldatum: Kleinunternehmer ("klein") oder Regelbesteuerung ("regel"). */
   vatRegime: "klein" | "regel";
+  /**
+   * Steuertopf der Bestellung ab 2027: "regel" = alles 19 %, "25a" = nur Differenzbesteuerung (Umsatzsteuer nur auf die Marge, Einkauf voll ohne
+   * Vorsteuer), "gemischt" = beides je Position; null = pauschal gerechnet (Bestellung vor 2027 oder ohne Zuteilung).
+   */
+  topf: "regel" | "25a" | "gemischt" | null;
   /** Porto + Verpackung zusammen (Verpackung bei Regelbesteuerung netto). */
   shippingPackaging: number;
   /** Einkaufs-Versand anteilig (Einkaufsbestellungen x 1,15 € / verkaufte Stueck x Stueck der Bestellung), ohne Umsatzsteuer; wie im Sortiment. */
@@ -203,15 +215,20 @@ export function orderShipping(units: number, foreign: boolean, shipping: OrderSh
 }
 
 /** Verteilt die Kosten der Bestellung nach Umsatzanteil auf die Positionen; der Rest (Cent-Rundung) geht an die letzte, damit die Summe stimmt. */
-function splitLines(items: RatingItem[], ekOf: (i: RatingItem) => number, revenue: number, totalCost: number): OrderLineRating[] {
+function splitLines(items: RatingItem[], ekOf: (i: RatingItem) => number, revenue: number, totalCost: number, ust: number, ustGewicht: (i: RatingItem) => number): OrderLineRating[] {
   const cost = r2(totalCost);
   let given = 0;
+  let ustGiven = 0;
+  const gewichte = items.map(ustGewicht);
+  const gSumme = gewichte.reduce((a, b) => a + b, 0);
   return items.map((i, n) => {
     const rev = r2(i.qty * i.unitPrice);
     const c = n === items.length - 1 ? r2(cost - given) : r2(revenue > 0 ? (cost * (i.qty * i.unitPrice)) / revenue : cost / items.length);
     given += c;
     const ek = r2(i.qty * ekOf(i));
-    return { revenue: rev, ek, cost: c, profit: r2(rev - ek - c) };
+    const u = n === items.length - 1 ? r2(ust - ustGiven) : r2(gSumme > 0 ? (ust * gewichte[n]) / gSumme : ust / items.length);
+    ustGiven += u;
+    return { revenue: rev, ek, cost: c, profit: r2(rev - ek - c), ust: u };
   });
 }
 
@@ -229,8 +246,13 @@ export function rateOrder(input: OrderRatingInput): OrderRating {
   const knownEk = items.every((i) => real(i) !== null || est(i) !== null);
   const ekEstimated = items.some((i) => real(i) === null && est(i) !== null);
   // Einkauf je Stueck: bei Regelbesteuerung ohne Vorsteuer auf den Rechnungsanteil (ekNetto), sonst wie gezahlt.
-  const ekOf = (i: RatingItem) => ekNetto(real(i) ?? est(i) ?? 0, ks);
-  const ek = items.reduce((s, i) => s + i.qty * ekOf(i), 0);
+  // Mit Topf-Angabe (ab 2027, Zuteilung der Lose): § 25a-Stücke zählen mit vollem EK (keine Vorsteuer), 19-%-Stücke wie bisher netto.
+  const mitTopf = !!u && items.some((i) => i.stk25a !== undefined);
+  const q25 = (i: RatingItem) => (mitTopf ? Math.max(0, Math.min(i.qty, i.stk25a ?? 0)) : 0);
+  const ekJe = (i: RatingItem) => real(i) ?? est(i) ?? 0;
+  const ekLine = (i: RatingItem) => q25(i) * ekJe(i) + (i.qty - q25(i)) * ekNetto(ekJe(i), ks);
+  const ekOf = (i: RatingItem) => (i.qty > 0 ? ekLine(i) / i.qty : 0);
+  const ek = items.reduce((s, i) => s + ekLine(i), 0);
   // Basis-Anzeigen: Satz auf den Artikelpreis. Kleinunternehmer: Umsatzsteuer obendrauf (Beleg 25-15458-91573: 10 % x 1,19 = 11,9 % je Artikel); Regelbesteuerung: netto.
   const adNet = items.reduce((sum, i) => sum + i.qty * i.unitPrice * Math.max(0, i.adRate ?? orderAdRate), 0);
   const adFee = u ? adNet : adNet * (1 + settings.ebayCommissionVat);
@@ -249,12 +271,25 @@ export function rateOrder(input: OrderRatingInput): OrderRating {
   const { fee, kind } = orderFee(revenue + shippingIncome, settings, placedAt, promo);
   const shippingPackaging = postage + packaging;
   // Umsatzsteuer auf Artikel UND Kaeufer-Versand (Versand ist steuerpflichtig).
-  const ust = u ? (revenue + shippingIncome) * ustAnteil(u) : 0;
+  // Mit Topf-Angabe: 19-%-Stücke voll, § 25a-Stücke nur auf die Marge (Gesamtdifferenz der Bestellung, nie negativ). Der Käufer-Versand gehört bei
+  // reiner § 25a-Bestellung zur Differenzbesteuerung (gleiche Zahl 19/119), sonst zählt er als 19 % („zu viel gezahlt, nie zu wenig“).
+  let topf: OrderRating["topf"] = null;
+  let ust = u ? (revenue + shippingIncome) * ustAnteil(u) : 0;
+  if (u && mitTopf) {
+    const vk25 = items.reduce((s, i) => s + q25(i) * i.unitPrice, 0);
+    const ek25 = items.reduce((s, i) => s + q25(i) * ekJe(i), 0);
+    const stk25 = items.reduce((s, i) => s + q25(i), 0);
+    const rein25 = stk25 === units && units > 0;
+    const basis25 = Math.max(0, vk25 + (rein25 ? shippingIncome : 0) - ek25);
+    const basis19 = revenue - vk25 + (rein25 ? 0 : shippingIncome);
+    ust = (basis25 + basis19) * ustAnteil(u);
+    topf = stk25 === 0 ? "regel" : rein25 ? "25a" : "gemischt";
+  }
   const netFactor = u ? 1 / (1 + u.satz) : 1;
 
   if (!knownEk || items.length === 0) {
     return {
-      complete: false, ekEstimated: false, units, revenue: r2(revenue), ek: r2(ek), fee: r2(fee), adFee: r2(adFee), ust: r2(ust), vatRegime, shippingPackaging: r2(shippingPackaging), shippingIncome: r2(shippingIncome), foreign, tracked, registered, lines: null, postage: r2(postage), packaging: r2(packaging), buyShipping: r2(buyShipping),
+      complete: false, ekEstimated: false, units, revenue: r2(revenue), ek: r2(ek), fee: r2(fee), adFee: r2(adFee), ust: r2(ust), vatRegime, topf, shippingPackaging: r2(shippingPackaging), shippingIncome: r2(shippingIncome), foreign, tracked, registered, lines: null, postage: r2(postage), packaging: r2(packaging), buyShipping: r2(buyShipping),
       profit: null, marginPct: null, stars: null, loss: false, feeKind: kind, hint: "Einkaufspreis fehlt bei mindestens einem Artikel und es gibt keinen Marktwert zum Schätzen, darum noch keine Sterne.",
     };
   }
@@ -269,7 +304,7 @@ export function rateOrder(input: OrderRatingInput): OrderRating {
   if (loss) hint = `Verlust: Einkauf, Gebühren${nachUst}, Porto und Verpackung kosten mehr, als die Bestellung bringt.`;
   else if (!ekEstimated && revenue > 0 && (shippingPackaging - shippingIncome) / revenue > 0.2 && units === 1) hint = `Porto und Verpackung (${shippingPackaging.toFixed(2).replace(".", ",")} €) kosten mehr als ein Fünftel des Verkaufspreises. Ein zweiter Artikel in der Bestellung würde den Gewinn deutlich heben.`;
   return {
-    complete: true, ekEstimated, units, revenue: r2(revenue), ek: r2(ek), fee: r2(fee), adFee: r2(adFee), ust: r2(ust), vatRegime, shippingPackaging: r2(shippingPackaging), shippingIncome: r2(shippingIncome), foreign, tracked, registered, lines: splitLines(items, ekOf, revenue, fee + adFee + ust + shippingPackaging + buyShipping - shippingIncome), postage: r2(postage), packaging: r2(packaging), buyShipping: r2(buyShipping),
+    complete: true, ekEstimated, units, revenue: r2(revenue), ek: r2(ek), fee: r2(fee), adFee: r2(adFee), ust: r2(ust), vatRegime, topf, shippingPackaging: r2(shippingPackaging), shippingIncome: r2(shippingIncome), foreign, tracked, registered, lines: splitLines(items, ekOf, revenue, fee + adFee + ust + shippingPackaging + buyShipping - shippingIncome, ust, (i) => (mitTopf ? (i.qty - q25(i)) * i.unitPrice + Math.max(0, q25(i) * (i.unitPrice - ekJe(i))) : i.qty * i.unitPrice)), postage: r2(postage), packaging: r2(packaging), buyShipping: r2(buyShipping),
     profit: r2(profit), marginPct, stars, loss, feeKind: kind, hint,
   };
 }

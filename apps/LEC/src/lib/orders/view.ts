@@ -12,6 +12,7 @@ import { loadAdRate, loadEbayPromo, loadOrderShipping } from "./ebayPromo";
 import { adLabel, itemAdRate, loadAdHistory, EMPTY_AD_HISTORY, type AdHistory } from "./adRateAt";
 import { dayKey, startOfBerlinDay } from "./days";
 import { REGELBESTEUERUNG_AB } from "../tax/regime";
+import type { Zuteilung } from "../tax/lots";
 import { rateOrder, type EbayPromo, type OrderLineRating, type OrderRating, type OrderShippingSettings } from "./rating";
 import { fifoKey, loadFifoEk, type FifoErgebnis } from "./fifo";
 import { istPrivateBestellung } from "../sonstiges/privat";
@@ -102,6 +103,15 @@ export interface OrdersContext {
   fifoEk?: Map<string, FifoErgebnis>;
   /** eBay-Erstattungen je Bestellnummer (29.12.2026): mindern Umsatz, Gebühr und je nach Grund den Einkauf. */
   erstattungen?: Map<string, ErstattungInfo>;
+  /** Zuteilung der Stücke zu den Steuertöpfen je Bestellnummer (ab 2027, `OrderTax.lots`): Umsatzsteuer und Einkauf der Rechnung folgen dem Topf. */
+  toepfe?: Map<string, (Zuteilung & { articleId: string | null })[]>;
+}
+
+/** Stücke je Artikel aus dem § 25a-Topf; Positionen ohne Artikel zählen als 19 %. */
+function stk25aJeArtikel(lots: readonly (Zuteilung & { articleId: string | null })[]): Map<string, number> {
+  const m = new Map<string, number>();
+  for (const z of lots) if (z.articleId && z.topf === "25a") m.set(z.articleId, (m.get(z.articleId) ?? 0) + z.qty);
+  return m;
 }
 
 export const ekKey = (ref: string, title: string): string => `${ref}\u0001${title}`;
@@ -112,7 +122,20 @@ export async function loadOrdersContext(prisma: PrismaClient): Promise<OrdersCon
   const volume = computeShopVolume(windows, settings);
   const { rows: allRows } = await loadSortimentCached(prisma);
   const rows = new Map(allRows.map((r) => [r.articleId, r]));
-  return { shop: volume.units365d > 0 ? volume : null, promo: await loadEbayPromo(prisma), adRate: await loadAdRate(prisma), adHistory: await loadAdHistory(prisma), shipping: await loadOrderShipping(prisma), settings, rows, ekOverrides: new Map((await prisma.orderEk.findMany()).map((e) => [ekKey(e.orderRef, e.title), e.ek])), fifoEk: await loadFifoEk(prisma), erstattungen: await ladeErstattungen(prisma) };
+  return { shop: volume.units365d > 0 ? volume : null, promo: await loadEbayPromo(prisma), adRate: await loadAdRate(prisma), adHistory: await loadAdHistory(prisma), shipping: await loadOrderShipping(prisma), settings, rows, ekOverrides: new Map((await prisma.orderEk.findMany()).map((e) => [ekKey(e.orderRef, e.title), e.ek])), fifoEk: await loadFifoEk(prisma), erstattungen: await ladeErstattungen(prisma), toepfe: await ladeToepfe(prisma) };
+}
+
+async function ladeToepfe(prisma: PrismaClient): Promise<Map<string, (Zuteilung & { articleId: string | null })[]>> {
+  const rows = await prisma.orderTax.findMany({ where: { placedAt: { gte: startOfBerlinDay(REGELBESTEUERUNG_AB) }, status: { not: "storniert" } }, select: { ref: true, lots: true } });
+  const m = new Map<string, (Zuteilung & { articleId: string | null })[]>();
+  for (const r of rows) {
+    try {
+      m.set(r.ref, JSON.parse(r.lots));
+    } catch {
+      /* unlesbare Zuteilung: Bestellung bleibt pauschal */
+    }
+  }
+  return m;
 }
 
 type OrderRow = {
@@ -256,8 +279,10 @@ export function viewOrder(o: OrderRow, ctx: OrdersContext, now: Date = new Date(
     };
   });
   const adItems = items.map((i) => itemAdRate(ctx.adHistory ?? EMPTY_AD_HISTORY, i.articleId, o.placedAt));
+  const lots = ctx.toepfe?.get(o.ref);
+  const stk25a = lots ? stk25aJeArtikel(lots) : null;
   const ratingInput = {
-    items: items.map((i, idx) => ({ qty: i.qty, unitPrice: i.unitPrice, ek: i.ekEstimated ? null : i.ek, ekEstimate: i.ekEstimated ? i.ek : null, manual: i.ekManual, adRate: adItems[idx].rate })),
+    items: items.map((i, idx) => ({ qty: i.qty, unitPrice: i.unitPrice, ek: i.ekEstimated ? null : i.ek, ekEstimate: i.ekEstimated ? i.ek : null, manual: i.ekManual, adRate: adItems[idx].rate, ...(stk25a ? { stk25a: i.articleId ? stk25a.get(i.articleId) ?? 0 : 0 } : {}) })),
     settings: ctx.settings,
     shop: ctx.shop,
     placedAt: o.placedAt,
