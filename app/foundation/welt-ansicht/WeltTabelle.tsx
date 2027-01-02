@@ -6,7 +6,7 @@
  */
 import { useMemo, useState } from "react";
 
-import { BcPanel, BcTable, type BcTableColumn } from "@/components/foundation/broadcast";
+import { BcPanel, BcTable, NamenLink, type BcTableColumn } from "@/components/foundation/broadcast";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { gmTitelDeutsch } from "@/lib/foundation/anzeige-labels";
 import { weltGewertetBis, weltKlubGm, weltTabelle, type WeltKontinent } from "@/lib/schatten/schatten-anzeige";
@@ -31,7 +31,10 @@ export default function WeltTabelle({
   stufe,
   saisonText,
   kompakt = false,
+  onOpenTeam,
 }: {
+  /** Klick auf den Klubnamen öffnet seine Teamseite. */
+  onOpenTeam?: (teamId: string) => void;
   gameState: Pick<GameState, "schattenWelt" | "season">;
   kontinent: WeltKontinent;
   stufe: 1 | 2;
@@ -82,7 +85,15 @@ export default function WeltTabelle({
         return (
           <span className="wlt-name">
             {stamm ? <KlubMarke klub={stamm} /> : null}
-            <b>{z.name}</b>
+            <b>
+              {onOpenTeam ? (
+                <NamenLink onOpen={() => onOpenTeam(z.klubId)} titel={`${z.name} · Teamseite öffnen`} testId="welt-klub-name">
+                  {z.name}
+                </NamenLink>
+              ) : (
+                z.name
+              )}
+            </b>
             {kompakt ? null : <small>{z.kuerzel}</small>}
             {z.wechsel ? <small className={WECHSEL[z.wechsel].klasse}>{WECHSEL[z.wechsel].text}</small> : null}
           </span>

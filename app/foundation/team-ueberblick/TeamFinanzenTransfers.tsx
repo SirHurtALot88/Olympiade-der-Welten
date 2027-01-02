@@ -273,6 +273,111 @@ function ChronikTabelle({
   );
 }
 
+function SaldoTafel({ fin }: { fin: Pick<TeamFinanzen, "saldoJeSaison" | "saldoGesamt"> }) {
+  const maxSaldo = Math.max(
+    1,
+    ...fin.saldoJeSaison.map((s) => Math.abs(s.saldo)),
+  );
+  const ersteEchte = fin.saldoJeSaison[0]?.nr ?? null;
+  return (
+      <BcPanel
+        className="tue-fp tue-saldo"
+        titel="Transfersaldo"
+        kopfInhalt={
+          <span
+            className="tue-hinweis"
+            title="Erlöse minus Ablösen aller Wechsel dieses Teams ohne Draft und Startkader"
+          >
+            Erlöse minus Ausgaben
+            {ersteEchte != null ? ` seit Saison ${ersteEchte}` : ""}
+            {fin.saldoGesamt != null
+              ? `: ${mitVorzeichen(fin.saldoGesamt)} C`
+              : ""}
+          </span>
+        }
+        data-testid="tue-saldo"
+      >
+        <div className="tue-fp__innen">
+          {fin.saldoJeSaison.length === 0 ? (
+            <p className="tue-leer">
+              Noch kein Transfer außerhalb von Draft und Startkader.
+            </p>
+          ) : (
+            <div
+              className="tue-sd"
+              style={{
+                gridTemplateColumns: `repeat(${fin.saldoJeSaison.length}, minmax(0, 1fr))`,
+              }}
+            >
+              {fin.saldoJeSaison.map((s) => (
+                <div
+                  key={s.nr}
+                  className="tue-sd__s"
+                  title={`S${s.nr}: Saldo ${mitVorzeichen(s.saldo)} C`}
+                >
+                  <div className="tue-sd__oben">
+                    {s.saldo >= 0 ? (
+                      <i
+                        className="plus"
+                        style={{
+                          height: `${(Math.abs(s.saldo) / maxSaldo) * 100}%`,
+                        }}
+                      />
+                    ) : null}
+                  </div>
+                  <b className={`bc-t ${s.saldo >= 0 ? "plus" : "minus"}`}>
+                    {mitVorzeichen(s.saldo)}
+                  </b>
+                  <div className="tue-sd__unten">
+                    {s.saldo < 0 ? (
+                      <i
+                        className="minus"
+                        style={{
+                          height: `${(Math.abs(s.saldo) / maxSaldo) * 100}%`,
+                        }}
+                      />
+                    ) : null}
+                  </div>
+                  <small className={s.laufend ? "jetzt" : undefined}>
+                    {s.laufend ? `S${s.nr} läuft` : `S${s.nr}`}
+                  </small>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </BcPanel>
+  );
+}
+
+/** Reiter „Transfers“ der Auslandsklubs: Chronik und Saldo; Einnahmen, Ausgaben, Arena und Sponsor gibt es dort nicht. */
+export function TeamNurTransfers({
+  fin,
+  onOpenPlayer,
+  onOpenTeam,
+  logoVon,
+  portraitVon,
+}: {
+  fin: Pick<TeamFinanzen, "transfers" | "saldoJeSaison" | "saldoGesamt">;
+  onOpenPlayer: (playerId: string, activePlayerId: string) => void;
+  onOpenTeam?: (teamId: string) => void;
+  logoVon: (teamId: string) => { src: string | null; initials: string };
+  portraitVon: (playerId: string) => { src: string | null; initials: string } | null;
+}) {
+  const chronik = { onOpenPlayer, onOpenTeam, logoVon, portraitVon };
+  return (
+    <div className="tue-fkoerper tue-fkoerper--nur-transfers" data-testid="team-ausland-transfers">
+      <div className="tue-fzeile2">
+        <ChronikTabelle zugang zeilen={fin.transfers.filter((t) => t.zugang)} {...chronik} />
+        <ChronikTabelle zugang={false} zeilen={fin.transfers.filter((t) => !t.zugang)} {...chronik} />
+        <div className="tue-fz2r">
+          <SaldoTafel fin={fin} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function TeamFinanzenTransfers({
   fin,
   verlauf,
@@ -294,13 +399,8 @@ export default function TeamFinanzenTransfers({
     1,
     ...[...fin.quellenEin, ...fin.quellenAus].map((q) => Math.abs(q.wert)),
   );
-  const maxSaldo = Math.max(
-    1,
-    ...fin.saldoJeSaison.map((s) => Math.abs(s.saldo)),
-  );
   const laufend = verlauf.saisons.find((s) => s.laufend) ?? null;
   const laufendNr = laufend?.nr ?? fin.laufendNr;
-  const ersteEchte = fin.saldoJeSaison[0]?.nr ?? null;
 
   return (
     <div className="tue-fkoerper" data-testid="team-finanzen-transfers">
@@ -409,73 +509,7 @@ export default function TeamFinanzenTransfers({
         />
 
         <div className="tue-fz2r">
-          <BcPanel
-            className="tue-fp tue-saldo"
-            titel="Transfersaldo"
-            kopfInhalt={
-              <span
-                className="tue-hinweis"
-                title="Erlöse minus Ablösen aller Wechsel dieses Teams ohne Draft und Startkader"
-              >
-                Erlöse minus Ausgaben
-                {ersteEchte != null ? ` seit Saison ${ersteEchte}` : ""}
-                {fin.saldoGesamt != null
-                  ? `: ${mitVorzeichen(fin.saldoGesamt)} C`
-                  : ""}
-              </span>
-            }
-            data-testid="tue-saldo"
-          >
-            <div className="tue-fp__innen">
-              {fin.saldoJeSaison.length === 0 ? (
-                <p className="tue-leer">
-                  Noch kein Transfer außerhalb von Draft und Startkader.
-                </p>
-              ) : (
-                <div
-                  className="tue-sd"
-                  style={{
-                    gridTemplateColumns: `repeat(${fin.saldoJeSaison.length}, minmax(0, 1fr))`,
-                  }}
-                >
-                  {fin.saldoJeSaison.map((s) => (
-                    <div
-                      key={s.nr}
-                      className="tue-sd__s"
-                      title={`S${s.nr}: Saldo ${mitVorzeichen(s.saldo)} C`}
-                    >
-                      <div className="tue-sd__oben">
-                        {s.saldo >= 0 ? (
-                          <i
-                            className="plus"
-                            style={{
-                              height: `${(Math.abs(s.saldo) / maxSaldo) * 100}%`,
-                            }}
-                          />
-                        ) : null}
-                      </div>
-                      <b className={`bc-t ${s.saldo >= 0 ? "plus" : "minus"}`}>
-                        {mitVorzeichen(s.saldo)}
-                      </b>
-                      <div className="tue-sd__unten">
-                        {s.saldo < 0 ? (
-                          <i
-                            className="minus"
-                            style={{
-                              height: `${(Math.abs(s.saldo) / maxSaldo) * 100}%`,
-                            }}
-                          />
-                        ) : null}
-                      </div>
-                      <small className={s.laufend ? "jetzt" : undefined}>
-                        {s.laufend ? `S${s.nr} läuft` : `S${s.nr}`}
-                      </small>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </BcPanel>
+          <SaldoTafel fin={fin} />
           <div className="tue-kacheln2">
             <div
               className="tue-k2"

@@ -9,6 +9,7 @@ import { NextResponse } from "next/server";
 
 import { anmeldeBremse, herkunftAus } from "@/lib/auth/anmelde-bremse";
 import { getAuthUserConfig, verifyCredentials } from "@/lib/auth/config";
+import { bilderListe, bildInhalt } from "@/lib/pc-abgleich/bilder";
 import { erzeugeGeraeteSchluessel, pruefeGeraeteSchluessel } from "@/lib/pc-abgleich/geraete";
 import { pcAbgleichRolle } from "@/lib/pc-abgleich/schalter";
 import { PaketFehler } from "@/lib/pc-abgleich/stand";
@@ -62,6 +63,12 @@ async function behandle(request: Request, { params }: Kontext) {
     if (request.method === "GET") {
       if (aktion === "spiele") return NextResponse.json(spieleFuerPc(benutzer));
       if (aktion === "katalog") return NextResponse.json({ katalog: katalogBestand() });
+      if (aktion === "bilder") return NextResponse.json({ bilder: bilderListe() });
+      if (aktion === "bild") {
+        const inhalt = bildInhalt(new URL(request.url).searchParams.get("datei") ?? "");
+        if (!inhalt) return nein(404, "unbekannt", "Dieses Bild gibt es nicht.");
+        return new NextResponse(new Uint8Array(inhalt), { headers: { "content-type": "image/jpeg", "cache-control": "no-store" } });
+      }
       return nein(404, "unbekannt", "Unbekannte Anfrage.");
     }
 

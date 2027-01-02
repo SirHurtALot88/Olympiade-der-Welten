@@ -3,12 +3,15 @@
  * (eigene Spieler, laufende Saison). Reine Information: haelt keinen Spieltag auf.
  */
 import type { GameInboxItem, GameState } from "@/lib/data/olyDataTypes";
+import { istSportinvalide } from "@/lib/alter/karriere-aus-lesen";
 import { aktuelleSaisonId, aktuellerSpieltag } from "@/lib/ereignisse/buch";
 import { punkteZahl, schadenZeilen, verletzungsSchaedenFuer, type SchadenAnsicht } from "@/lib/verletzung/verletzungs-schaden-anzeige";
 
 export const VERLETZUNGS_SCHADEN_QUELLE = "player_verletzungsschaden";
 
-function texte(a: SchadenAnsicht, name: string, fertig: boolean): { titel: string; text: string } {
+function texte(a: SchadenAnsicht, name: string, fertig: boolean, karriereAus: boolean): { titel: string; text: string } {
+  // Nach einem Karriereende kommt nichts zurück: nur nennen, was die Verletzung gekostet hat.
+  if (karriereAus) return { titel: `${name}: ${a.titel} kostet Werte`, text: `${schadenZeilen(a)}.` };
   if (fertig) {
     return {
       titel: `${name}: erholt von ${a.titel}`,
@@ -36,7 +39,7 @@ export function buildVerletzungsSchadenMeldungen(input: { saveId: string; gameSt
           ...(a.fertig?.seasonId === saison ? [{ art: "fertig", matchdayId: a.fertig.matchdayId }] : []),
         ];
         return anlaesse.map(({ art, matchdayId }) => {
-          const { titel, text } = texte(a, player.name, art === "fertig");
+          const { titel, text } = texte(a, player.name, art === "fertig", istSportinvalide(gameState, player.id));
           return {
             itemId: `verletzungsschaden:${input.saveId}:${a.id}:${art}`,
             saveId: input.saveId,
