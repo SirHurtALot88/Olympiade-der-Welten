@@ -8,11 +8,13 @@ import { getTeamLogoBrowserUrl } from "@/lib/data/mediaAssets";
 import { gmPortraetPfad } from "@/lib/foundation/gm-aussehen";
 import { getTeamGeneralManager } from "@/lib/foundation/team-general-managers";
 import { bucheKlubTaten, istKiTeam, klubStufe, klubWert } from "@/lib/klub/klub-beziehung";
+import { postenPunkte, type PostenPunkte } from "@/lib/klub/klub-gespraech-punkte";
+import { gegnerSpitze, willSpieler } from "@/lib/klub/klub-wille";
 import { schliesseAb } from "@/lib/klub/klub-handel-abschluss";
 import { charakterNein, istZugabe, KLUB_KREDIT, kiBedarf, kiNimmtNicht, kreditMax, rechneKredit, stundungMoeglich, type KreditRechnung } from "@/lib/klub/klub-kredit";
 import {
+  berichtNutzen,
   berichtSchonGegeben,
-  berichtWert,
   deckt,
   kiAntwort,
   kiFreiesGeld,
@@ -54,7 +56,7 @@ const KANDIDATEN_MAX = 8;
 
 export type Vorschlag = { gebe: GespraechPosten[]; bekomme: GespraechPosten[] };
 
-export type Karte = { posten: GespraechPosten; schluessel: string; titel: string; unter: string; folge: string | null };
+export type Karte = { posten: GespraechPosten; schluessel: string; titel: string; unter: string; folge: string | null; wert?: PostenPunkte | null };
 
 export type GespraechAnsicht = {
   partner: { teamId: string; name: string; manager: string; bild: string | null; logo: string | null; stufe: string; mensch: boolean };
@@ -155,10 +157,15 @@ export function kandidaten(gameState: GameState, ich: string, gegen: string): { 
   const meine = new Set(kader(ich));
   const ihre = new Set(kader(gegen));
 
+  // Chris, 02.01.: was nichts nützt, liegt gar nicht erst zur Wahl. Nur ein Mitspieler entscheidet selbst, was ihm etwas wert ist.
+  const nuetzt = (empfaenger: string, playerId: string) => (mensch && empfaenger === gegen) || willSpieler(gameState, empfaenger, playerId);
+
   const berichte = (geber: string, nehmer: string, spalte: "gebe" | "bekomme") =>
     alle
       .filter((id) => wissenProzent(gameState, geber, id) - wissenProzent(gameState, nehmer, id) >= Z.berichtAb && !(geber === ich ? meine : ihre).has(id) && !(nehmer === ich ? meine : ihre).has(id) && !berichtSchonGegeben(gameState, geber, nehmer, id))
-      .map((id) => ({ id, wert: berichtWert(gameState, geber, nehmer, id), mw: marktwertFuerId(gameState, id) }))
+      .filter((id) => nuetzt(nehmer, id) || gegnerSpitze(gameState, nehmer, id) != null)
+      .map((id) => ({ id, wert: berichtNutzen(gameState, geber, nehmer, id), mw: marktwertFuerId(gameState, id) }))
+      .filter((x) => x.wert > 0)
       .sort((a, b) => b.wert - a.wert || b.mw - a.mw)
       .slice(0, KANDIDATEN_MAX)
       .map((x) => karte(gameState, ich, gegen, { art: "bericht", playerId: x.id }, spalte, `Wissen ${wissenProzent(gameState, geber, x.id)} %`));
@@ -167,16 +174,18 @@ export function kandidaten(gameState: GameState, ich: string, gegen: string): { 
   const bekomme: Karte[] = [...berichte(gegen, ich, "bekomme")];
 
   const ihrBlick = nachWert(gameState, kader(ich)).sort((a, b) => interesseStufe(gameState, gegen, b) - interesseStufe(gameState, gegen, a));
-  for (const id of ihrBlick.filter((id) => !abgemacht("vorkaufsrecht", id)).slice(0, KANDIDATEN_MAX)) gebe.push(karte(gameState, ich, gegen, { art: "vorkaufsrecht", playerId: id }, "gebe"));
+  for (const id of ihrBlick.filter((id) => !abgemacht("vorkaufsrecht", id) && nuetzt(gegen, id)).slice(0, KANDIDATEN_MAX)) gebe.push(karte(gameState, ich, gegen, { art: "vorkaufsrecht", playerId: id }, "gebe"));
   const meinBlick = new Set(visierte(gameState, ich, gegen));
   const ihreBesten = nachWert(gameState, kader(gegen)).sort((a, b) => Number(meinBlick.has(b)) - Number(meinBlick.has(a)));
-  for (const id of ihreBesten.filter((id) => !abgemacht("vorkaufsrecht", id)).slice(0, KANDIDATEN_MAX)) bekomme.push(karte(gameState, ich, gegen, { art: "vorkaufsrecht", playerId: id }, "bekomme"));
+  for (const id of ihreBesten.filter((id) => !abgemacht("vorkaufsrecht", id) && willSpieler(gameState, ich, id)).slice(0, KANDIDATEN_MAX)) bekomme.push(karte(gameState, ich, gegen, { art: "vorkaufsrecht", playerId: id }, "bekomme"));
 
   const fremd = (id: string) => !meine.has(id) && !ihre.has(id);
   const ihreZiele = mensch ? [] : nachWert(gameState, alle.filter((id) => fremd(id) && interesseStufe(gameState, gegen, id) >= 2));
   for (const id of (zusagenVoll(gameState, ich, "nicht_bieten", Z.zusagenMax) ? [] : ihreZiele).filter((id) => !abgemacht("nicht_bieten", id)).slice(0, KANDIDATEN_MAX)) gebe.push(karte(gameState, ich, gegen, { art: "nicht_bieten", playerId: id }, "gebe"));
   const wunsch = new Set((gameState.seasonState.transferWishlist ?? []).filter((z) => z.teamId === ich).map((z) => z.playerId));
-  for (const id of nachWert(gameState, alle.filter((id) => fremd(id) && wunsch.has(id) && !abgemacht("nicht_bieten", id) && !zusagenVoll(gameState, gegen, "nicht_bieten", Z.zusagenMax))).slice(0, KANDIDATEN_MAX)) bekomme.push(karte(gameState, ich, gegen, { art: "nicht_bieten", playerId: id }, "bekomme"));
+  const meineZiele = nachWert(gameState, alle.filter((id) => fremd(id) && wunsch.has(id) && !abgemacht("nicht_bieten", id) && !zusagenVoll(gameState, gegen, "nicht_bieten", Z.zusagenMax)))
+    .sort((a, b) => interesseStufe(gameState, gegen, b) - interesseStufe(gameState, gegen, a));
+  for (const id of meineZiele.filter((id) => mensch || willSpieler(gameState, gegen, id)).slice(0, KANDIDATEN_MAX)) bekomme.push(karte(gameState, ich, gegen, { art: "nicht_bieten", playerId: id }, "bekomme"));
 
   if (!abgemacht("nicht_abwerben") && !abwerbenVoll) bekomme.push(karte(gameState, ich, gegen, { art: "nicht_abwerben" }, "bekomme"));
 
@@ -404,8 +413,8 @@ export function gespraechAnsicht(gameState: GameState, ich: string, gegen: strin
       : zusagenVoll(gameState, gegen, "nicht_abwerben", Z.zusagenMax)
         ? "„Nicht abwerben“ geht nicht: dieser Klub hat schon zwei laufende Zusagen."
         : null,
-    gebe: k.gebe,
-    bekomme: k.bekomme,
+    gebe: k.gebe.map((z) => ({ ...z, wert: postenPunkte(gameState, ich, gegen, z.posten, "gebe") })),
+    bekomme: k.bekomme.map((z) => ({ ...z, wert: postenPunkte(gameState, ich, gegen, z.posten, "bekomme") })),
     geld: { gebeMax: geldMax(gameState, ich), bekommeMax: mensch ? geldMax(gameState, gegen) : kiFreiesGeld(gameState, gegen) },
     kredit: kreditAnsicht(gameState, ich, gegen, vorschlag),
     tickt: mensch
@@ -413,7 +422,6 @@ export function gespraechAnsicht(gameState: GameState, ich: string, gegen: strin
       : [
           { wort: "Geld", satz: TICKT(g.geld, "zählt am meisten", "zählt", "ist nicht alles") },
           { wort: "Gefallen", satz: TICKT(g.gefallen, "nehmen sie gern", "nehmen sie", "mögen sie nicht") },
-          { wort: "Berichte", satz: TICKT(g.bericht, "sind viel wert", "sind etwas wert", "kaum etwas wert") },
         ],
     warnung: mensch ? "Zwischen Menschen ändert sich kein Preis. Was ihr abmacht, steht in der Akte, auch ein Bruch." : "Wer sein Wort bricht, zahlt dafür: der Manager vergisst es nicht, und seine Freunde hören davon.",
   };

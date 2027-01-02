@@ -1083,6 +1083,8 @@ services:
       OLY_MINIDM_SCHUETZEN: ${OLY_MINIDM_SCHUETZEN:-}
       # pod-kampfart (lib/resolve/pod-kampfart.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_POD_KAMPFART: ${OLY_POD_KAMPFART:-}
+      # klub-nutzen (lib/resolve/klub-nutzen.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_KLUB_NUTZEN: ${OLY_KLUB_NUTZEN:-}
     volumes:
       - oly-data:/app/data/persistence
       # Bug-Meldungen MUESSEN ein eigenes Volume haben. Ohne dieses Mount schreibt die Flagge nach
