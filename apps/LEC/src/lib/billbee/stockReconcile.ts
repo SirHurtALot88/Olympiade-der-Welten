@@ -1,6 +1,7 @@
 import type { PrismaClient } from "@prisma/client";
 import { BillbeeClient, type BillbeeConfig } from "./client";
 import { loadBillbeeConfig } from "./credentials";
+import { normalizeArticleName } from "../parsing/name";
 import { mapProduct, type MasterProduct } from "./map";
 import { pickBestMasters } from "./masters";
 import { BillbeeNotConfigured } from "./sync";
@@ -98,12 +99,27 @@ export async function reconcileStockFromBillbee(
   // Name nicht mehr, deactivateMissing schaltet ihn ab, aber sein Bestand blieb stehen und zählte doppelt. Billbee ist die Wahrheit: ohne Billbee-Zeile
   // kein Bestand. Nur der Bestand geht auf 0; nichts wird gelöscht, Verkäufe, Umsätze und Steuer bleiben.
   let verwaistAufNull = 0;
-  const verwaist = await prisma.article.findMany({ where: { active: false, stock: { gt: 0 } }, select: { id: true, nameNormalized: true, nameRaw: true, stock: true, currentEk: true } });
+  // Schutz: nur bei vollständigem Stamm (mindestens 90 % so viele Billbee-Zeilen, wie LEC Artikel mit billbeeId kennt) und nur für Artikel, die in
+  // Billbee WIRKLICH fehlen (weder Titel noch Id in den rohen Zeilen, auch nicht als deaktivierter Artikel).
+  const mitBillbeeId = await prisma.article.count({ where: { billbeeId: { not: null } } });
+  const stammVollstaendig = raw.length >= Math.floor(mitBillbeeId * 0.9);
+  const rohNamen = new Set<string>();
+  const rohIds = new Set<string>();
+  for (const p of raw) {
+    const t = String(p.Title ?? p.Name ?? "").trim();
+    if (t) rohNamen.add(normalizeArticleName(t).normalized);
+    if (p.Id !== undefined && p.Id !== null) rohIds.add(String(p.Id));
+  }
+  const verwaist = stammVollstaendig ? await prisma.article.findMany({ where: { active: false, stock: { gt: 0 } }, select: { id: true, nameNormalized: true, nameRaw: true, stock: true, currentEk: true, billbeeId: true } }) : [];
+  const protokoll: { id: string; name: string; before: number }[] = [];
   for (const a of verwaist) {
-    if (byName.has(a.nameNormalized)) continue;
+    if (byName.has(a.nameNormalized) || rohNamen.has(a.nameNormalized) || (a.billbeeId && rohIds.has(a.billbeeId))) continue;
     verwaistAufNull++;
     items.push({ name: a.nameRaw, before: a.stock, after: 0 });
+    protokoll.push({ id: a.id, name: a.nameRaw, before: a.stock });
     if (!opts.dryRun) await applyStockChange(prisma, a.id, a.stock, 0, true, { ek: a.currentEk, now });
   }
+  // Alter Bestand je Artikel zum Zurücknehmen (zusätzlich zur Bestandsbewegung).
+  if (!opts.dryRun && protokoll.length > 0) await prisma.appSetting.create({ data: { key: `verwaist-bestand-${now.toISOString()}`, value: JSON.stringify(protokoll) } });
   return { checked, corrected: items.length, tooHigh, tooLow, notInBillbee, verwaistAufNull, ekCorrected, purchasesRevalued, dryRun: !!opts.dryRun, items, startedAt, finishedAt: new Date().toISOString() };
 }
