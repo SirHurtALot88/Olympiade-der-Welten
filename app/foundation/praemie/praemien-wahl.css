@@ -11,3 +11,6 @@
 .pw-regler output{flex:0 0 4.6em;text-align:right;font-weight:600;color:#fff}
 .pw-bilanz{margin:0;font-size:.85em;color:#a9b0bf;line-height:1.25}
 .pw-bilanz b{color:#fff;font-weight:600}
+/* Am Spieler-Tisch haben die Zeilen eine feste Hoehe; die Praemie mit Reglern waechst mit ihrem Inhalt. */
+.stt-zeile:has(.pw){flex:0 0 auto;max-height:none;padding:.5em 0}
+.stt-wunschzeile .pw-art{flex:1 1 30%}

@@ -47,6 +47,7 @@ export function PraemienWahlFeld({
   gehalt,
   gesperrt = false,
   wunsch = null,
+  anUntergrenze = false,
   onAendern,
 }: {
   praemie: Praemie;
@@ -57,6 +58,8 @@ export function PraemienWahlFeld({
   gesperrt?: boolean;
   /** Stern am Standard, wenn er die Prämie selbst verlangt. */
   wunsch?: ReactNode;
+  /** Er ist schon an seiner Untergrenze: die Prämie senkt das Gehalt hier nicht weiter. */
+  anUntergrenze?: boolean;
   onAendern: (teil: Teil) => void;
 }) {
   const bezug = praemie.bezug ?? 0;
@@ -75,7 +78,7 @@ export function PraemienWahlFeld({
       ? 1 - (EINSATZ_PRAEMIE.nachlassAnteil * g * EINSATZ_PRAEMIE.anteilJeEinsatz)
       : freierPraemienFaktor(wahl.praemie, { einsaetze: g, laufzeit: jahre, bezug }, praemie.gefordert ? ohne : null);
   const spart = basis * (ohne / Math.max(0.7, mit) - 1);
-  const prozent = Math.round((Math.max(0.7, mit) - 1) * 1000) / 10;
+  const prozent = Math.round((Math.max(0.7, mit) / ohne - 1) * 1000) / 10;
 
   const knopf = (key: string, an: boolean, text: ReactNode, klick: () => void) => (
     <button key={key} type="button" className={`pw-art${an ? " an" : ""}`} aria-pressed={an} disabled={gesperrt} onClick={klick} data-testid={`praemie-art-${key}`}>
@@ -134,8 +137,15 @@ export function PraemienWahlFeld({
       {gewaehlt ? (
         <p className="pw-bilanz" data-testid="vertrags-praemie-bilanz">
           Kostet höchstens <b>{c(praemieHoechstens(gewaehlt, { einsaetze: g, laufzeit: jahre }))}</b>
-          {gewaehlt.art === "einsatz" ? ` (${g * jahre} garantierte Einsätze)` : ""}, spart etwa <b>{c(spart)}</b> Gehalt je Saison ({prozent <= 0 ? "−" : "+"}
-          {Math.abs(prozent).toLocaleString("de-DE")} %).
+          {gewaehlt.art === "einsatz" ? ` (${g * jahre} garantierte Einsätze)` : ""}
+          {anUntergrenze ? (
+            ". Er ist schon an seiner Untergrenze, tiefer geht sein Gehalt nicht."
+          ) : (
+            <>
+              , spart etwa <b>{c(spart)}</b> Gehalt je Saison ({prozent <= 0 ? "−" : "+"}
+              {Math.abs(prozent).toLocaleString("de-DE")} %).
+            </>
+          )}
         </p>
       ) : null}
     </div>

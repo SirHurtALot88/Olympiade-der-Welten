@@ -307,6 +307,7 @@ export default function SpielerTisch(props: SpielerTischProps) {
         gehalt={gebot}
         gesperrt={!offen || laeuft}
         wunsch={praemie.gefordert && !gewuenscht("praemie") ? wunschPunkt : null}
+        anUntergrenze={Boolean(wuensche?.untergrenze)}
         onAendern={aendereWahl}
       />
     ) : praemie ? (
