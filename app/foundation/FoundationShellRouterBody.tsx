@@ -2922,6 +2922,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
               />
             ) : activeView === "teamProfile" && teamProfileData ? (
               <TeamProfileClient
+                key={teamProfileData.teamId}
                 data={teamProfileData}
                 onClose={closeTeamProfile}
                 onOpenPlayer={(playerId, activePlayerId) => void openPlayerDrawerById(playerId, activePlayerId)}

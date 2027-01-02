@@ -4,7 +4,7 @@
  * BESTENLISTE, Spieler ewig: Kopfkacheln, ewige Rangliste (die ersten 100) und Top 25 je Disziplin.
  * Vorlage: public/mockups/bestenlisten-22-12/ewig-spieler.html (PR 3062).
  */
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 
 import { WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
 import { AWARD_PUNKTE, SPIELER_PUNKTE } from "@/lib/foundation/medaillen-punkte";
@@ -38,6 +38,7 @@ import {
   PortraitLink,
 } from "@/app/foundation/bestenliste/teile";
 import { SpielerLink } from "@/components/foundation/broadcast";
+import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
 
 type Props = {
   modell: BlSpielerModell;
@@ -255,11 +256,11 @@ const top6 = (liste: BlSpieler[], titel: string, wert: (s: BlSpieler) => React.R
 );
 
 export default function SpielerEwig({ modell, teams, ownTeamId, onSpieler }: Props) {
-  const [sort, setSort] = useState<Sort>({ k: "pp", d: -1 });
-  const [zeige, setZeige] = useState<Zeige>("alle");
-  const [bereich, setBereich] = useState<BlAchse | "alle">("alle");
-  const [disziplin, setDisziplin] = useState<string | null>(null);
-  const [dwert, setDwert] = useState<"pp" | "mp" | "schnitt">("pp");
+  const [sort, setSort] = useSeitenStand<Sort>("bl:spielerEwig:sort", { k: "pp", d: -1 });
+  const [zeige, setZeige] = useSeitenStand<Zeige>("bl:spielerEwig:zeige", "alle");
+  const [bereich, setBereich] = useSeitenStand<BlAchse | "alle">("bl:spielerEwig:bereich", "alle");
+  const [disziplin, setDisziplin] = useSeitenStand<string | null>("bl:spielerEwig:disziplin", null);
+  const [dwert, setDwert] = useSeitenStand<"pp" | "mp" | "schnitt">("bl:spielerEwig:dwert", "pp");
 
   const { spieler, disziplinen, saisons } = modell;
   const ctx = useMemo<TipCtx>(() => ({ teams, disziplinen }), [teams, disziplinen]);

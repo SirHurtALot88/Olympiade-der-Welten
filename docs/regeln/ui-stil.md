@@ -284,3 +284,6 @@ Wörtlich: „eher 1-2 minuten bei allen diszis“ (ersetzt 2 bis 3 Minuten vom 
 ## Sprung-Karte: ein Klick landet an der passenden Stelle (Chris, 02.01.)
 
 Chris zum Konzept Spielfluss: „Ja, so bauen“, mit dem Wunsch, dass ein Klick auf Spielerpunkte, eine Disziplin oder den Marktwert genau die passende Stelle öffnet. Ein Baustein: Ziel und `springe` in `lib/foundation/sprung.ts`, Klickfläche per `sprungEigenschaften` (`components/foundation/broadcast/ProfilLinks.tsx`), gehört wird nur in der Spielhülle. Der Scouting-Nebel gilt am Ziel wie dort ohnehin; ein Sprung zeigt nie mehr.
+
+## „Zurück“ (Menü-Konzept 2.1.)
+Reiter, Filter, Liga und Sortierung einer Seite stehen in `useSeitenStand` statt `useState`, sonst sind sie nach „Zurück“ weg. Zurück-Knöpfe beschriftet `zurueckText()` (`lib/foundation/zurueck-ziel.ts`), was gerade zu sehen ist meldet die Seite mit `useSeitenName`. Nie `history.length` fragen (zählt Seiten vor dem Spiel), sondern `canFoundationNavigateBack()`.

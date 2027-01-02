@@ -4,7 +4,7 @@
  * BESTENLISTE, Teams in der laufenden Saison: die heutige Tabelle mit denselben Spalten wie die ewige, dazu Player Points je Bereich
  * und die Disziplin-Medaillen, wie sie heute ausfielen. Aufbau wie die ewige Ansicht: Kopfkacheln, Tabelle, Tafel je Disziplin.
  */
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 
 import {
   AchsenStrich,
@@ -32,14 +32,15 @@ import type { BlSaisonTeam } from "@/lib/foundation/bestenlisten/saison-modell";
 import type { BlDisziplin } from "@/lib/foundation/bestenlisten/spieler-modell";
 import type { BlLiga } from "@/lib/foundation/bestenlisten/team-modell";
 import { TeamLink } from "@/components/foundation/broadcast";
+import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
 
 type Props = { zeilen: BlSaisonTeam[]; disziplinen: BlDisziplin[]; zweiLigen: boolean; ownTeamId: string | null; saisonNr: number; gespielt: number; spieltageGesamt: number };
 
 export default function SaisonTeams({ zeilen, disziplinen, zweiLigen, ownTeamId, saisonNr, gespielt, spieltageGesamt }: Props) {
   const eigene = zeilen.find((x) => x.team.teamId === ownTeamId)?.saison.liga ?? 1;
-  const [liga, setLiga] = useState<BlLiga>(eigene);
-  const [sort, setSort] = useState<Sort>({ k: "punkte", d: -1 });
-  const [disziplin, setDisziplin] = useState<string | null>(null);
+  const [liga, setLiga] = useSeitenStand<BlLiga>("bl:saisonTeams:liga", eigene);
+  const [sort, setSort] = useSeitenStand<Sort>("bl:saisonTeams:sort", { k: "punkte", d: -1 });
+  const [disziplin, setDisziplin] = useSeitenStand<string | null>("bl:saisonTeams:disziplin", null);
   const feld = useMemo(() => (zweiLigen ? zeilen.filter((x) => x.saison.liga === liga) : zeilen), [zeilen, zweiLigen, liga]);
 
   const WERTE: Record<string, (x: BlSaisonTeam) => number | string | null> = {

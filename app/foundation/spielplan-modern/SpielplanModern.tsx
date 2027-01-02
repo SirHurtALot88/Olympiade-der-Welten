@@ -90,11 +90,11 @@ export default function SpielplanModern({ gameState, ownTeamId: ownTeamIdProp, s
   const eigenesTeam = ownTeamId ? modell.teamVon.get(ownTeamId) ?? null : null;
   const ersterTeam = modell.teams.find((t) => t.liga === 1) ?? modell.teams.at(0) ?? null;
   const [ansicht, setAnsicht] = useSeitenStand<SpAnsicht>("spielplan:ansicht", start.ansicht);
-  const [st, setSt] = useState(start.st);
-  const [dFilter, setDFilter] = useState<string | null>(start.d);
-  const [achse, setAchse] = useState<SpAchse | null>(start.achse);
-  const [blickId, setBlickId] = useState<string>(start.blick ?? eigenesTeam?.teamId ?? ersterTeam?.teamId ?? "");
-  const [ligaWahl, setLigaWahl] = useState<1 | 2 | null>(start.liga);
+  const [st, setSt] = useSeitenStand("spielplan:spieltag", start.st);
+  const [dFilter, setDFilter] = useSeitenStand<string | null>("spielplan:disziplin", start.d);
+  const [achse, setAchse] = useSeitenStand<SpAchse | null>("spielplan:achse", start.achse);
+  const [blickId, setBlickId] = useSeitenStand<string>("spielplan:blick", start.blick ?? eigenesTeam?.teamId ?? ersterTeam?.teamId ?? "");
+  const [ligaWahl, setLigaWahl] = useSeitenStand<1 | 2 | null>("spielplan:liga", start.liga);
 
   // Welt-Auswahl (20.12., nur Anzeige): dieselbe Wahl wie im Saisonstand und in der Bestenliste. Auslandsligen haben Saison-Ansicht und Disziplinen, keinen Kalender.
   const [weltWahl, setzeWeltWahl] = useWeltWahl();

@@ -31,6 +31,7 @@ import { ZielInfo, ZielLeiterListe, mitFarbwort, zielInfoAbsaetze } from "./Spon
 import TvGelderAnsicht, { WeltwirtschaftKachel } from "./TvGelderAnsicht";
 import "./sponsoren-sterne.css";
 import { TeamLink } from "@/components/foundation/broadcast";
+import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
 
 export type SterneAnsicht = "angebote" | "vertrag" | "saison" | "tv";
 export type SterneWahl = { vertragsart?: SponsorVertragsart; laufzeit?: 1 | 2 | 3; farben?: SponsorFarbe[] };
@@ -76,7 +77,7 @@ function meldungText(message: string): string {
 
 export default function SponsorenSterne(props: SponsorenSterneProps) {
   const { gameState, teamId, teamName, u } = props;
-  const [ansicht, setAnsicht] = useState<SterneAnsicht>(props.startAnsicht ?? (u.vertrag ? "saison" : "angebote"));
+  const [ansicht, setAnsicht] = useSeitenStand<SterneAnsicht>("sponsoren:sterne:ansicht", props.startAnsicht ?? (u.vertrag ? "saison" : "angebote"));
   const kiOffer = u.kiWahl?.offerId ?? u.angebote[1]?.offerId ?? u.angebote[0]?.offerId ?? null;
   const [gewaehlt, setGewaehlt] = useState<string | null>(kiOffer);
   // Vorausgewählt ist nur der Vorschlag; „Ausgewählt“ heißt es erst nach einem eigenen Klick.

@@ -15,6 +15,7 @@
  */
 import { useEffect, useRef } from "react";
 import { sichereSeitenStand } from "@/lib/foundation/seiten-stand";
+import { naechsterEintrag } from "@/lib/foundation/zurueck-ziel";
 
 export const UNTERZUSTAND_PRAEFIX = "olySub:";
 
@@ -34,7 +35,8 @@ export function schreibeUnterzustand(schluessel: string, wert: unknown, modus: "
   if (modus === "push") sichereSeitenStand();
   const neu = { ...kopf(), [UNTERZUSTAND_PRAEFIX + schluessel]: wert };
   const adresse = window.location.href;
-  if (modus === "push") window.history.pushState(neu, "", adresse);
+  // Ein Unterzustand bleibt auf derselben Seite: Herkunft wie bisher, nur ein Schritt tiefer.
+  if (modus === "push") window.history.pushState({ ...neu, ...naechsterEintrag(null), "olySub:herkunft": kopf()["olySub:herkunft"] ?? null }, "", adresse);
   else window.history.replaceState(neu, "", adresse);
 }
 

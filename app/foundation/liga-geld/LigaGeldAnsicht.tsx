@@ -4,7 +4,7 @@
  * GELD IN DER LIGA (Chris 24.12.): TV-Geld je Platz, alle Klubs mit Einnahmen und Startkasse, das tragbare Gehalt und die beiden Apron-Linien.
  * Steht als erster Schritt vor dem Vorstand und als Fenster bei Sponsor und Draft. Nur Anzeige; die Zahlen kommen aus `lib/finance/liga-geld.ts`.
  */
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import type { GameState } from "@/lib/data/olyDataTypes";
@@ -13,6 +13,7 @@ import { draftGeldLageFuer, geldLageFuer, ligaGeldFuer, saisonErgebnisGeschaetzt
 
 import "./liga-geld.css";
 import { TeamLink } from "@/components/foundation/broadcast";
+import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
 
 const f1 = (v: number) => v.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const f0 = (v: number) => Math.round(v).toLocaleString("de-DE");
@@ -38,11 +39,11 @@ export default function LigaGeldAnsicht({ gameState, teamId }: { gameState: Game
   const daten = useMemo(() => ligaGeldFuer(gameState, teamId), [gameState, teamId]);
   const draftLage = useMemo(() => draftGeldLageFuer(gameState, teamId), [gameState, teamId]);
   const lage = useMemo(() => draftLage ?? geldLageFuer(gameState, teamId), [draftLage, gameState, teamId]);
-  const [welche, setWelche] = useState<"meine" | "andere" | "alle">("meine");
-  const [tvSort, setTvSort] = useState<Sortierung>({ spalte: "platz", auf: true });
+  const [welche, setWelche] = useSeitenStand<"meine" | "andere" | "alle">("ligageld:welche", "meine");
+  const [tvSort, setTvSort] = useSeitenStand<Sortierung>("ligageld:tvSort", { spalte: "platz", auf: true });
   // Rang nach der Startkasse (exakt und für alle sichtbar), ohne Startdraft nach den festen Einnahmen (fremde nur als Stufe).
   const mitKasse = daten.klubs.some((k) => k.startKasse != null);
-  const [sort, setSort] = useState<Sortierung>({ spalte: mitKasse ? "kasse" : "einnahmen", auf: false });
+  const [sort, setSort] = useSeitenStand<Sortierung>("ligageld:sort", { spalte: mitKasse ? "kasse" : "einnahmen", auf: false });
 
   const zweiLigen = daten.klubs.some((k) => k.liga !== daten.meineLiga);
   const tvMein = daten.tv.find((t) => t.liga === daten.meineLiga) ?? null;

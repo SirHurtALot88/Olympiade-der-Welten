@@ -1,6 +1,7 @@
 import type { FoundationViewId } from "@/lib/foundation/foundation-view-routing";
 import { normalizeFoundationViewParam } from "@/lib/foundation/foundation-view-routing";
 import { sichereSeitenStand } from "@/lib/foundation/seiten-stand";
+import { leseTiefe, naechsterEintrag } from "@/lib/foundation/zurueck-ziel";
 
 export type FoundationPanelId = "offer" | "sell" | "briefing" | "facility" | null;
 
@@ -225,7 +226,7 @@ export function writeFoundationUrlState(state: FoundationUrlState, mode: "push" 
 
   if (mode === "push") {
     sichereSeitenStand(); // Reiter, Blatt, Auswahl, Scrollstellen des verlassenen Eintrags (Chris 22.12.)
-    window.history.pushState(historyState, "", href);
+    window.history.pushState({ ...historyState, ...naechsterEintrag(readFoundationHistoryState()) }, "", href);
   } else {
     window.history.replaceState(historyState, "", href);
   }
@@ -238,5 +239,6 @@ export function foundationNavigateBack() {
 
 export function canFoundationNavigateBack() {
   if (typeof window === "undefined") return false;
-  return window.history.length > 1;
+  // Nicht history.length: die zählt auch Seiten vor dem Spiel (Lobby, Anmeldung).
+  return leseTiefe() > 0;
 }

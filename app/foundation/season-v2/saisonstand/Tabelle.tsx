@@ -4,7 +4,7 @@
  * SAISONSTAND, die Tabelle: alle Teams der Liga ohne Rollen, sortierbar, Ansicht „Sport" oder „Verein".
  * Vorlage: Mockup 22.12. (`.st.tab`). Spaltenkopf, Sortierregel und Hover kommen aus den Bestenlisten-Bausteinen.
  */
-import { cloneElement, Fragment, isValidElement, useMemo, useState, type CSSProperties, type KeyboardEvent, type ReactElement, type ReactNode } from "react";
+import { cloneElement, Fragment, isValidElement, useMemo, type CSSProperties, type KeyboardEvent, type ReactElement, type ReactNode } from "react";
 
 import { naechsterSort, sortiere, Spaltenkopf, TipInhalt, Tz, type Sort, type Spalte } from "@/app/foundation/bestenliste/teile";
 import { DIkon, ergebnisText, gegnerText, mitVorzeichen, PlatzWechsel, RangKaestchen, TeamWappenLink, zahl, type SaisonKontext, type Team } from "@/app/foundation/season-v2/saisonstand/gemeinsam";
@@ -20,6 +20,7 @@ import { formTon } from "@/lib/season/saisonstand-modern-logik";
 import { BEREICHE, ZONEN_NAME, type Bereich } from "@/lib/season/saisonstand-liga-modell";
 import { formkartenStrafeSatz, type FormkartenStrafe } from "@/lib/season/form-card-penalty-service";
 import { beschreibeBilanz, BILANZ_KOPF, formatiereAusgleich, siegeNachPunkten, staffelAusgleich, type SaisonBilanz } from "@/lib/standings/standings-bilanz";
+import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
 
 export type TabellenExtra = {
   bilanz: ReadonlyMap<string, SaisonBilanz> | undefined;
@@ -365,7 +366,7 @@ function vereinSpalten(ctx: SaisonKontext, extra: TabellenExtra): TSpalte[] {
 }
 
 export default function Tabelle({ ctx, extra, ansicht, wahlId }: { ctx: SaisonKontext; extra: TabellenExtra; ansicht: "sport" | "verein"; wahlId: string | null }) {
-  const [sort, setSort] = useState<Sort>({ k: "platz", d: 1 });
+  const [sort, setSort] = useSeitenStand<Sort>("saisonstand:tabelle:sort", { k: "platz", d: 1 });
   const spalten = useMemo(() => (ansicht === "sport" ? sportSpalten(ctx, extra) : vereinSpalten(ctx, extra)), [ctx, extra, ansicht]);
   const aktiv = spalten.find((s) => s.k === sort.k) ?? spalten[0]!;
   const zeilen = useMemo(() => sortiere(ctx.modell.teams, aktiv.wert, sort.k === aktiv.k ? sort.d : 1, (a, b) => a.platz - b.platz), [ctx.modell, aktiv, sort]);

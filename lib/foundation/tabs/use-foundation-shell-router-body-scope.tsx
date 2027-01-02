@@ -865,6 +865,7 @@ import {
 import { traitAnzeige } from "@/lib/traits/trait-anzeige";
 import { laufzeitAuswahlText, naechsteSaisonNummer, vertragsEndSaisonFuerSpieler } from "@/lib/contracts/vertragsende";
 import { stelleSeitenScrollWiederHer } from "@/lib/foundation/seiten-stand";
+import { bewacheSpielRand, istWachEintrag, useSeitenName } from "@/lib/foundation/zurueck-ziel";
 
 
 const TeamProfileClient = dynamic(() => import("@/app/foundation/team-profile/TeamProfileClient"), {
@@ -3644,6 +3645,13 @@ export function useFoundationShellRouterBodyScope({
     if (state.view === "teamProfile" && state.team) {
       setTeamProfileTeamId(state.team);
     }
+    if (state.view === "homeV2" || state.view === "hq") {
+      setHomeV2Tab(state.tab === "office" || state.view === "hq" ? "office" : "overview");
+    }
+    if (state.view === "scoutingCenterV2") {
+      const tab = state.tab;
+      setScoutingCenterTab(tab === "reports" || tab === "recommended" || tab === "merkliste" || tab === "auftraege" ? tab : "overview");
+    }
     if (state.panel === "briefing" && state.view !== "playerProfile" && !shouldSuppressSeasonBriefingReopen() && !saisonVorschauNochNicht) {
       // History-Restore: der View aus dem History-Eintrag gewinnt, nicht Home.
       openSeasonBriefingPanel({ push: false, keepView: true, view: state.view as FoundationView });
@@ -5708,6 +5716,8 @@ export function useFoundationShellRouterBodyScope({
   useEffect(() => {
     function handlePopState() {
       setRoomContext(readFoundationRoomContextFromLocation());
+      // Wache am Rand des Spiels: `bewacheSpielRand` schickt sofort wieder vor.
+      if (istWachEintrag()) return;
       stelleSeitenScrollWiederHer();
       const fromHistory = readFoundationHistoryState();
       if (fromHistory) {
@@ -5720,6 +5730,8 @@ export function useFoundationShellRouterBodyScope({
     window.addEventListener("popstate", handlePopState);
     return () => window.removeEventListener("popstate", handlePopState);
   }, []);
+
+  useEffect(() => bewacheSpielRand(), []);
 
   useFoundationKeyboardNavigation({
     onBack: () => {

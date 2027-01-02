@@ -1,5 +1,6 @@
 "use client";
 
+import { useSeitenName, zurueckText } from "@/lib/foundation/zurueck-ziel";
 import { TalentReifeHinweis } from "@/app/foundation/shared/TalentReifeHinweis";
 import { istAuslandKlubId } from "@/lib/market/ausland-direktkauf";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -104,6 +105,7 @@ export default function SpielerprofilSeite({
   // Vergleichsspieler des Reiters „Vergleich“ (nur lokal, ohne Wahl schlägt der Reiter einen vor).
   const [vergleichId, setVergleichId] = useState<string | null>(null);
   const merken = useSpielerMerken(data.playerId, ownerId);
+  useSeitenName("playerProfile", data.name);
   const position = modell.kaderIds.indexOf(data.playerId);
   const vorher = position > 0 ? modell.kaderIds[position - 1] : null;
   const nachher = position >= 0 && position < modell.kaderIds.length - 1 ? modell.kaderIds[position + 1] : null;
@@ -152,8 +154,8 @@ export default function SpielerprofilSeite({
         <FoundationBandSlot>
           <div className="bc spr-slot spr-slot--start" data-testid="spielerprofil-kopf">
             {onClose ? (
-              <button type="button" className="spr-zurueck" aria-label="Zurück" title="Zurück" onClick={onClose} data-testid="spielerprofil-zurueck">
-                <BcIcon name="links" /> <span className="spr-zurueck__text">Zurück</span>
+              <button type="button" className="spr-zurueck" aria-label={zurueckText()} title={zurueckText()} onClick={onClose} data-testid="spielerprofil-zurueck">
+                <BcIcon name="links" /> <span className="spr-zurueck__text">{zurueckText()}</span>
               </button>
             ) : null}
             <span className="spr-blaettern spr-blaettern--start" role="group" aria-label="Im Kader blättern">
