@@ -9,8 +9,8 @@ import { officialDisciplineWeightOrder } from "@/lib/player-generator/official-d
 const wert = (v: number) => ({ text: String(v), exakt: true, schaetzung: v, von: v, bis: v });
 const zeile = (id: string, v: number) => ({ item: { playerId: id, name: id }, sicht: { playerId: id, disziplinen: Object.fromEntries(officialDisciplineWeightOrder.map((d) => [d, wert(v)])) } });
 
-function html(kaderGroesse: number) {
-  const z = zeile("neu", 60);
+function html(kaderGroesse: number, staerke = 60) {
+  const z = zeile("neu", staerke);
   const eigene = Array.from({ length: kaderGroesse }, (_, i) => 70 - i * 10);
   const k = {
     meinKader: eigene.map((_, i) => ({ playerId: `e${i}` })),
@@ -33,6 +33,13 @@ describe("Draft: 20 Disziplinen beim gewählten Spieler", () => {
     expect(h).toContain("Füllt eine Lücke in 20 von 20");
     expect(h).not.toContain("freien Spieler");
     expect(h).not.toContain("%");
+  });
+
+  it("eine Lücke zählt und leuchtet nur, wenn er sie brauchbar füllt", () => {
+    expect(html(1, 60)).toContain('class="dd-stamm"');
+    const schwach = html(1, 10);
+    expect(schwach).toContain("Füllt keine Lücke brauchbar");
+    expect(schwach).not.toContain('class="dd-stamm"');
   });
 
   it("mit Kader: Platz bei dir gegen die Startplätze", () => {
