@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { AuslassenDialog, FertigDialog } from "@/app/foundation/draft-modern/DraftAnsichten";
-import { DraftBrett, NichtPicken } from "@/app/foundation/draft-modern/DraftLive";
+import { DraftBrett } from "@/app/foundation/draft-modern/DraftLive";
 import {
   entscheideTaste,
   nameKlickAuswahlUndProfil,
@@ -86,39 +86,7 @@ const mein = (teil: Record<string, unknown> = {}) =>
     ...teil,
   }) as never;
 
-describe("Nicht picken?: drei beschriftete Wege, Sperrgrund sichtbar", () => {
-  const html = (m: never) => renderToStaticMarkup(createElement(NichtPicken, { mein: m, minKader: 8, onAuslassen: () => undefined, onFertig: () => undefined, onSkip: () => undefined }));
-
-  it("zeigt Pick auslassen, Ich bin fertig und Überspringen … mit je einer Zeile Folge", () => {
-    const h = html(mein());
-    expect(h).toContain("Nicht picken?");
-    expect(h).toContain("Pick auslassen");
-    expect(h).toContain("nur diese Runde");
-    expect(h).toContain("Ich bin fertig");
-    expect(h).toContain("Draft für mich beenden · Kader 9");
-    expect(h).toContain("Überspringen …");
-  });
-
-  it("unter dem Mindestkader ist „Ich bin fertig“ gesperrt und sagt sichtbar „noch N Pflichtplätze“", () => {
-    const h = html(mein({ darfFertig: false, kader: 3 }));
-    const fertig = h.match(/<button[^>]*data-testid="draft-fertig"[^>]*>.*?<\/button>/)?.[0] ?? "";
-    expect(fertig).toContain("disabled");
-    expect(fertig).toContain("ab 8 Spielern · noch 5 Pflichtplätze");
-  });
-
-  it("der Sperrgrund von „Pick auslassen“ steht im Text des Knopfs, nicht nur im Tooltip", () => {
-    const h = html(mein({ darfAuslassen: false, amZug: false }));
-    const knopf = h.match(/<button[^>]*data-testid="draft-auslassen"[^>]*>.*?<\/button>/)?.[0] ?? "";
-    expect(knopf).toContain("disabled");
-    expect(knopf).toContain("<small>Du kannst nur am eigenen Zug auslassen.</small>");
-  });
-
-  it("ein Mensch, der schon fertig ist, sieht den Block nicht", () => {
-    expect(html(mein({ status: "fertig" }))).toBe("");
-  });
-});
-
-describe("Nicht picken?: Rückfragen", () => {
+describe("Draft: Rückfragen zu auslassen und fertig", () => {
   const k = (m: unknown) => ({ ansicht: { runde: 4, picks: 32, regeln: { minKader: 8 }, mein: m } }) as never;
 
   it("Pick auslassen: Rückfrage nennt die nächste Runde und hat Ja/Zurück", () => {
@@ -264,8 +232,8 @@ describe("Verdrahtung: Draft und Transfermarkt folgen derselben Regel", () => {
     expect(lies("app/foundation/transfermarkt-modern/TransfermarktModern.tsx")).toContain("onProfil={profilOeffnen}");
   });
 
-  it("Esc schließt Dialoge (Skip, Abbruch, Auslassen, Preisauskunft, Fertig, Vergleich, Verhandlungstisch)", () => {
-    expect(lies("app/foundation/draft-modern/DraftAnsichten.tsx").match(/useEscSchliesst\(true, onZu\)/g)?.length).toBe(5);
+  it("Esc schließt Dialoge (Abbruch, Auslassen, Preisauskunft, Fertig, Vergleich, Verhandlungstisch)", () => {
+    expect(lies("app/foundation/draft-modern/DraftAnsichten.tsx").match(/useEscSchliesst\(true, onZu\)/g)?.length).toBe(4);
     expect(lies("app/foundation/transfermarkt-modern/VergleichDialog.tsx")).toContain("useEscSchliesst(");
     expect(lies("app/foundation/transfermarkt-modern/VerhandlungsTisch.tsx")).toContain("useEscSchliesst(");
   });

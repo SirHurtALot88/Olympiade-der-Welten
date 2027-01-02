@@ -97,17 +97,6 @@
 .sbr-summe b { font-size: calc(var(--r) * 1.1); }
 .sbr-summe i { font-style: normal; }
 .sbr-summe small { color: var(--bc-leise); font-size: calc(var(--r) * 0.9); white-space: nowrap; }
-.sbr-alle { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 calc(var(--r) * 0.8); }
-.sbr-bereich { border-top: 0.16em solid var(--k); padding-top: 0.2em; min-width: 0; }
-.sbr-bereich.is-power { --k: var(--bereich-pow); }
-.sbr-bereich.is-speed { --k: var(--bereich-spe); }
-.sbr-bereich.is-mental { --k: var(--bereich-men); }
-.sbr-bereich.is-social { --k: var(--bereich-soc); }
-.sbr-az { display: grid; grid-template-columns: calc(var(--r) * 1.3) minmax(0, 1fr) auto calc(var(--r) * 2.35) calc(var(--r) * 0.75); gap: calc(var(--r) * 0.25); align-items: center; padding: calc(var(--r) * 0.1) 0; }
-.sbr-az > span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(var(--r) * 0.95); }
-.sbr .sbr-az .wk { font-size: calc(var(--r) * 0.88); justify-self: end; padding: 0 0.2em; }
-.sbr-az b { font-weight: 600; color: var(--bc-leise); text-align: right; font-variant-numeric: tabular-nums; font-size: calc(var(--r) * 0.92); white-space: nowrap; }
-.sbr-az i { font-style: normal; font-size: calc(var(--r) * 0.82); }
 
 .sbr-passt { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
 .sbr-fz { display: grid; grid-template-columns: calc(var(--r) * 6.2) minmax(0, 1fr) auto; gap: calc(var(--r) * 0.6); align-items: center; padding: calc(var(--r) * 0.2) 0; border-top: 1px solid var(--bc-linie); flex: 1; }

@@ -154,13 +154,6 @@ export async function wiederholeBeiStandKonflikt<T extends { success?: boolean; 
 }
 
 /** Warum ein Knopf gesperrt ist — Tooltip. Die Sperre selbst kommt NUR aus `darfAuslassen`/`darfFertig` der Sicht. */
-export function auslassenSperrGrund(mein: { darfAuslassen: boolean; autoPick: boolean; amZug: boolean; status: string }): string | null {
-  if (mein.darfAuslassen) return null;
-  if (mein.autoPick) return "Auto-Pick ist an — dein GM pickt für dich.";
-  if (mein.status === "nachzug") return "Im Nachzug gibt es keine Reihenfolge, die man auslassen könnte.";
-  if (!mein.amZug) return "Du kannst nur am eigenen Zug auslassen.";
-  return "Die restlichen Runden würden nicht mehr bis zum Mindestkader reichen.";
-}
 
 export function fertigSperrGrund(mein: { darfFertig: boolean; kader: number }, minKader: number): string | null {
   if (mein.darfFertig) return null;
@@ -316,3 +309,6 @@ export function draftGeldKachel(mein: {
 export function gehaltMitte(team: { gehaltSumme: number; gehaltSpanne?: { von: number; bis: number } | null }): number {
   return team.gehaltSpanne ? (team.gehaltSpanne.von + team.gehaltSpanne.bis) / 2 : team.gehaltSumme;
 }
+
+/** Hover bei „Pflichtplätze“ (Chris, 02.01.): keine eigene Zeile mehr. */
+export const VEREINSLOS_HINWEIS = "Du musst nicht jeden Platz füllen: nach dem Draft gibt es Vereinslose ohne Ablöse, gegen ein Handgeld.";

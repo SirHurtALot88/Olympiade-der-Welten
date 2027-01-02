@@ -1,0 +1,13 @@
+/* Zwei Spalten in der schmalen rechten Leiste, ohne eigenes Scrollen. */
+.dd { --r: calc(var(--u) * 0.97); flex: none; display: grid; gap: calc(var(--r) * 0.3); }
+.dd > header { display: flex; justify-content: space-between; align-items: baseline; gap: 1em; flex-wrap: wrap; }
+.dd > header b { font-size: calc(var(--r) * 1.15); }
+.dd > header small { color: var(--leise); font-size: calc(var(--r) * 0.85); }
+.dd .dd-raster { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: calc(var(--r) * 0.35); column-gap: calc(var(--r) * 0.5); --dzr-spalten: calc(var(--r) * 1.15) minmax(0, 1fr) calc(var(--r) * 2.75) calc(var(--r) * 2.05) calc(var(--r) * 2.9); }
+.dd .dzr-z { gap: calc(var(--r) * 0.16); font-size: var(--r); line-height: 1.15; padding: calc(var(--r) * 0.05) 0; }
+.dd .dzr-z b.dd-stamm { color: var(--gut); }
+.dd .dzr-z s { text-decoration: none; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.dd .dzr-z b { text-align: right; white-space: nowrap; }
+.dd .dzr-z b:not(.dd-stamm) { color: var(--leise); }
+.dd .dzr-kopf { color: var(--leise); font-size: calc(var(--r) * 0.72); }
+.dd .dzr-kopf > span { text-align: right; white-space: nowrap; }

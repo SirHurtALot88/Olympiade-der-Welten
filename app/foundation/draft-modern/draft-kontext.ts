@@ -47,6 +47,8 @@ export type DraftKontext = {
   stufenSchwellen: StufenSchwellen;
   /** Hover-Satz zur Farbe von POW bis SOC; fehlt, solange es noch kein Liga-Feld gibt. */
   bereichTip?: string;
+  /** Bereich und Startplätze je Disziplin laut Spielplan, für die 20er-Übersicht beim gewählten Spieler. */
+  disziplinInfo?: Record<string, { kategorie: string; plaetze: number }>;
   disziplin: string;
   setDisziplin: (id: string) => void;
   wappen: (teamId: string) => string | null;

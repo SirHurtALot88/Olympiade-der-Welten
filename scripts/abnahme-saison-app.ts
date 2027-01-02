@@ -260,8 +260,11 @@ async function draft() {
     // still verschluckt, solange die KI weiterpickt), klickt ein Mensch erneut — gezaehlt.
     for (let klick = 1; klick <= 6; klick += 1) {
       if (gs(z.saveId).seasonState.ligaDraft?.status === "fertig") break;
-      await page.getByTestId("draft-ueberspringen").click({ timeout: 60_000 }).catch(() => log("Ueberspringen-Knopf nicht klickbar (Rechen-Overlay)"));
-      await page.getByTestId("draft-skip-b").click({ timeout: 30_000 });
+      // Die Seite hat keinen Überspringen-Knopf mehr (02.01.): derselbe Aufruf wie früher der Knopf.
+      await page.evaluate(
+        (k) => fetch("/api/draft", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(k) }).then(() => location.reload()),
+        { aktion: "ueberspringen", variante: "B", saveId: z.saveId, teamId: z.teamId, erwarteteNr: 0 },
+      );
       await page.waitForTimeout(2500);
       const an = gs(z.saveId).seasonState.ligaDraft?.teams[z.teamId]?.autoPick === true;
       log(`Ueberspringen → Variante B (Auto-Draft), Klick ${klick}: Auto-Pick ${an ? "AN" : "NICHT an"}`);

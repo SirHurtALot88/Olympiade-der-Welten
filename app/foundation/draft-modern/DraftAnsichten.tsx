@@ -104,44 +104,6 @@ export function PickTafel({ k }: { k: DraftKontext }) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// Überspringen
-// ---------------------------------------------------------------------------------------------------------------------
-
-export function SkipDialog({ k, onZu, onWahl }: { k: DraftKontext; onZu: () => void; onWahl: (v: "A" | "B") => void }) {
-  useEscSchliesst(true, onZu);
-  const ki = k.ansicht.teams.filter((t) => t.art === "ki" && t.status !== "fertig").length;
-  const andere = k.ansicht.teams.filter((t) => t.art === "mensch" && t.teamId !== k.ansicht.mein?.teamId);
-  return (
-    <div className="schleier" onClick={(e) => { if (e.target === e.currentTarget) onZu(); }} data-testid="draft-skip-dialog">
-      <div className="dlg skip" role="dialog" aria-label="Draft überspringen">
-        <div className="dk"><em>Draft · Runde {k.ansicht.runde}</em><h2>Draft überspringen</h2><span className="sp" /><button type="button" className="zu" onClick={onZu} aria-label="Schließen">×</button></div>
-        <div className="sk2">
-          <div className="sopt">
-            <em>Variante A</em>
-            <h3>KI fertig picken lassen, ich picke danach</h3>
-            <p>Die {ki} KI-Teams picken im Hintergrund zu Ende. Du wählst danach <b>ohne Reihenfolge und ohne Zeitlimit</b> aus den übrigen Spielern.</p>
-            <ul><li><i>+</i>volle Kontrolle über jeden deiner Picks</li><li><i>+</i>Kasse und Merkliste bleiben, wie sie sind</li><li className="m"><i>−</i>die begehrtesten Spieler sind dann weg</li></ul>
-            <button type="button" className="knopf haupt" onClick={() => onWahl("A")} data-testid="draft-skip-a">KI fertig picken lassen</button>
-          </div>
-          <div className="sopt">
-            <em>Variante B</em>
-            <h3>Auto-Draft: mein GM pickt für mich</h3>
-            <p>Dein Team bleibt in der Reihenfolge. Dein GM pickt nach <b>Bedarf und Kasse</b> und hält die Pflichtplätze frei.{k.ansicht.mein?.autoDraftRest ? <> Mindestens <b data-testid="draft-skip-rest">{k.ansicht.mein.autoDraftRest.toLocaleString("de-DE", { maximumFractionDigits: 0 })} C</b> Transferbudget lässt er für spätere Käufe frei.</> : null}</p>
-            <ul><li><i>+</i>du bist sofort drin und spielbereit</li><li><i>+</i>dein Team pickt an seinem Platz, nicht aus dem Rest</li><li className="m"><i>−</i>du entscheidest nicht selbst; nachverpflichten geht danach am Markt</li></ul>
-            <button type="button" className="knopf haupt" onClick={() => onWahl("B")} data-testid="draft-skip-b">Auto-Draft starten</button>
-          </div>
-        </div>
-        <div className="skf">
-          <span>{andere.length ? <><b>Mitspieler:</b> {andere.map((t) => sitzName(t.ownerId)).join(" und ")} {andere.length > 1 ? "entscheiden" : "entscheidet"} für sich. Wer live bleibt, pickt weiter an seinem Platz.</> : "Du bist der einzige Mensch im Draft."}</span>
-          <span className="sp" />
-          <button type="button" className="knopf" onClick={onZu}>Zurück zum Draft</button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------------------------------------------------------------
 // Abbrechen (nur Gastgeber) — Rückfrage in der Seite, kein `confirm()`
 // ---------------------------------------------------------------------------------------------------------------------
 
