@@ -8,12 +8,14 @@
  */
 import type { MouseEvent } from "react";
 
-import { forderungsTitel, type ForderungsAnzeige } from "@/lib/morale/forderungs-anzeige";
+import { forderungsTitel, istKnappeForderung, type ForderungsAnzeige } from "@/lib/morale/forderungs-anzeige";
 
 import "./forderungs-marke.css";
 
 /** Kleine Marke fuer Karten und Listen: Anzahl und Kurztext der ersten Forderung. */
-export function ForderungsMarke({ forderungen, kompakt = false }: { forderungen: readonly ForderungsAnzeige[]; kompakt?: boolean }) {
+export function ForderungsMarke({ forderungen: alle, kompakt = false }: { forderungen: readonly ForderungsAnzeige[]; kompakt?: boolean }) {
+  // HINWEIS NUR, WENN ES BRENNT (02.01.): die Marke erscheint erst, wenn eine Forderung knapp wird. Alle stehen weiter im Profil und bei den Verträgen.
+  const forderungen = alle.filter(istKnappeForderung);
   if (forderungen.length === 0) return null;
   const erste = forderungen[0]!;
   const hoch = forderungen.some((f) => f.demand.priority === "high");

@@ -9,8 +9,9 @@
  *  - `ausfall_sperre`: der Spieler ist am nächsten Spieltag gesperrt (Rote Karte oder fünfte Gelbe, `kartenKonto`).
  * KI-Teams bekommen nichts (sie setzen ihre Einsatzliste ohnehin ohne Gesperrte und Verletzte auf).
  *
- * WIE „ROT“ ENDET: ungelesen ist die Meldung `critical` (rot, hält die Leertaste an und die Leertaste springt in die Inbox);
- * sobald der Manager sie geöffnet (= gelesen, `seasonState.inboxGelesen`) hat, ist sie `info` und liegt im Raum „Im Blick“. Eine Quelle für Postfach,
+ * LESE-BRIEFE HALTEN NICHT MEHR AUF (02.01., Chris' Ja zu „Hinweise nur, wenn es brennt“, ersetzt den 16.12.): ungelesen ist die
+ * Meldung rot markiert (`targetParams.rot`, Schwere `warning`), sperrt aber „Weiter“ nicht. Steht ein Verletzter noch in der Aufstellung,
+ * hält weiterhin die eigene Gesundheits-Meldung auf. Sobald gelesen (`seasonState.inboxGelesen`), ist sie `info`. Eine Quelle für Postfach,
  * Taktgeber und Weiter-Knopf: der Schweregrad wird hier beim Bauen aus dem Gelesen-Stand abgeleitet, nicht in jedem Verbraucher einzeln.
  *
  * Reine Funktionen, kein React, keine Wertungsänderung: gelesen werden nur schon vorhandene Daten (`getPlayerAvailabilityView`, `sperreFuer`).
@@ -42,12 +43,15 @@ export function istAusfallPflicht(item: Pick<GameInboxItem, "source">): boolean 
   return item.source === AUSFALL_PFLICHT_QUELLE;
 }
 
-/** Rote Meldungen, die erst gelesen sein wollen: Verletzung, Sperre, das fertige Suchprofil und die offene Abschluss-Bestätigung (22.12.). */
+/**
+ * Meldungen, die „Weiter“ bis zum Öffnen anhalten: nur noch die offene Abschluss-Bestätigung (sie verfällt ohne Antwort).
+ * Reine Lese-Briefe (Verletzung, Sperre, fertiges Suchprofil) zählen seit 02.01. nicht mehr dazu.
+ */
 export function istLesePflicht(item: Pick<GameInboxItem, "source">): boolean {
-  return istAusfallPflicht(item) || item.source === "scout_fertig" || item.source === "abschluss_bestaetigung";
+  return item.source === "abschluss_bestaetigung";
 }
 
-/** Ungelesene rote Pflicht-Meldung: die Leertaste geht erst nach dem Lesen weiter. */
+/** Ungelesene Pflicht-Meldung: die Leertaste geht erst nach dem Lesen weiter. */
 export function istOffeneAusfallPflicht(item: Pick<GameInboxItem, "source" | "severity" | "status">): boolean {
   return istLesePflicht(item) && item.status === "open" && item.severity === "critical";
 }
@@ -91,7 +95,7 @@ export function buildAusfallPflichtMeldungen(input: AusfallEingabe): GameInboxIt
       teamId: team.teamId,
       playerId: spieler.id,
       category: "warning",
-      severity: gelesen.has(itemId) ? "info" : "critical",
+      severity: gelesen.has(itemId) ? "info" : "warning",
       title: inhalt.title,
       description: inhalt.description,
       ctaLabel: "Zur Einsatzliste",
@@ -101,6 +105,7 @@ export function buildAusfallPflichtMeldungen(input: AusfallEingabe): GameInboxIt
         player: spieler.id,
         art,
         grund: inhalt.grund,
+        ...(gelesen.has(itemId) ? {} : { rot: true }),
         spieltage: inhalt.spieltage,
         zurueck: inhalt.zurueck,
         ...(inhalt.details ? { details: inhalt.details } : {}),

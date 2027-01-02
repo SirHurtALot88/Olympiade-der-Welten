@@ -53,6 +53,8 @@ import { ReiseZeile } from "@/app/foundation/legacy-lineup-lab/ReiseZeile";
 import { derbyAnsage, derbyBezeichnung, derbyGegnerAm } from "@/lib/rivalries/derby";
 import { klickAuswahl, NICHTS_GEWAEHLT, type Auswahl, type AuswahlKlick } from "@/lib/lineups/einsatzliste-auswahl";
 import { KAPITAEN_ANZEIGE_TEXT, kapitaenBonusText } from "@/lib/resolve/kapitaen-regel";
+import { kapitaenArenaAnzeigeFuer } from "@/lib/foundation/battle-arena/arena-wert-rechnung";
+import { kapitaenRat } from "@/lib/lineups/kapitaen-rat";
 import { ARENA_EINSATZ_PUNKTE, arenaWertKurztext, type ArenaEinsatzStufe, type ArenaWertAufschluesselung } from "@/lib/foundation/battle-arena/arena-wert-rechnung";
 import { baueEchteStaerke, type EchteStaerke } from "@/lib/lineups/echte-staerke";
 import { buildFormMoralMultipliers, isFormMoralEnabled } from "@/lib/morale/form-moral-modifikator";
@@ -1442,6 +1444,9 @@ export default function EinsatzlisteModern(props: Props) {
     const arenaWert = id ? arenaWertFuer(id, slot.key) : null;
     const zahl = arenaWert ? platzZahl(arenaWert) : null;
     const bausteine = arenaWert ? platzBausteine(arenaWert) : [];
+    // EINE HAUPTZAHL (02.01.): auf der Karte nur, was du gerade selbst dazugelegt hast (Karte, Kapitän); Stärke, Rolle, Form, Moral stehen im Hover der Zahl.
+    const sichtbareBausteine = bausteine.filter((b) => b.id === "kapitaen" || (b.id === "formkarte" && Math.abs(b.wert) > 0.049));
+    const zahlAufschluesselung = bausteine.map((b) => `${b.wort} ${b.id === "staerke" ? f1(b.wert) : vz(b.wert)}`).join(" · ");
     const rollenAufschlag = arenaWert?.rolle?.aufschlag ?? vorschau?.projected.roleModifier ?? null;
     const glyphe = rollenAufschlag != null && id ? passungsGlyphe(rollenAufschlag) : null;
     const captainArena = arenaWert ? arenaWert.schritte.find((schritt) => schritt.art === "kapitaen")?.delta || null : null;
@@ -1606,21 +1611,21 @@ export default function EinsatzlisteModern(props: Props) {
                   className={`tk-slot__zahl tk-farbe${heuteVerletzt ? " is-verl" : ""}`}
                   style={stufenStil(seite, zahl)}
                   data-testid={`elm-arenawert-${slot.key}`}
-                  data-bc-tip={arenaWert ? `${arenaWertKurztext(arenaWert)}. Damit rechnet die Arena. Klick: Aufschlüsselung.` : undefined}
+                  data-bc-tip={arenaWert ? `${zahlAufschluesselung}. Damit rechnet die Arena. Klick: Aufschlüsselung.` : undefined}
                   onClick={(event) => {
                     event.stopPropagation();
                     warum();
                   }}
                 >
                   <strong className="bc-t">{f1(zahl)}</strong>
-                  <small>echte Stärke</small>
+                  <small>heute hier</small>
                 </button>
               {gegnerKarte}
             </span>
             <span className="tk-slot__fuss">
-              {bausteine.length > 0 ? (
+              {sichtbareBausteine.length > 0 ? (
                 <span className="tk-bau" data-testid={`tk-bau-${slot.key}`}>
-                  {bausteine.map((b) => {
+                  {sichtbareBausteine.map((b) => {
                     const basis = b.id === "staerke";
                     const ton = basis ? "is-basis" : b.wert > 0.049 ? "is-plus" : b.wert < -0.049 ? "is-minus" : "";
                     const zusatz =
@@ -2467,6 +2472,22 @@ export default function EinsatzlisteModern(props: Props) {
   const captainEintraege = captainSelectEntriesBySide[seite] ?? [];
   const captainInfo = new Map((captainInfoBySide[seite] ?? []).map((info) => [info.activePlayerId, info] as const));
 
+  // WIRKUNG VOR DEM KLICK (02.01.): was der Kapitän je aufgestelltem Spieler heute brächte (dieselbe Anzeige-Rechnung wie die Kachel „Kapitän“).
+  const kapitaenZuschlaege = new Map<string, number>();
+  for (const slot of slotsJeSeite[seite]) {
+    const aid = selections[slot.key];
+    const a = aid ? arenaWertFuer(aid, slot.key) : null;
+    if (!aid || !a || !gs) continue;
+    const plus = kapitaenArenaAnzeigeFuer({ gameState: gs, isCaptain: true, eignung: a.basis, disciplineId: slot.disciplineId, heuteVerletzt: a.verletzt, matchdayId: context.matchday?.id ?? context.matchdayId });
+    if (plus > 0) kapitaenZuschlaege.set(aid, plus);
+  }
+  const gestellt = slotsJeSeite[seite].filter((slot) => selections[slot.key]).length;
+  const rat = kapitaenRat({
+    zuschlag: kapitaenZuschlaege.size ? Math.max(...kapitaenZuschlaege.values()) : null,
+    abstand: waage.eigenSchnitt != null && waage.gMid != null ? (waage.eigenSchnitt - waage.gMid) * gestellt : null,
+    frei: captains[seite] ? 0 : captainDraftRemaining,
+  });
+
   // Feld als Raster (Umbau 22.12.): Einzel-Duelle mit hoechstens vier Plaetzen stehen Platz gegen Platz, sonst eigene Karten im Raster, Gegner kompakt darunter.
   const platzZahlSeite = slotsJeSeite[seite].length;
   const gegnerImFeld = slotsJeSeite[seite].map((slot) => gegnerPlatz(slot));
@@ -2898,7 +2919,7 @@ export default function EinsatzlisteModern(props: Props) {
               <div className="tk-wahl">
             {captainEintraege.length > 0 ? (
               <div>
-                <span className="bc-gk" data-bc-tip={`Noch ${captainDraftRemaining} von ${captainSeasonLimit} Kapitänen in dieser Saison`}>Kapitän{captainEintraege.some((e) => captainInfo.get(e.activePlayerId)?.captainBonusText) ? ` ${KAPITAEN_ANZEIGE_TEXT}` : ""} · {captainDraftRemaining} von {captainSeasonLimit} frei</span>
+                <span className="bc-gk" data-bc-tip={`Noch ${captainDraftRemaining} von ${captainSeasonLimit} Kapitänen in dieser Saison`}>Kapitän{captainEintraege.some((e) => captainInfo.get(e.activePlayerId)?.captainBonusText) ? ` ${KAPITAEN_ANZEIGE_TEXT}` : ""} · noch {captainDraftRemaining} von {captainSeasonLimit}</span>
                 <select
                   id={`elm-capwahl-${seite}`}
                   className="elm-capwahl"
@@ -2913,11 +2934,18 @@ export default function EinsatzlisteModern(props: Props) {
                     return (
                       <option key={entry.activePlayerId} value={entry.activePlayerId}>
                         {entry.name}
+                        {kapitaenZuschlaege.has(entry.activePlayerId) ? ` · +${Math.round(kapitaenZuschlaege.get(entry.activePlayerId)!)}` : ""}
                         {info?.moraleReward != null ? ` · ♥+${f1(info.moraleReward)}` : ""}
                       </option>
                     );
                   })}
                 </select>
+                {rat ? (
+                  <span className={`tk-kap${rat.urteil === "lohnt" ? " is-ja" : ""}`} data-testid="tk-kapitaen-rat" data-bc-tip={rat.satz}>
+                    {rat.urteil === "lohnt" ? "★ " : ""}
+                    {rat.kurz}
+                  </span>
+                ) : null}
               </div>
             ) : null}
             {powerSteuerung && (powerSteuerung.options.length > 0 || powerSteuerung.selectedId) ? (

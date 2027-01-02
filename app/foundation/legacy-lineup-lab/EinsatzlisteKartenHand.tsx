@@ -26,6 +26,15 @@ const kachelName = (name: string) => {
   return n.length <= 12 ? n : n.split(/\s+/)[0];
 };
 
+/** Warum aus dem Kartenwert die Team-Zahl wird: je Posten „Spieler × Wert“, in Klartext. */
+export function karteRechnung(k: KartenWirkung["vergleich"][number]): string {
+  const t = k.teile;
+  const teile = [`${t.spieler} Spieler${t.spieler ? ` × ${vz(t.alle / t.spieler, 1)}` : ""} (${k.passt ? "Farbe passt: voller Wert" : "fremde Farbe: halber Wert"}) = ${vz(t.alle, 1)}`];
+  if (t.farbSpieler > 0) teile.push(`${t.farbSpieler} mit Klasse in ${FARB_NAME[k.farbe] ?? k.farbe} zusätzlich ${vz(t.farbe, 1)}`);
+  if (t.gegenSpieler > 0) teile.push(`${t.gegenSpieler} in der Gegenfarbe ${vz(t.gegen, 1)}`);
+  return `Fürs Team ${vz(k.teamSumme, 1)}: ${teile.join(", ")}.`;
+}
+
 export type KartenHandProps = {
   w: KartenWirkung;
   colorLabel: string | null;
@@ -94,7 +103,8 @@ export function EinsatzlisteKartenHand({ w, colorLabel, minuskarten, primaryId, 
               {karten.map((k) => {
                 const nr = k.id === primaryId ? "1" : k.id === secondaryId ? "2" : null;
                 const waehlbar = nr != null || primaryFrei.has(k.id) || (k.wert > 0 && secondaryFrei.has(k.id));
-                const tipp = `${FARB_NAME[k.farbe] ?? k.farbe} ${vz(k.wert)} von ${k.spielerName}: ${k.passt ? "passt zur Disziplin-Farbe" : "fremde Farbe, halber Wert für alle"}; Farbbonus nur für Spieler, deren Klasse ${FARB_NAME[k.farbe] ?? k.farbe} ist. Im Team ${vz(k.teamSumme, 1)} Punkte${nr === "1" ? " (Primär)" : nr === "2" ? " (Sekundär)" : ""}. Klick legt oder nimmt zurück.`;
+                const zeigtTeam = w.buchung.gebucht && k.teile.spieler > 0;
+                const tipp = `${FARB_NAME[k.farbe] ?? k.farbe} ${vz(k.wert)} von ${k.spielerName}${nr === "1" ? " (gelegt als 1.)" : nr === "2" ? " (gelegt als 2.)" : ""}. ${zeigtTeam ? `${karteRechnung(k)} ` : ""}Klick legt oder nimmt zurück.`;
                 return (
                   <button
                     key={k.id}
@@ -109,6 +119,11 @@ export function EinsatzlisteKartenHand({ w, colorLabel, minuskarten, primaryId, 
                   >
                     <strong className="bc-t">{vz(k.wert)}</strong>
                     <PassendText className="elm-hka__vo" mindest={0.55} title={tipp}>{kachelName(k.spielerName)}</PassendText>
+                    {zeigtTeam ? (
+                      <small className={`elm-hka__team${k.teamSumme < 0 ? " is-neg" : k.teamSumme > 0 ? " is-pos" : ""}`} data-testid={`elm-hka-team-${k.id}`}>
+                        Team {vz(k.teamSumme)}
+                      </small>
+                    ) : null}
                     {nr ? <i className="elm-hka__nr">{nr}</i> : null}
                   </button>
                 );

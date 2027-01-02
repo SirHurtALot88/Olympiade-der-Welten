@@ -188,12 +188,12 @@ describe("Scout-Kraft: fertiges Suchprofil", () => {
     return { gs: gesetzt.gameState, id: angelegt.auftragId };
   }
 
-  it("meldet sich rot, sobald alles Passende bis zum Ziel bekannt ist, und nur einmal", () => {
+  it("meldet sich (ohne „Weiter“ zu sperren), sobald alles Passende bis zum Ziel bekannt ist, und nur einmal", () => {
     const { gs } = mitProfil(6, "halb");
     const nach = lauf(gs, 1);
     const [meldung] = meldungen(nach);
-    expect(meldung?.severity).toBe("critical");
-    expect(istOffeneAusfallPflicht(meldung!)).toBe(true);
+    expect(meldung?.severity).toBe("warning");
+    expect(istOffeneAusfallPflicht(meldung!)).toBe(false);
     const gelesen = { ...nach, seasonState: { ...nach.seasonState, inboxGelesen: { user_local: [meldung!.itemId] } } } as unknown as GameState;
     const spaeter = lauf(gelesen, 2);
     expect(Object.values(spaeter.seasonState.scoutWissen!.fertig![TEAM]!).map((e) => e.schluessel)).toEqual(["season-1:md-1"]);
