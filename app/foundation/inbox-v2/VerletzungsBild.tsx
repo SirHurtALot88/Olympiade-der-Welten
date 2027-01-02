@@ -4,6 +4,7 @@
  * KÖRPERBILD IM VERLETZUNGSBRIEF (Chris 01.01., Skizze freigegeben): betroffene Stelle, Schwere, Ausfall, bleibender Schaden, frühere Verletzungen.
  * Reine Anzeige: liest dieselben Funktionen wie der Rest des Spiels (gezeigt = gebucht), keine Körperstelle wird gespeichert.
  */
+import { istSportinvalide } from "@/lib/alter/karriere-aus-lesen";
 import type { CSSProperties } from "react";
 
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
@@ -94,6 +95,7 @@ export function VerletzungsBild({ gameState, spieler, teamId, mitSchaden }: { ga
   const stelle = koerperstelleFuer(art, angabe.diagnose);
   const umriss = umrissFuer(spieler.race);
   const schaden = mitSchaden ? verletzungsSchaedenFuer(gameState, spieler.id, teamId).find((s) => s.titel === angabe.diagnose && s.seit.seasonId === gameState.season.id) : undefined;
+  const karriereAus = istSportinvalide(gameState, spieler.id);
   const farbe = seelisch ? "var(--tinte)" : angabe.schwere === "leicht" ? "var(--leise)" : angabe.schwere === "mittel" ? "var(--acht)" : "var(--warn)";
   return (
     <div
@@ -113,9 +115,9 @@ export function VerletzungsBild({ gameState, spieler, teamId, mitSchaden }: { ga
           <span style={{ color: "var(--leise)" }}> · {angabe.ursacheText}{stelle ? ` · ${STELLEN_NAME[stelle]}` : ""}</span>
         </div>
         <div style={{ marginTop: ".5em" }}>
-          {angabe.restSpieltage == null ? <b>Fehlt {angabe.restText}</b> : <>Fehlt <b>noch {spieltageText(angabe.restSpieltage)}</b></>}
+          {karriereAus ? <b>Karriereende</b> : angabe.restSpieltage == null ? <b>Fehlt {angabe.restText}</b> : <>Fehlt <b>noch {spieltageText(angabe.restSpieltage)}</b></>}
         </div>
-        {angabe.restSpieltage != null ? (
+        {!karriereAus && angabe.restSpieltage != null ? (
           <div style={{ display: "flex", gap: 3, flexWrap: "wrap", marginTop: ".25em" }} aria-hidden="true">
             {Array.from({ length: Math.min(angabe.restSpieltage, 20) }, (_, i) => (
               <i key={i} style={{ width: ".75em", height: ".75em", background: seelisch ? "var(--stumm)" : "var(--warn)", display: "block" }} />
@@ -126,10 +128,14 @@ export function VerletzungsBild({ gameState, spieler, teamId, mitSchaden }: { ga
           <div data-testid="verletzung-schaden">
             <div style={ABSCHNITT}>Bleibender Schaden</div>
             <div>{schaden.attribute.map((a) => `${a.name} −${punkteZahl(a.verloren)}`).join(" · ")}</div>
-            <div>
-              <span style={{ color: "var(--gut)" }}>{punkteZahl(schaden.kommtZurueck)} kommen zurück</span> · <span style={{ color: "var(--warn)" }}>{punkteZahl(schaden.bleibt)} bleiben weg</span>
-            </div>
-            {schaden.potenzial ? <div style={{ color: "var(--leise)" }}>{schaden.potenzial}</div> : null}
+            {karriereAus ? null : (
+              <>
+                <div>
+                  <span style={{ color: "var(--gut)" }}>{punkteZahl(schaden.kommtZurueck)} kommen zurück</span> · <span style={{ color: "var(--warn)" }}>{punkteZahl(schaden.bleibt)} bleiben weg</span>
+                </div>
+                {schaden.potenzial ? <div style={{ color: "var(--leise)" }}>{schaden.potenzial}</div> : null}
+              </>
+            )}
           </div>
         ) : null}
         <div style={ABSCHNITT}>Frühere Verletzungen</div>
