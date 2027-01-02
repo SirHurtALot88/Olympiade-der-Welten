@@ -55,6 +55,9 @@ export type ArenaHeimspiel = {
 /** Ein Grund fuer eine Aenderung der Fanbasis (Fan-Modell organisch, 23.11.): `delta` in Fans, mit Vorzeichen. */
 export type ArenaFanGrund = { id: string; label: string; delta: number };
 
+/** Topstar-Zuschlag (Regel `topstarFans`): `bonus` als Anteil (0,05 = +5 %), er steckt in `fanbasis`, nicht in `fanStart` und `fanAnker`; `stars` nach Wirkung sortiert. */
+export type ArenaTopstarStand = { bonus: number; stars: Array<{ id: string; n: string; prozent: number }> };
+
 /** Gemerkter Kaderspieler (fuer Kauf und Verkauf von Stars): Stern-Gewicht zum Zeitpunkt des Zugangs und Name. */
 export type ArenaKaderMerk = { w: number; n: string };
 
@@ -119,6 +122,8 @@ export type ArenaTeamStand = {
   erwartung?: number;
   /** Kader beim letzten gebuchten Spieltag; Unterschiede = Kaeufe und Verkaeufe. Fehlt es, wird es ohne Wirkung angelegt. */
   kader?: Record<string, ArenaKaderMerk>;
+  /** Topstar-Zuschlag beim letzten gebuchten Spieltag (nur Regel `topstarFans`). */
+  topstar?: ArenaTopstarStand;
   /** Bilanz der Fan-Aenderung DIESER Saison je Grund (Summe in Fans). */
   fanBilanz?: ArenaFanGrund[];
   /** Bilanz der Vorsaison, einschliesslich des Saisonende-Schritts. */
