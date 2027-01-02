@@ -10,8 +10,9 @@
 import { useState, type ReactNode } from "react";
 
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
-import { BcIcon } from "@/components/foundation/broadcast";
+import { BcIcon, TeamLink } from "@/components/foundation/broadcast";
 import type { TischGruppe, TischPunkt } from "@/lib/finance/verhandlungstisch-punkte";
+import { TeamBildLink } from "@/app/foundation/shared/ProfilBild";
 
 import "./verhandlungstisch.css";
 
@@ -70,6 +71,7 @@ export type VerhandlungstischProps = {
   wahl: WahlAllgemein;
   onWahl: (wahl: WahlAllgemein) => void;
   wappen: string | null;
+  teamId?: string | null;
   teamName: string;
   manager: string;
   portraet: string;
@@ -91,7 +93,7 @@ export type VerhandlungstischProps = {
 };
 
 export function Verhandlungstisch(props: VerhandlungstischProps) {
-  const { werk, onWahl, wappen, teamName, manager, portraet, typName, typSatz, eroeffnung, kacheln, vertrauenKachel, onLage, onOhneAenderung, onAbschliessen, darf, meldung, leerWort = "Sein Vorschlag" } = props;
+  const { werk, onWahl, wappen, teamId, teamName, manager, portraet, typName, typSatz, eroeffnung, kacheln, vertrauenKachel, onLage, onOhneAenderung, onAbschliessen, darf, meldung, leerWort = "Sein Vorschlag" } = props;
   const [antwort, setAntwort] = useState<{ text: string; fuer: string } | null>(null);
   const [neu, setNeu] = useState<string[]>([]);
   const wahl = werk.bereinige(props.wahl);
@@ -238,9 +240,9 @@ export function Verhandlungstisch(props: VerhandlungstischProps) {
         "Du kannst geben",
         werk.gib,
         <>
-          <span className="bi logo"><OptimizedMediaImage className="vt-bild" alt={`${teamName} Wappen`} src={wappen} /></span>
+          <span className="bi logo"><TeamBildLink id={teamId}><OptimizedMediaImage className="vt-bild" alt={`${teamName} Wappen`} src={wappen} /></TeamBildLink></span>
           <div>
-            <h3>{teamName}</h3>
+            <h3><TeamLink id={teamId}>{teamName}</TeamLink></h3>
             <p>{manager}</p>
           </div>
         </>,

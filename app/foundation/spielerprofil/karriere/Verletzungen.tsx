@@ -16,7 +16,7 @@ function hover(v: KarriereVerletzung, disziplin: string | null): Eintrag[] {
   if (v.schwere) eintraege.push({ text: "Schwere", rechts: SCHWERE[v.schwere] });
   if (disziplin) eintraege.push({ text: "Disziplin", rechts: disziplin });
   if (v.ursache) eintraege.push({ text: "Ursache", rechts: v.ursache === "ausdauer" ? "Erschöpfung" : v.ursache === "training" ? "hartes Training" : "im Einsatz" });
-  eintraege.push({ text: "Ausfall", rechts: tageText(v.dauer) });
+  eintraege.push({ text: "Ausfall", rechts: v.dauerText ?? tageText(v.dauer) });
   if (v.rueckkehr) eintraege.push({ text: "Rückkehr", rechts: v.rueckkehr });
   if (v.aktuell) {
     eintraege.push({ text: <b>Aktuell</b>, rechts: <b>{v.aktuell.restText}</b> });
@@ -72,7 +72,7 @@ export function VerletzungenTafel({ daten, zeilen, leiden }: { daten: KarriereDa
                 </small>
               </span>
               <span className="kr-vz__aus">
-                {tageText(v.dauer)}
+                {v.dauerText ?? tageText(v.dauer)}
                 <small>
                   S{v.saisonNr}
                   {v.spieltag != null ? ` · ST ${v.spieltag}` : ""}

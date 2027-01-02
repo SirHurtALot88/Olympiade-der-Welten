@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
+import { NamenText } from "@/app/foundation/shared/NamenText";
 import type { BeziehungenAnzeige, BeziehungsZeile } from "@/lib/beziehungen/beziehungen-anzeige";
 import { pronomen } from "@/lib/text/pronomen";
 
@@ -131,7 +132,7 @@ function Geschichte({ name, text }: { name: string; text: string }) {
   }, [offen]);
   return (
     <>
-      <div ref={ref} className="chk-vg-text" data-testid="spielerprofil-geschichte">{text}</div>
+      <div ref={ref} className="chk-vg-text" data-testid="spielerprofil-geschichte"><NamenText text={text} /></div>
       {gekuerzt ? (
         <button type="button" className="chk-vg-mehr" aria-expanded={offen} onClick={() => setOffenFuer(text)} data-testid="vg-weiterlesen">
           Weiterlesen
@@ -145,7 +146,7 @@ function Geschichte({ name, text }: { name: string; text: string }) {
               Schließen
             </button>
           </header>
-          <p>{text}</p>
+          <p><NamenText text={text} /></p>
         </div>
       ) : null}
     </>

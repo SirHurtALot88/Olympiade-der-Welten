@@ -134,6 +134,11 @@ export function resolveInboxLane(item: GameInboxItem): InboxLaneId {
     return "watch";
   }
 
+  // Eine schon gemeldete Verletzung ist nur noch Stand, keine Aufgabe (Chris, 02.01.).
+  if (item.source === "player_health_injury" && item.severity === "info") {
+    return "watch";
+  }
+
   if (WATCH_ONLY_SOURCES.has(item.source)) {
     // Ein einzelner Ausreisser darf trotzdem hochwandern: ein kritischer Belastungswert ist keine
     // Beobachtung mehr. Die Schwelle setzt die Quelle, nicht diese Datei.

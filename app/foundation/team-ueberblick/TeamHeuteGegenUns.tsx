@@ -10,6 +10,7 @@ import { URTEIL_WORT } from "@/app/foundation/start-kalender/GegnerVorschau";
 import type { HeuteGegenUns } from "@/lib/foundation/start-kalender/heute-gegen-uns";
 import type { VorschauDisziplin, VorschauSpieler } from "@/lib/foundation/start-kalender/gegner-vorschau";
 import { minMaxText } from "@/lib/lineups/gegner-schaetzung";
+import { TeamLink } from "@/components/foundation/broadcast";
 
 type PortraitVon = (playerId: string) => { src: string | null; initials: string } | null;
 
@@ -54,7 +55,7 @@ function Gruppe({ d, ...rest }: { d: VorschauDisziplin } & Portrait) {
             <li key={z.teamId || "wir"} className={art || undefined}>
               <p>
                 <b>{platz(z.rang)}</b>
-                <span>{z.teamName}</span>
+                <span>{z.teamId ? <TeamLink id={z.teamId}>{z.teamName}</TeamLink> : z.teamName}</span>
               </p>
               {n && z.teamId ? <Spieler n={n} {...rest} /> : null}
             </li>

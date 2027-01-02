@@ -25,6 +25,7 @@ import { saisonAnzeige } from "@/lib/season/season-label";
 import { startplatzLigaAktivFuer } from "@/lib/resolve/startplatz-liga";
 import { kalenderFuer } from "@/lib/season/saison-kalender";
 import { WOCHEN_PHASE_NAME } from "@/lib/foundation/saison-woche/wochen-modell";
+import { TeamLink } from "@/components/foundation/broadcast";
 
 export type HistorieHostBasis = {
   gameState: GameState;
@@ -164,8 +165,8 @@ function LigaKarte({
             >
               <span className="rg">{zeile.rank ?? "—"}</span>
               <span className="nm">
-                <Wappen teamId={zeile.teamId} name={zeile.teamName} />
-                <span>{zeile.teamName}</span>
+                <TeamLink id={zeile.teamId} className="hi-bl"><Wappen teamId={zeile.teamId} name={zeile.teamName} /></TeamLink>
+                <span><TeamLink id={zeile.teamId} als="span">{zeile.teamName}</TeamLink></span>
                 <ZeilenMarke zeile={zeile} />
               </span>
               {geld ? (
@@ -240,10 +241,10 @@ function Meisterkarte({ zeile, titel, gold, onTeam }: { zeile: HistorieTeamSaiso
   if (!zeile) return <div className="mei" style={{ opacity: 0.5 }}><span><small>{titel}</small><b>—</b></span></div>;
   return (
     <button type="button" className={`mei${gold ? " go" : ""}`} onClick={() => onTeam(zeile.teamId)}>
-      <Wappen teamId={zeile.teamId} name={zeile.teamName} klein={false} />
+      <TeamLink id={zeile.teamId} className="hi-bl" als="span"><Wappen teamId={zeile.teamId} name={zeile.teamName} klein={false} /></TeamLink>
       <span>
         <small>{titel}</small>
-        <b>{zeile.teamName}</b>
+        <b><TeamLink id={zeile.teamId} als="span">{zeile.teamName}</TeamLink></b>
         <em>{fmtZahl(zeile.points)} Punkte</em>
       </span>
     </button>
@@ -374,8 +375,8 @@ export default function HistorieArchiv({ gameState, ownTeamId, onOpenTeam, onWec
                 style={index === saison.kletterer.length && index > 0 ? { borderTop: "1px solid var(--linie-2)" } : undefined}
                 onClick={() => setBlattTeam(zeile.teamId)}
               >
-                <Wappen teamId={zeile.teamId} name={zeile.teamName} />
-                <span className="n">{zeile.teamName}</span>
+                <TeamLink id={zeile.teamId} className="hi-bl" als="span"><Wappen teamId={zeile.teamId} name={zeile.teamName} /></TeamLink>
+                <span className="n"><TeamLink id={zeile.teamId} als="span">{zeile.teamName}</TeamLink></span>
                 <small>
                   {zeile.liga != null ? `L${zeile.liga} · ` : ""}
                   {startText(zeile)} → {zeile.rank ?? "—"}.
@@ -396,7 +397,7 @@ export default function HistorieArchiv({ gameState, ownTeamId, onOpenTeam, onWec
             </div>
             <div className="pb">
               <div className="zeug">
-                <Wappen teamId={eigen.teamId} name={eigen.teamName} klein={false} />
+                <TeamLink id={eigen.teamId} className="hi-bl"><Wappen teamId={eigen.teamId} name={eigen.teamName} klein={false} /></TeamLink>
                 <div>
                   <h3>
                     Platz {eigen.rank ?? "—"}

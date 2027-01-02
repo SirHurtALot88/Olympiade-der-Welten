@@ -1,5 +1,4 @@
 import { getPoolHeatClass, type LeaguePlayerHeatPools } from "@/lib/foundation/player-league-heat";
-import { mvsAlsGuete } from "@/lib/foundation/player-rating-contract";
 import {
   getPlayerStarTier,
   getPlayerStarTierClassName,
@@ -181,7 +180,6 @@ function withMetricTitle(base: string, extra: Partial<PortraitOverlayStat>): Par
 const ROSTER_METRIC_TITLES = {
   ovr: "OVR — Gesamtstärke (Overall)",
   pps: "PPs — Performance-Punkte dieser Saison, füllen sich ab Spieltag 1",
-  mvs: "MVS — Marktwert-Score",
 } as const;
 
 export function buildRosterOverlayStats(input: BuildRosterOverlayInput): PortraitOverlayStat[] {
@@ -208,31 +206,6 @@ export function buildRosterOverlayStats(input: BuildRosterOverlayInput): Portrai
       }),
     ),
   ];
-  // Fable-Audit 14.11. #2: VOR Spieltag 1 steht `playerMvs` nicht auf `null`, sondern auf einer
-  // ehrlichen 0 (s. Kommentar in `player-rating-contract.ts`, "NULL HEISST KEINE QUELLE") — und
-  // mit ihr ein `mvsRank` von #1 für JEDEN Spieler gleichzeitig (alle 0, alle an erster Stelle
-  // einsortiert). Der alte `input.playerMvs == null`-Vergleich griff deshalb nie, und die Karte
-  // zeigte „0,0 · #1" statt der „—", die PPs für denselben Fall schon bekommt. `mvsAlsGuete`
-  // (dieselbe Funktion, die die KI-Lesestellen benutzen) ordnet die 0 bereits richtig ein: als
-  // GÜTE-Signal ist sie keine Aussage, erst > 0 zählt.
-  const mvsGuete = mvsAlsGuete(input.playerMvs);
-  const mvsRankForDisplay = mvsGuete != null ? input.mvsRank : null;
-  stats.push(
-    stat(
-      rankInline ? "MVS" : formatStatLabel("MVS", mvsRankForDisplay),
-      mvsGuete != null ? formatNumber(mvsGuete, 1) : "—",
-      withMetricTitle(
-        // Chris-Regel (S1): bei 0/„—" wird erklärt, nicht versteckt — der leere
-        // MVS sagt dazu, WANN er sich füllt (wie der PPs-Titel es schon tat).
-        mvsGuete == null ? `${ROSTER_METRIC_TITLES.mvs} — noch keine Wertung, füllt sich ab Spieltag 1` : ROSTER_METRIC_TITLES.mvs,
-        {
-          rankLabel: rankInline ? formatRankLabel(mvsRankForDisplay) : null,
-          ...(mvsGuete != null ? { heatClass: getPoolHeatClass(mvsGuete, input.leagueHeatPools.mvs) } : {}),
-          ...starTierStatExtra("MVS", mvsRankForDisplay),
-        },
-      ),
-    ),
-  );
   if (input.showCaPo && (input.caRating != null || input.poRangeMin != null || input.poRangeMax != null)) {
     stats.push(stat("CA", formatNumber(input.caRating, 0), { title: "CA — aktuelles Fähigkeitslevel (Current Ability)" }));
     stats.push(

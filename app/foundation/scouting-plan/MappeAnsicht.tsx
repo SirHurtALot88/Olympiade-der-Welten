@@ -21,6 +21,7 @@ import { NoteHover } from "./NoteHover";
 import { profilMarken } from "./profil-marken";
 import { Fit, Geld, Klasse, mitte, Ring, Wert } from "./Werte";
 import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
+import { SpielerLink } from "@/components/foundation/broadcast";
 
 type Spalte = "rang" | "name" | "alter" | "wissen" | "staerke" | "potenzial" | "pow" | "spe" | "men" | "soc" | "verein" | "marktwert" | "abloese" | "beste" | "gehalt" | "bezahlbar" | "fit" | "urteil";
 
@@ -269,7 +270,7 @@ export default function MappeAnsicht(p: Props) {
               <button type="button" className={`sp-stern${favoriten.has(s.id) ? " an" : ""}`} aria-label={favoriten.has(s.id) ? "Favorit entfernen" : "Als Favorit merken"} onClick={(e) => { e.stopPropagation(); stern(s); }}>
                 ★
               </button>
-              <SpielerFoto s={s} />
+              <SpielerLink id={s.id} als="span" className="durch-link"><SpielerFoto s={s} /></SpielerLink>
               <span className="sp-wer">
                 <button type="button" className="sp-zeilenname sp-link" title="Profil öffnen" onClick={(e) => { e.stopPropagation(); p.onOpenPlayer(s.id); }} data-testid="scout-mappe-name">{s.name}</button>
                 <small>

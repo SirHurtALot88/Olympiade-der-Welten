@@ -354,6 +354,24 @@ export function baueKreditSeitenModell(gameState: GameState, teamId: string): Kr
 
 // --- Vorschau eines neuen Kredits ----------------------------------------------------------------------------------------------------
 
+/** Warum die Aufnahme abgelehnt wird (`originateLoan(...).reason`), als Satz. Vorschau und Meldung nach dem Knopf lesen dieselben Texte. */
+export const KREDIT_ABSAGE_TEXT: Record<string, string> = {
+  ...KREDIT_SPERRE_TEXT,
+  over_capacity: "Über dem Kreditrahmen.",
+  debt_cap_income: "Deine Schulden wären dann höher als deine festen Einnahmen einer Saison. Zahl erst Kredite ab.",
+  kredit_max_je_saison: "Mehr Kredite gibt es in dieser Saison nicht.",
+  kredit_dauerlast: "Deine laufenden Raten sind schon zu hoch.",
+  distress_defaulted_debt: "Ein geplatzter Kredit sperrt neue Kredite.",
+  lender_insufficient_cash: "Der Geber leiht diesen Betrag nicht mehr.",
+  lender_budget_not_released: "Der Geber hat dafür kein Geld freigegeben.",
+  lender_hostile_relationship: "Dieser Geber leiht dir nichts.",
+  lender_not_found: "Diesen Geber gibt es nicht.",
+  invalid_lender: "Dieser Geber ist nicht möglich.",
+  invalid_principal: "Der Betrag ist ungültig.",
+  invalid_term_seasons: "Diese Laufzeit ist nicht möglich.",
+};
+export const kreditAbsageText = (reason: string | null | undefined): string => KREDIT_ABSAGE_TEXT[reason ?? ""] ?? `Dieser Kredit ist nicht möglich (Grund: ${reason ?? "unbekannt"}).`;
+
 export type AngebotZeile = {
   geberId: string | null;
   geberName: string;
@@ -387,6 +405,9 @@ export type KreditVorschau = {
   /** Raten, die in der laufenden Saison noch anfallen (Spieltage). */
   offeneSpieltage: number;
   ersteRateSpieltag: number;
+  /** KREDITGELD: so viel wird durch diesen Kredit sofort fuer Transfers und Gebaeude frei; `saisonKredit` = er deckt Gehaelter und gibt nichts frei. */
+  dazuFrei: number;
+  saisonKredit: boolean;
   /** Warum der Knopf gesperrt ist; `null` = aufnehmbar. */
   sperre: string | null;
   sperreGrund: KreditSperreGrund | "phase" | "rahmen" | "geber" | "ungueltig" | null;
@@ -443,6 +464,8 @@ export function baueKreditVorschau(
     quoteNeu: 0,
     offeneSpieltage: offen,
     ersteRateSpieltag: Math.min(n, gebuchteSpieltage(gameState, teamId) + 1),
+    dazuFrei: 0,
+    saisonKredit: false,
     sperre: null,
     sperreGrund: null,
   };
@@ -458,11 +481,12 @@ export function baueKreditVorschau(
       ...(gewaehlt.geberId ? { lenderType: "team" as const, lenderTeamId: gewaehlt.geberId } : {}),
     },
     // Kommt die Liste vom Server, hat er die Geber-Zusage schon geprüft; die Vorschau hier rechnet nur noch die Wirkung.
-    { execute: true, saison, geberZugestimmt: eingabe.angebote != null },
+    // Der Browser sieht die Kasse fremder Klubs nur ungefähr und würde den Geber sonst zu Unrecht ablehnen.
+    { execute: true, saison, serverZusage: eingabe.angebote != null && gewaehlt.geberId ? { zins: gewaehlt.zins } : undefined },
   );
   if (!sim.ok || !sim.loan) {
     const grund = sim.reason === "over_capacity" ? "rahmen" : "ungueltig";
-    return { ...leer, sperre: sim.reason === "over_capacity" ? "Über dem Kreditrahmen." : sim.reason === "debt_cap_income" ? "Deine Schulden wären dann höher als deine festen Einnahmen einer Saison. Zahl erst Kredite ab." : "Dieser Kredit ist so nicht möglich.", sperreGrund: grund };
+    return { ...leer, sperre: kreditAbsageText(sim.reason), sperreGrund: grund };
   }
 
   const nach = sim.gameState;
@@ -518,7 +542,7 @@ export function baueKreditVorschau(
       sperreGrund = "phase";
     }
   }
-  return { ...leer, wirkung, gewaehlt, quoteAlt: pruefung.quoteAlt, quoteNeu: pruefung.quoteNeu, sperre, sperreGrund };
+  return { ...leer, dazuFrei: r1(topfNeu - topfAlt), saisonKredit: sim.loan.zweck === "saison", wirkung, gewaehlt, quoteAlt: pruefung.quoteAlt, quoteNeu: pruefung.quoteNeu, sperre, sperreGrund };
 }
 
 export { SCHULDENDIENST_KI_GRENZE, SCHULDENDIENST_OBERGRENZE };

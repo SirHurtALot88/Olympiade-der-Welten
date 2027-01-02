@@ -7,6 +7,8 @@
  */
 import { useMemo, useState } from "react";
 
+import { merkeSprung, springe, type ProfilMarke } from "@/lib/foundation/sprung";
+
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
 import { useFoundationStateOptional } from "@/lib/foundation/foundation-state-context";
 import { baueSaisonLeistung } from "@/lib/foundation/spielerprofil-leistung-saison";
@@ -28,7 +30,10 @@ export function TabLeistung({
   modell,
   onOpenPlayer,
   onOpenBestenliste,
+  marke,
 }: {
+  /** Sprung-Karte: Filter bzw. aufzuklappender Spieltag. */
+  marke?: ProfilMarke | null;
   data: PlayerDetailDrawerData;
   modell: SpielerprofilModell;
   onOpenPlayer?: (playerId: string) => void;
@@ -104,6 +109,8 @@ export function TabLeistung({
     );
   }
 
+  const achsen = new Map(gameState.disciplines.map((d) => [d.id as string, kategorieAchse(d.category)] as const));
+  const achseVon = (id: string) => achsen.get(id) ?? kategorieAchse(null);
   const du = pronomen(data.gender);
   const aktuell = gameState.season.isCompleted ? null : gameState.season.currentMatchday ?? null;
   const saisonNr = /\d+/.exec(gameState.season.name ?? gameState.season.id)?.[0];
@@ -126,6 +133,10 @@ export function TabLeistung({
           leer={leerText(data)}
           onOpenBestenliste={onOpenBestenliste}
           wahl={saisonWahl}
+          marke={marke}
+          achseVon={achseVon}
+          onFilterAus={() => merkeSprung(null)}
+          onEignung={(disziplinId) => springe({ art: "profil", playerId: data.playerId, reiter: "disciplines", disziplinId })}
         />
         <div className="spl-rechts">
           <VerlaufTafel leistung={leistung} label={label} aktuellerSpieltag={aktuell} />

@@ -10,10 +10,10 @@
 
 import { useEffect, useMemo, useState } from "react";
 
-import { BcHero, BcIcon, BcReiter } from "@/components/foundation/broadcast";
+import { BcHero, BcIcon, BcReiter, TeamLink } from "@/components/foundation/broadcast";
 import { getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
 import { gehaltsbudgetNachDraft, nachDraftSatz } from "@/lib/finance/draft-gehalt-boden-ansicht";
-import { liesBudgetEntwurf, merkeBudgetEntwurf, vergissBudgetEntwurf } from "@/lib/finance/budget-gespraech-entwurf";
+import { liesBudgetEntwurf, merkeBudgetEntwurf, vergissBudgetEntwurf, gezeigteTischPunkte } from "@/lib/finance/budget-gespraech-entwurf";
 import { gehaltAusKasseTeile } from "@/lib/finance/gehalt-aus-kasse";
 import { DRAFT_RUECKLAGE_GRUND, ruecklageImStartdraftFest } from "@/lib/finance/draft-ruecklage";
 import { draftGeldLageFuer, empfohlenesGehalt, wunschAus, wunschSatz } from "@/lib/finance/liga-geld";
@@ -53,6 +53,7 @@ import BudgetHebelSpalten from "./BudgetHebelSpalten";
 import { Verhandlungstisch, type TischKachel, type TischWerk } from "./Verhandlungstisch";
 
 import { VORSTAND_PORTRAET as PORTRAET } from "@/lib/finance/vorstand-portraet";
+import { TeamBildLink } from "@/app/foundation/shared/ProfilBild";
 
 import "./budget-gespraech.css";
 
@@ -103,12 +104,13 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
   }, [saveId, gameState.season.id, teamId, stempel, schritt, wahl, punkte]);
   const [busy, setBusy] = useState(false);
   const [meldung, setMeldung] = useState<string | null>(null);
+  const gezeigtePunkte = gezeigteTischPunkte(schritt, stempel ? (lesVorstandZustand(gameState, teamId).tisch?.wahl as TischWahl | undefined) ?? {} : null, punkte);
 
   // Im Startdraft zeigt die Seite die Toepfe, wie sie wirklich gelten (`draft-kassen-anzeige`), die Beurteilung selbst bleibt unveraendert.
   const u = useMemo(() => {
-    const r = lageTisch ? beurteileTisch(gameState, teamId, lageTisch, punkte) : beurteileBudgetWahl(gameState, teamId, wahl);
+    const r = lageTisch ? beurteileTisch(gameState, teamId, lageTisch, gezeigtePunkte) : beurteileBudgetWahl(gameState, teamId, wahl);
     return { ...r, stand: anzeigeBudgetStand(gameState, r.stand), standAntrag: r.standAntrag && anzeigeBudgetStand(gameState, r.standAntrag) };
-  }, [gameState, teamId, wahl, lageTisch, punkte]);
+  }, [gameState, teamId, wahl, lageTisch, gezeigtePunkte]);
   const v0 = useMemo(() => {
     const r = beurteileBudgetWahl(gameState, teamId, BUDGET_VORSCHLAG);
     return { ...r, stand: anzeigeBudgetStand(gameState, r.stand) };
@@ -146,7 +148,7 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
   const kl = u.urteil === "zustimmung" ? "zusage" : u.urteil === "gegenangebot" ? "gegen" : "nein";
   // Am Tisch dieselben Worte wie in seiner Antwort („Noch nicht“ statt „Gegenangebot“, das er dort nicht stellt).
   const wort = tischModus
-    ? u.urteil !== "zustimmung" ? (u.urteil === "gegenangebot" ? "Noch nicht" : "Ablehnung") : Object.keys(punkte).length ? "Einverstanden" : "Sein Vorschlag"
+    ? u.urteil !== "zustimmung" ? (u.urteil === "gegenangebot" ? "Noch nicht" : "Ablehnung") : Object.keys(gezeigtePunkte).length ? "Einverstanden" : "Sein Vorschlag"
     : u.urteil === "zustimmung" ? "Zusage" : u.urteil === "gegenangebot" ? "Gegenangebot" : "Ablehnung";
   const alles = wahlAlles(u);
   const kassen = s.herleitung.anfangskasse;
@@ -159,7 +161,10 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
     try {
       const r = await onAktion(tischModus ? { aktion: "tisch_unterschreiben", punkte: mitPunkten } : { aktion: "budget_unterschreiben", wahl: mitWahl });
       setMeldung(r.meldung);
-      if (r.ok) setSchritt(3);
+      if (r.ok) {
+        setPunkte(mitPunkten);
+        setSchritt(3);
+      }
       return r.ok;
     } finally {
       setBusy(false);
@@ -171,6 +176,8 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
   async function ohneAenderung() {
     if (!unterschrieben && darf && !(await unterschreibe(budgetStartWahl(gameState, teamId), {}))) return;
     setWahl(budgetStartWahl(gameState, teamId));
+    // Offene Bitten verfallen: auf dem Tisch liegt danach nur, was schon unterschrieben war, sonst nichts.
+    setPunkte(stempel ? ((lesVorstandZustand(gameState, teamId).tisch?.wahl as TischWahl | undefined) ?? {}) : {});
     if (imTor) {
       // Im Tor führt „Weiter“ erst, wenn alle unterschrieben haben; sonst bleibt die Vereinbarung stehen.
       if (onFertig && wartetAuf.length === 0) onFertig();
@@ -207,7 +214,7 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
         titel="Budget-Gespräch"
         untertitel={
           <>
-            <b className="bc-t">{team?.name}</b> · Saison {saisonNr} · {saisonNr <= 1 ? "vor dem Draft" : "vor dem Transferfenster"}
+            <b className="bc-t"><TeamLink id={teamId}>{team?.name}</TeamLink></b> · Saison {saisonNr} · {saisonNr <= 1 ? "vor dem Draft" : "vor dem Transferfenster"}
           </>
         }
         mitte={titel.map(([name, erw, erwText], i) => (
@@ -647,8 +654,8 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
                 <dt>Aufteilung</dt><dd className="t">{Math.abs(um.aktuell) < 0.05 ? "wie vorgeschlagen" : um.aktuell > 0 ? `${f1(um.aktuell)} C ins Gehalt verschoben` : `${f1(-um.aktuell)} C in den Transfer verschoben`}</dd>
                 {lageTisch ? (
                   <>
-                    <dt>Du gibst</dt><dd>{tischZeilen(lageTisch.angebot.gib, punkte)}</dd>
-                    <dt>Du bekommst</dt><dd>{tischZeilen(lageTisch.angebot.nimm, punkte)}</dd>
+                    <dt>Du gibst</dt><dd>{tischZeilen(lageTisch.angebot.gib, gezeigtePunkte)}</dd>
+                    <dt>Du bekommst</dt><dd>{tischZeilen(lageTisch.angebot.nimm, gezeigtePunkte)}</dd>
                   </>
                 ) : (
                   <>
@@ -740,8 +747,10 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
           {tisch.map((z) => (
             <div key={z.teamId} title={z.fuehrung === "ki" ? "Halbautomatik: KI führt das Gespräch" : "selbst"}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={getStaticTeamLogoUrl(z.teamId) ?? ""} alt="" />
-              <span><b>{z.ownerLabel} · {z.teamName}</b><small>{z.fuehrung === "ki" ? "Halbautomatik: KI führt das Gespräch" : "selbst"}</small></span>
+              <TeamBildLink id={z.teamId}>
+                <img src={getStaticTeamLogoUrl(z.teamId) ?? ""} alt="" />
+              </TeamBildLink>
+              <span><b>{z.ownerLabel} · <TeamLink id={z.teamId}>{z.teamName}</TeamLink></b><small>{z.fuehrung === "ki" ? "Halbautomatik: KI führt das Gespräch" : "selbst"}</small></span>
               <span className={`marke ${z.status === "unterschrieben" ? "gut" : "gold"}`}>{z.teamId === teamId && !unterschrieben ? `Schritt ${schritt}` : z.status === "unterschrieben" ? "unterschrieben" : "verhandelt"}</span>
             </div>
           ))}
@@ -802,6 +811,7 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
         wahl={punkte}
         onWahl={(w) => setPunkte(w as TischWahl)}
         wappen={wappen}
+        teamId={teamId}
         teamName={team?.name ?? teamId}
         manager={tisch.find((z) => z.teamId === teamId)?.ownerLabel ?? "Manager"}
         portraet={`/portraits/vorstand/${p.datei}.png`}

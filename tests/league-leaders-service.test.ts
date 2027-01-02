@@ -95,7 +95,7 @@ describe("buildLeagueLeaderBoards", () => {
       "spe",
       "men",
       "soc",
-      "mvs",
+      "medaillen",
       "ovr",
       "training",
     ]);

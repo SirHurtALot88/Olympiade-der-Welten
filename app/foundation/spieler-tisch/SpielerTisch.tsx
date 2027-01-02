@@ -19,6 +19,8 @@ import { useEscSchliesst } from "@/app/foundation/shared/klickregel";
 
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import "./spieler-tisch.css";
+import { SpielerLink, TeamLink } from "@/components/foundation/broadcast";
+import { useZuBeiTeamseite } from "@/app/foundation/verhandlung/use-zu-bei-teamseite";
 
 type Form = "balanced" | "front_loaded" | "back_loaded";
 type Paket = { laufzeit: number; wahl: VertragsPunkteWahl | null; werbeklausel: Werbeklausel; form: Form };
@@ -134,6 +136,7 @@ export default function SpielerTisch(props: SpielerTischProps) {
     else props.onSchliessen();
   };
   useEscSchliesst(true, zu);
+  useZuBeiTeamseite(zu);
 
   const aendere = (teil: Partial<Paket>) => {
     if (!paket) return;
@@ -317,10 +320,10 @@ export default function SpielerTisch(props: SpielerTischProps) {
   return createPortal(
     <div className="stt-tisch" role="dialog" aria-modal="true" aria-label={`Vertragsgespräch mit ${props.name}`} data-testid="spieler-tisch">
       <header className="stt-kopf">
-        {props.logoUrl ? <OptimizedMediaImage src={props.logoUrl} alt="" className="stt-logo" loading="eager" fallback={<></>} /> : null}
+        {props.logoUrl ? <TeamLink id={props.teamId} als="span" className="durch-link"><OptimizedMediaImage src={props.logoUrl} alt="" className="stt-logo" loading="eager" fallback={<></>} /></TeamLink> : null}
         <div>
           <small>{nurGehalt ? "Gehaltsgespräch" : ansicht && ansicht.restSaisons > 1 ? "Vorzeitig verlängern" : "Verlängerung, letztes Vertragsjahr"}</small>
-          <h2>{props.name}</h2>
+          <h2><SpielerLink id={props.playerId} als="span">{props.name}</SpielerLink></h2>
         </div>
         <div className="stt-zurueck">
           <button type="button" onClick={zu} data-testid="spieler-tisch-zu">
@@ -332,9 +335,9 @@ export default function SpielerTisch(props: SpielerTischProps) {
 
       <section className="stt-spieler">
         <div className="stt-bild">
-          <OptimizedMediaImage src={props.bildUrl} alt={props.name} className="stt-portraet" loading="eager" fallback={<span aria-hidden="true">{props.name.slice(0, 1)}</span>} />
+          <SpielerLink id={props.playerId} als="span" className="durch-link"><OptimizedMediaImage src={props.bildUrl} alt={props.name} className="stt-portraet" loading="eager" fallback={<span aria-hidden="true">{props.name.slice(0, 1)}</span>} /></SpielerLink>
           <div className="stt-bildfuss">
-            <h2>{props.name}</h2>
+            <h2><SpielerLink id={props.playerId} als="span">{props.name}</SpielerLink></h2>
             <small>{[props.klasse, props.rasse].filter(Boolean).join(", ")}</small>
           </div>
         </div>

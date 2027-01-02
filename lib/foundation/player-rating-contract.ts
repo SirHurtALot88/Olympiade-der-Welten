@@ -3,6 +3,7 @@ import type { GameState, Player, PlayerDisciplinePerformanceRecord } from "@/lib
 import { buildSeasonPointsLedger, type SeasonPlayerPointsSummary, type SeasonPointsLedger } from "@/lib/foundation/season-points-ledger";
 import { isFiniteNumber, roundValue } from "@/lib/foundation/foundation-number-utils";
 import { getFrozenRatingRowsMap, isValuationFrozen } from "@/lib/season/frozen-valuation-snapshot";
+import { mvsErsatzFuer, PP_BETRAG_FAKTOR } from "@/lib/resolve/mvs-ersatz";
 import { MVS_BETRAG_FAKTOR, mvsKurvenPunkte, mvsSkalaFuer, type MvsSkala } from "@/lib/resolve/mvs-skala";
 
 export type PlayerRatingWarning =
@@ -365,6 +366,8 @@ export function buildPlayerRatingContractRows(input: {
   mvsPerformances?: PlayerDisciplinePerformanceRecord[] | null;
   /** MVS-Skala des Spielstands (`mvsSkalaFuer`); ohne Angabe die alte. */
   mvsSkala?: MvsSkala;
+  /** Regel `mvsErsatz`: die Felder `mvs`/`mvsBasis`/`mvsRank` kommen aus den Saison-PP (`lib/resolve/mvs-ersatz.ts`). */
+  leistungAusPp?: boolean;
   normalizationPoolPlayerIds?: string[] | null;
   rankPoolPlayerIds?: string[] | null;
   // Perf (Audit #2 F2): `players` bleibt der VOLLE Pool (Normalisierungs-Maxima, MVS-Retool),
@@ -431,8 +434,9 @@ export function buildPlayerRatingContractRows(input: {
      * eine 0 als Guete waere dort keine Aussage, sondern ein Zufallsgenerator. Dafuer gibt es
      * `mvsAlsGuete` (unten) — die vier Lesestellen im Spiel benutzen sie.
      */
-    const mvs = performanceRows == null ? null : (mvsByPlayerId.get(row.player.id) ?? 0);
-    const mvsBasis = mvs == null ? null : input.mvsSkala === "neu" ? roundValue(mvs * MVS_BETRAG_FAKTOR, 2) : mvs;
+    const mvs = performanceRows == null ? null : input.leistungAusPp ? (seasonPoints ?? 0) : (mvsByPlayerId.get(row.player.id) ?? 0);
+    const faktor = input.leistungAusPp ? PP_BETRAG_FAKTOR : input.mvsSkala === "neu" ? MVS_BETRAG_FAKTOR : 1;
+    const mvsBasis = mvs == null ? null : faktor === 1 ? mvs : roundValue(mvs * faktor, 2);
 
     return {
       ...row,
@@ -691,6 +695,7 @@ export function buildPlayerRatingContractMap(
       seasonPointsLedger: pointsLedger,
       mvsPerformances: gameState.seasonState.playerDisciplinePerformances ?? [],
       mvsSkala: mvsSkalaFuer(gameState),
+      leistungAusPp: mvsErsatzFuer(gameState) === "neu",
       normalizationPoolPlayerIds: activePlayerIds,
       rankPoolPlayerIds: activePlayerIds,
       outputPlayerIds: outputOnlyPlayerIds,

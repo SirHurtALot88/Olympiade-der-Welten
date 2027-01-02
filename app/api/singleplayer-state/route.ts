@@ -22,6 +22,7 @@ import {
   withNormalizedTeamControlSettings,
 } from "@/lib/foundation/team-control-settings";
 import { withNormalizedTeamStrategyProfiles } from "@/lib/foundation/team-strategy-profiles";
+import { istEigenerVerlorenerStand, merkeSchreibstand } from "@/lib/persistence/eigener-schreibstand";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { rehydrateGameStateAfterCompactPut } from "@/lib/persistence/foundation-initial-compact-state";
 import { prepareGameStateForPersistence } from "@/lib/foundation/materialize-on-save";
@@ -455,6 +456,8 @@ export async function PUT(request: Request) {
     materializeSeasonDerivations?: boolean;
     compactPut?: boolean;
     skipMaterializeIfUnchanged?: boolean;
+    schreibId?: string;
+    offeneSchreibIds?: string[];
   };
   if (!body.saveId || !body.gameState) {
     return NextResponse.json({ error: "saveId and gameState are required." }, { status: 400 });
@@ -474,6 +477,14 @@ export async function PUT(request: Request) {
   // Server-Stand als Grundlage plus die eigenen Eingaben (unten) – nichts geht verloren, weder die Eingabe noch ein Kauf der KI.
   const hinterKiRunde = istHinterKiRunde(body.gameState, existing.gameState);
   const currentSaveVersion = existing.gameState.saveVersion ?? 0;
+  // Die Antwort auf ein eigenes Speichern kam nie an (`eigener-schreibstand.ts`): der Browser ist aktuell, nur seine Nummer ist alt.
+  let browserVersion = currentSaveVersion;
+  if (body.expectedSaveVersion !== undefined && body.expectedSaveVersion < currentSaveVersion &&
+    istEigenerVerlorenerStand(body.saveId, currentSaveVersion, body.offeneSchreibIds)) {
+    browserVersion = body.expectedSaveVersion;
+    body.expectedSaveVersion = currentSaveVersion;
+    body.gameState = { ...body.gameState, saveVersion: currentSaveVersion };
+  }
   if (!hinterKiRunde && body.expectedSaveVersion !== undefined && body.expectedSaveVersion !== currentSaveVersion) {
     return NextResponse.json(
       {
@@ -580,6 +591,8 @@ export async function PUT(request: Request) {
     throw error;
   }
 
+  merkeSchreibstand(body.saveId, body.schreibId, save.gameState.saveVersion);
+
   return NextResponse.json({
     save: {
       saveId: save.saveId,
@@ -587,7 +600,7 @@ export async function PUT(request: Request) {
       saveVersion: save.gameState.saveVersion,
     },
     // Für den Browser: nur wenn er vorher auf diesem Stand war, kennt er auch den gespeicherten (lib/foundation/server-version.ts).
-    vorherigeVersion: currentSaveVersion,
+    vorherigeVersion: browserVersion,
     saves: listSavesForMode(persistence, saveMode).map(serializeSaveSummary),
   });
 }

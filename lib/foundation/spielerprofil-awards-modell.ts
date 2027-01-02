@@ -13,6 +13,7 @@
  *
  * Die „PP-Krone“ des Saisonrueckblicks misst dasselbe wie der MVP und kommt nicht vor.
  */
+import { mvsErsatzFuer } from "@/lib/resolve/mvs-ersatz";
 import { saisonAttributZuwachs } from "@/lib/season/statistik-nachlass";
 import { mitEhemaligen } from "@/lib/alter/ehemalige";
 import { RANGLISTE_LAENGE, berechneAwards, saisonNummerVon, type AwardsRangfolge } from "@/lib/awards/awards-vergabe";
@@ -56,7 +57,7 @@ const ZEILEN: readonly ZeilenDef[] = [
   { id: "fanliebling", gruppe: "liga", label: "Fan-Liebling", misst: "eingespieltes Werbegeld", art: "medaille", einheit: " C", stellen: 2 },
   { id: "eisern", gruppe: "liga", label: "Eisernes Herz", misst: "Einsätze ohne Ausfall", art: "medaille", einheit: " Einsätze", stellen: 0 },
   { id: "rb-spieler", gruppe: "rueckblick", label: "Spieler der Saison", misst: "Gesamtwertung des Saisonrückblicks", art: "krone", einheit: "", stellen: 1 },
-  { id: "rb-mvs", gruppe: "rueckblick", label: "MVS-Krone", misst: "höchster MVS der Saison", art: "krone", einheit: " MVS", stellen: 0 },
+  { id: "rb-mvs", gruppe: "rueckblick", label: "Medaillen-Krone", misst: "meiste Medaillenpunkte der Saison", art: "krone", einheit: " Punkte", stellen: 1 },
   { id: "rb-monster", gruppe: "rueckblick", label: "Disziplin-Monster", misst: "stärkster Auftritt in einer Disziplin", art: "pokal", einheit: "", stellen: 1 },
   { id: "rb-transfer", gruppe: "rueckblick", label: "Bester Transfer", misst: "bester Kauf: Marktwert je C Ablöse", art: "pokal", einheit: "", stellen: 1 },
   { id: "meister", gruppe: "team", label: "Meisterschale", misst: "Platz 1 der 1. Liga", art: "pokal", einheit: "", stellen: 0 },
@@ -515,7 +516,7 @@ export function baueAwardsReiterModell(
     const liste = stand.rueckblick[RUECKBLICK_ID[def.id]!];
     const idx = liste.indexOf(playerId);
     if (idx < 0) {
-      const grund = def.id === "rb-transfer" ? "Nur im Jahr eines Kaufs." : def.id === "rb-mvs" ? "Noch kein MVS." : "Noch kein Einsatz.";
+      const grund = def.id === "rb-transfer" ? "Nur im Jahr eines Kaufs." : def.id === "rb-mvs" ? "Noch keine Medaillenpunkte." : "Noch kein Einsatz.";
       return leererStand("aus", grund, 1);
     }
     return { ...leererStand("aus", "", 1), art: "rang", grund: null, rang: idx + 1, von: liste.length, drin: idx === 0 };
@@ -532,7 +533,7 @@ export function baueAwardsReiterModell(
     return { ...leererStand("aus", "", 1), art: "rang", grund: ersteLiga ? null : "Nur für die 1. Liga.", rang, von, drin: ersteLiga && rang === 1 };
   };
 
-  const zeilen: AwardZeile[] = ZEILEN.map((def) => {
+  const zeilen: AwardZeile[] = ZEILEN.filter((def) => def.id !== "rb-mvs" || mvsErsatzFuer(gameState) === "neu").map((def) => {
     const zellen = laufbahn.map((d) => (def.gruppe === "liga" ? katalogZelle(k, def, d) : def.gruppe === "rueckblick" ? rueckblickZelle(k, def, d) : meisterZelle(d)));
     const jetzt = def.gruppe === "liga" ? jetztKatalog(def) : def.gruppe === "rueckblick" ? jetztRueckblick(def) : jetztMeister();
     const gewonnen = { gold: 0, silber: 0, bronze: 0, gesamt: 0 };

@@ -199,7 +199,7 @@ export function OfficePraemienTab({
         <ul className="ol-zeilen">
           {noetig.map((z) => (
             <li key={z.playerId}>
-              <SpielerZelle name={z.name} portrait={z.portrait} className={z.className} />
+              <SpielerZelle playerId={z.playerId} name={z.name} portrait={z.portrait} className={z.className} />
               <BcMoralGesicht wert={z.moral} />
             </li>
           ))}
@@ -253,7 +253,7 @@ export function OfficePraemienTab({
                 return (
                   <tr key={z.playerId}>
                     <td className="is-links">
-                      <SpielerZelle name={z.name} portrait={z.portrait} className={z.className}>
+                      <SpielerZelle playerId={z.playerId} name={z.name} portrait={z.portrait} className={z.className}>
                         <small className="opr-klasse">
                           <KlassenFarbTag className={z.className} mitAchse={false} />
                           {lieb ? <em> · {lieb}</em> : null}

@@ -9,11 +9,12 @@
  * erfindet keine Werte: Rang, Punkte, Bilanz, Verhältnis, Geld, Kader und Ergebnisse kommen aus den Props, die der Host ohnehin baut.
  * Die Lage je Liga rechnet `lib/season/saisonstand-liga-modell.ts` EINMAL je Datenstand, nicht beim Sortieren oder Klicken.
  */
+import { useSeitenName } from "@/lib/foundation/zurueck-ziel";
 import { gebuchteSiegPunkte } from "@/lib/foundation/siegpunkte-je-einsatz";
 import { PassendText } from "@/components/foundation/PassendText";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { BcPanel, BcSeg, NamenLink } from "@/components/foundation/broadcast";
+import { BcPanel, BcSeg, NamenLink, TeamLink } from "@/components/foundation/broadcast";
 import type { SeasonStandingsV2ClientProps, SeasonV2StandingsRow } from "@/app/foundation/season-v2/SeasonStandingsV2Client";
 import {
   SEASON_DISCIPLINE_AREA_GROUPS_IN_STANDARD_ORDER,
@@ -148,7 +149,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
   const kontinente = useMemo(() => (weltQuelle ? weltKontinente(weltQuelle) : []), [weltQuelle]);
   const fremd = kontinente.find((k) => k.id === weltWahl.welt) ?? null;
   const [wunsch] = useState(leseSaisonstandWunsch);
-  const [liga, setLiga] = useState<LigaAnsicht | null>(wunsch ? (wunsch.liga === 2 ? "liga2" : "liga1") : null);
+  const [liga, setLiga] = useSeitenStand<LigaAnsicht | null>("saisonstand:liga", wunsch ? (wunsch.liga === 2 ? "liga2" : "liga1") : null);
   const [tabellenStand, setStand] = useSeitenStand<"jetzt" | "erwartet">("saisonstand:stand", wunsch ? "erwartet" : "jetzt");
   useEffect(() => {
     if (!wunsch) return;
@@ -156,12 +157,12 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
     setStand("erwartet");
     setAnsicht("tabelle");
   }, [wunsch, setStand, setAnsicht]);
-  const [satz, setSatz] = useState<Satz>("sport");
+  const [satz, setSatz] = useSeitenStand<Satz>("saisonstand:satz", "sport");
   const [kartenTeamId, setKartenTeamId] = useState<string | null>(null);
-  const [matrixModus, setMatrixModus] = useState<"punkte" | "staerke">("punkte");
-  const [matrixSort, setMatrixSort] = useState<string | null>(null);
+  const [matrixModus, setMatrixModus] = useSeitenStand<"punkte" | "staerke">("saisonstand:matrixModus", "punkte");
+  const [matrixSort, setMatrixSort] = useSeitenStand<string | null>("saisonstand:matrixSort", null);
   /** Richtung der Matrix-Sortierung; ein zweiter Klick auf dieselbe Spalte dreht (statt die Sortierung aufzuheben). */
-  const [matrixAuf, setMatrixAuf] = useState(false);
+  const [matrixAuf, setMatrixAuf] = useSeitenStand("saisonstand:matrixAuf", false);
   const klickMatrix = (key: string, startAuf = false) => {
     if (matrixSort === key) setMatrixAuf((a) => !a);
     else {
@@ -169,10 +170,11 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
       setMatrixAuf(startAuf);
     }
   };
-  const [verlaufModus, setVerlaufModus] = useState<"rang" | "punkte">("rang");
+  const [verlaufModus, setVerlaufModus] = useSeitenStand<"rang" | "punkte">("saisonstand:verlaufModus", "rang");
 
   // Die Liga des eigenen Teams ist der Einstieg; ohne Liga-Zuordnung gibt es nur „gesamt".
   const aktiveLiga: LigaAnsicht = !hatLiga ? "gesamt" : (liga ?? (eigene?.leagueTier === "liga2" ? "liga2" : eigene?.leagueTier === "liga1" ? "liga1" : "liga1"));
+  useSeitenName("seasonV2", aktiveLiga === "liga1" ? "Liga 1" : aktiveLiga === "liga2" ? "Liga 2" : null);
   const ligaNr: 1 | 2 = aktiveLiga === "liga2" ? 2 : 1;
   // „Erwartet“ gibt es nur in der laufenden Saison mit Duell-Spielplan.
   const erwartetMoeglich = Boolean(weltQuelle && spieltage?.verfuegbar && !isArchived && !isSeasonEnded && hatLiga);
@@ -530,7 +532,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
             <tr key={z.teamId} className={z.isSelected ? "is-eigene" : undefined}>
               <th className="ssm-matrix__team">
                 <button type="button" onClick={() => waehleTeam(z.teamId)}>
-                  <Wappen zeile={z} /> <span className="ssm-team__kz">{z.teamCode}</span> <PassendText as="span" className="ssm-team__name" mindest={0.7}><NamenLink als="span" onOpen={() => onOpenTeam(z.teamId)} titel={`${z.teamName} · Teamprofil öffnen`} testId="ssm-matrix-team-name">{z.teamName}</NamenLink></PassendText>
+                  <TeamLink id={z.teamId} als="span"><Wappen zeile={z} /></TeamLink> <span className="ssm-team__kz">{z.teamCode}</span> <PassendText as="span" className="ssm-team__name" mindest={0.7}><NamenLink als="span" onOpen={() => onOpenTeam(z.teamId)} titel={`${z.teamName} · Teamprofil öffnen`} testId="ssm-matrix-team-name">{z.teamName}</NamenLink></PassendText>
                 </button>
               </th>
               {SEASON_DISCIPLINE_AREA_GROUPS_IN_STANDARD_ORDER.map((g, gi) => (
@@ -673,7 +675,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
         <div className={`bl-haupt ssn-haupt${ansichtJetzt === "tabelle" ? " ssn-haupt--halb" : ""}`}>
           {fremd && weltQuelle ? (
             <div className="ssn-inhalt">
-              <WeltTabelle gameState={weltQuelle} kontinent={fremd} stufe={weltWahl.stufe} saisonText={saisonAnzeige(selectedSeasonLabel)} />
+              <WeltTabelle gameState={weltQuelle} kontinent={fremd} stufe={weltWahl.stufe} saisonText={saisonAnzeige(selectedSeasonLabel)} onOpenTeam={onOpenTeam} />
             </div>
           ) : ansichtJetzt === "matrix" ? (
             <div className="ssn-inhalt">{matrix}</div>
@@ -684,7 +686,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
           )}
           {fremd && weltQuelle ? (
             <aside className="ssn-rechts ssn-rechts--frei wlt-rand" aria-label="Auslandsliga im Überblick" data-testid="welt-rand">
-              <WeltBestenliste gameState={weltQuelle} kontinent={fremd} stufe={weltWahl.stufe} titel="Beste Spieler" limit={16} onSpieler={onOpenPlayer} />
+              <WeltBestenliste gameState={weltQuelle} kontinent={fremd} stufe={weltWahl.stufe} titel="Beste Spieler" limit={16} onSpieler={onOpenPlayer} onOpenTeam={onOpenTeam} />
             </aside>
           ) : (
             <aside className={`ssn-rechts${playoffOben ? " ssn-rechts--playoff" : ""}${!playoffOben && !zeigeTop ? " ssn-rechts--ohne-top" : ""}`} aria-label="Beste Spieler, Spieltag und gewähltes Team" {...tastenBereich()}>

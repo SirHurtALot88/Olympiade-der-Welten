@@ -10,6 +10,7 @@ import type { SeasonV2StandingsRow } from "@/app/foundation/season-v2/SeasonStan
 import { WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
 import type { LigaModell, SaisonTeam, TagesSpiel } from "@/lib/season/saisonstand-liga-modell";
 import type { AufAbGrenzen } from "@/lib/season/auf-abstieg";
+import { TeamLink } from "@/components/foundation/broadcast";
 
 export type Zeile = SeasonV2StandingsRow;
 export type Team = SaisonTeam<Zeile>;
@@ -55,6 +56,15 @@ export const punkteWort = (n: number) => (n === 1 ? "Punkt" : "Punkte");
 export function TeamWappen({ team, className }: { team: Team; className?: string }) {
   const z = team.zeile;
   return <Wappen team={{ logoSrc: z.logoUrl ?? null, initials: z.logoInitials, name: z.teamName }} className={className ?? "bl-wp"} />;
+}
+
+/** Wappen als Link zur Teamseite (in Zeilen und Karten, die selbst klickbar sind). */
+export function TeamWappenLink({ team, className }: { team: Team; className?: string }) {
+  return (
+    <TeamLink id={team.id} als="span" className="bl-bl">
+      <TeamWappen team={team} className={className} />
+    </TeamLink>
+  );
 }
 
 /** Platzänderung seit dem letzten Spieltag: grünes ▲, rotes ▼, „–“ unverändert oder unbekannt. Eine Optik für Tabelle und die zehn Besten. */

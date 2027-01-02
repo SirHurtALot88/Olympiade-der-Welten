@@ -5,6 +5,7 @@ import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { pronomen } from "@/lib/text/pronomen";
 import { Tafel } from "../bausteine";
 import { Hv, Kachel, vz, type HoverInhalt } from "./teile";
+import { TeamLink } from "@/components/foundation/broadcast";
 
 /**
  * TAFEL UND KACHEL „KLUBS“ im Reiter Charakter (Konzept 23.12., Mockup abnahme/spieler-team-beziehung-23-12). Reine Anzeige; was der Betrachter sehen darf,
@@ -50,9 +51,9 @@ function Zeile({ z, name, logo }: { z: KlubZeile; name: string; logo: string | n
   const ton = z.stufe ? TON[z.stufe.id] : "neutral";
   return (
     <Hv h={h} className={`chk-kl__zeile is-${ton}`} testId={`charakter-klub-${z.teamId}`}>
-      {logo ? <OptimizedMediaImage className="chk-kl__logo" src={logo} alt="" fallback={<span className="chk-kl__leer" />} /> : <span className="chk-kl__leer" />}
+      {logo ? <TeamLink id={z.teamId} als="span" className="durch-link"><OptimizedMediaImage className="chk-kl__logo" src={logo} alt="" fallback={<span className="chk-kl__leer" />} /></TeamLink> : <span className="chk-kl__leer" />}
       <span className="chk-kl__name">
-        <b>{z.name}</b>
+        <b><TeamLink id={z.teamId} als="span">{z.name}</TeamLink></b>
         <small>{z.text}</small>
       </span>
       {z.wert != null ? <Balken wert={z.wert} abschied={z.abschiedWert} /> : <span />}

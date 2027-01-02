@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Der neue Arenabote</title>
+<!-- Mockup zum Konzept docs/design/arenabote-neu-02-01.md. Zahlen aus dem Live-Stand vom 02.01., Ausgaben nach Spieltag 4 und 8. Ansicht: ?seite=titel|sport|markt -->
+<style>
+@font-face{font-family:RaniraSeason;src:url(../fonts/ranira-bold-italic.otf);font-style:italic;font-weight:700}
+@font-face{font-family:"Barlow Condensed";src:url(../fonts/barlow-condensed-latin-500-normal.woff2);font-weight:500}
+@font-face{font-family:"Barlow Condensed";src:url(../fonts/barlow-condensed-latin-600-normal.woff2);font-weight:600}
+@font-face{font-family:"Barlow Condensed";src:url(../fonts/barlow-condensed-latin-700-normal.woff2);font-weight:700}
+:root{--papier:#dbd8cf;--tinte:#17150f;--grau:rgba(23,21,15,.74);--linie:rgba(23,21,15,.42);--zart:rgba(23,21,15,.2);--rot:#8a1f15;--gruen:#2c5a25}
+*{box-sizing:border-box}
+html,body{margin:0;background:#15130f}
+body{font-size:max(9px,min(1vw,1.7778vh));font-family:"Barlow Condensed",sans-serif;font-weight:500;color:var(--tinte);min-height:100vh;display:grid;place-items:center;overflow:hidden}
+.blatt{--s:.95;font-size:calc(1em*var(--s));width:calc(98.6em/var(--s));height:calc(55em/var(--s));padding:1.25em 1.7em 1em;display:none;flex-direction:column;gap:.75em;background-color:var(--papier);background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='k'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.2 0 0 0 0 0.17 0 0 0 0 0.12 0 0 0 0.16 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23k)'/%3E%3C/svg%3E"),
+    linear-gradient(90deg, transparent 48.6%, rgba(60, 52, 36, 0.07) 49.8%, rgba(255, 255, 255, 0.18) 50.2%, transparent 51.4%),
+    radial-gradient(ellipse at center, transparent 62%, rgba(92, 78, 48, 0.16) 100%);box-shadow:.35em .35em 0 #bab6ab,0 .6em 2em #000;position:relative}
+.blatt.an{display:flex}#sport{--s:.885}#markt{--s:.875}
+.kopf{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;border-bottom:.26em double var(--tinte);padding-bottom:.35em}
+.kopf h1{margin:0;font:italic 700 3.5em/.9 RaniraSeason,serif;text-align:center}
+.blatt:not(#titel) .kopf h1{font-size:2.5em}
+.kopf p{margin:0;letter-spacing:.11em;text-transform:uppercase;font-size:.95em;color:var(--grau)}
+nav{display:flex;gap:.35em;justify-content:flex-end}
+nav button{font:600 1.05em "Barlow Condensed";color:var(--tinte);background:none;border:1px solid var(--linie);padding:.15em .7em;cursor:pointer}
+nav button[aria-pressed=true]{background:var(--tinte);color:var(--papier)}
+.r{font-weight:700;font-size:.95em;letter-spacing:.1em;text-transform:uppercase;color:var(--rot);margin-bottom:.2em}
+h2,h3{font-family:RaniraSeason,serif;font-style:italic;margin:0 0 .3em;line-height:1.02;text-wrap:balance}
+h3{font-size:1.75em}
+p{margin:0 0 .5em;font-size:1.16em;line-height:1.27;text-wrap:pretty}
+p:last-child{margin-bottom:0}
+img{filter:grayscale(1) contrast(1.06);display:block;object-fit:cover}
+img.logo{object-fit:contain;filter:grayscale(1) contrast(1.1)}
+u{text-decoration-style:dotted;text-decoration-thickness:.06em;text-underline-offset:.15em}
+.zitat{font-style:italic;font-size:1.05em;color:var(--grau);border-top:1px solid var(--zart);padding-top:.35em;margin-top:.45em}
+.hoch{color:var(--gruen);font-weight:700}.runter{color:var(--rot);font-weight:700}
+.klein{font-size:.98em;color:var(--grau)}
+table{border-collapse:collapse;width:100%;font-size:1.13em;font-variant-numeric:tabular-nums}
+td,th{padding:.17em .3em;border-bottom:1px solid var(--zart);text-align:left;white-space:nowrap}
+th{font-size:.84em;letter-spacing:.06em;text-transform:uppercase;color:var(--grau);font-weight:600}
+td.z,th.z{text-align:right}
+.sp{border-left:1px solid var(--linie);padding-left:1.1em;min-width:0}
+.sp:first-child{border:0;padding:0}
+.zeile{display:grid;gap:1.1em;border-top:2px solid var(--tinte);padding-top:.6em}
+/* Titelseite */
+.t-haupt{display:grid;grid-template-columns:1fr 24em;gap:1.3em;flex:1;min-height:0}
+.t-links{display:flex;flex-direction:column;justify-content:space-between;gap:.8em;min-width:0}
+.aufmacher{display:grid;grid-template-columns:21.5em 1fr;gap:1.3em}
+.aufmacher>img{width:21.5em;height:25.4em;object-position:50% 20%}
+.aufmacher h2{font-size:3.75em}
+.aufmacher p{font-size:1.28em}
+.a-unten{display:grid;grid-template-columns:1.2fr 1fr;gap:1.4em}
+.weg{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:.5em;text-align:center;border:1px solid var(--linie);padding:.5em .7em;margin-bottom:.6em}
+.weg img{width:4.1em;height:4.1em;margin:0 auto .15em}
+.weg b{font-size:1.1em;line-height:1.05;display:block}.weg small{color:var(--grau);font-size:.95em}
+.weg .preis{font-size:1.9em;font-weight:700;line-height:1}.weg .preis i{display:block;font-style:normal;font-size:1.05em;line-height:.8}
+.balken{display:grid;grid-template-columns:7.2em 1fr 2.6em;gap:.5em;align-items:center;font-size:1.08em;line-height:1.5}
+.balken i{height:.72em;background:rgba(23,21,15,.42);display:block}.balken.jetzt i{background:var(--rot)}.balken.jetzt{font-weight:700}.balken b{text-align:right;font-weight:inherit}
+.mitbild{display:grid;grid-template-columns:auto 1fr;gap:.8em}
+.mitbild>img{width:7.4em;height:9em;object-position:50% 20%}
+.duell{display:grid;grid-template-columns:3.1em 1fr auto 1fr 3.1em;align-items:center;gap:.5em;border-block:1px solid var(--linie);padding:.3em 0;margin-bottom:.45em}
+.duell img{width:3.1em;height:3.1em}.duell b{font-size:1.1em;line-height:1.05}.duell b:nth-of-type(2){text-align:right}.duell strong{font-size:2em;line-height:1}
+.innen{display:grid;grid-template-columns:repeat(4,1fr);gap:1.1em;border-top:2px solid var(--tinte);padding-top:.5em}
+.innen div{border-left:1px solid var(--linie);padding-left:.9em}.innen div:first-child{border:0;padding:0}
+.innen b{font-size:1.25em;line-height:1.1;display:block}.innen span{font-size:1.06em;color:var(--grau)}
+.innen .r{font-size:.88em}
+.t-tab td{padding-block:.19em}
+/* Innenseiten */
+.doppel{display:grid;grid-template-columns:1fr 1fr;gap:2.4em;flex:1;min-height:0;position:relative}
+.doppel::after{content:"";position:absolute;top:0;bottom:0;left:50%;width:1px;background:linear-gradient(90deg,rgba(60,52,36,.5),transparent);box-shadow:0 0 1.2em .5em rgba(60,52,36,.1)}
+.halb{display:flex;flex-direction:column;justify-content:space-between;gap:.7em;min-width:0}
+.ressort{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid var(--tinte)}
+.ressort b{font:italic 700 1.9em/1.15 RaniraSeason,serif}.ressort span{color:var(--grau);font-size:1.05em}
+.halb>section{display:flex;flex-direction:column;gap:.7em}
+.halb h2{font-size:2.5em;margin-bottom:.2em}
+.g{width:1.75em;height:1.75em;display:inline-block;vertical-align:middle;margin-right:.45em;object-position:50% 15%}
+.zwei{display:grid;grid-template-columns:1fr 1fr;gap:1.2em}.drei{display:grid;grid-template-columns:repeat(3,1fr);gap:1.1em}
+.markt td{padding-block:.14em}
+.markt tr.neu td{font-weight:700}
+.marke{background:var(--tinte);color:var(--papier);font-size:.78em;padding:.02em .4em;margin-left:.4em;font-weight:700}
+.welt4{display:grid;grid-template-columns:repeat(4,1fr);gap:.9em}
+.welt4 h4{margin:0 0 .15em;font-size:1.15em}.welt4 ol{margin:0;padding:0;list-style:none;font-size:1.06em}.welt4 li{display:flex;justify-content:space-between;gap:.4em;border-bottom:1px solid var(--zart);padding:.12em 0;line-height:1.1}
+.erg td{padding-block:.3em}.erg td:nth-child(2){text-align:center;font-weight:700;font-size:1.1em}.erg td:nth-child(3){text-align:right}
+</style>
+</head>
+<body>
+<!-- ================= TITEL, nach Spieltag 4 ================= -->
+<main class="blatt" id="titel">
+ <header class="kopf"><p>Ausgabe 5 · Saison 1 · nach Spieltag 4</p><h1>Der Arenabote</h1><nav></nav></header>
+ <div class="t-haupt">
+  <div class="t-links">
+   <article class="aufmacher">
+    <img src="../portraits/xavier.jpg" alt="Xavier">
+    <div>
+     <div class="r">Transfer · Teuerster Wechsel seit dem Draft</div>
+     <h2>Xavier geht für 41,7 C ins Ausland</h2>
+     <p>Erst vier Spieltage ist der Draft her, und schon geben die <u>Golden Gladiators</u> <u>Xavier</u> wieder ab. Die <u>Platinum Pythons</u> aus Aurelien holen ihn. Der Wechsel ist fest, bis zur Halbzeit läuft der Templer noch für seinen alten Klub auf.</p>
+     <div class="a-unten">
+      <div>
+       <p>Es ist schon der zweite Abgang in zwei Spieltagen. Zuvor ging <u>Inarios</u> für 12,9 C zu den Sizzling Sirens nach Solmara. Wer die beiden ersetzt, ist offen. Die Gladiators sind an diesem Spieltag von Platz 1 auf 3 gerutscht.</p>
+       <p><b>Ein Geschäft war es nicht:</b> Im Draft hatte Xavier 45,8&nbsp;C gekostet.</p>
+      </div>
+      <div>
+       <div class="weg">
+        <div><img class="logo" src="../team-logos/klein/G-G.webp" alt=""><b><u>Golden Gladiators</u></b><small>Liga 1, Platz 3</small></div>
+        <div class="preis">41,7 C<i>→</i></div>
+        <div><img class="logo" src="../sprites/ausland-logos/AUR-1-12.png" alt=""><b><u>Platinum Pythons</u></b><small>Aurelien, 1. Liga</small></div>
+       </div>
+       <div class="r">Die teuersten Wechsel bisher</div><div class="balken jetzt"><span>Xavier</span><i></i><b>41,7</b></div>
+       <div class="balken"><span>Cyrxa</span><i style="width:55%"></i><b>23,0</b></div>
+       <div class="balken"><span>Tentacle</span><i style="width:33%"></i><b>13,9</b></div>
+      </div>
+     </div>
+    </div>
+   </article>
+   <div class="zeile" style="grid-template-columns:1fr 1fr">
+    <article class="sp"><div class="r">Karriereende</div>
+     <div class="mitbild"><img src="../portraits/brogdan.jpg" alt="Brogdan"><div>
+      <h3>Brogdan kommt nicht zurück</h3>
+      <p>Nach einem Kopftreffer im Hockey gegen die <u>Stronghold Crusaders</u> liegt <u>Brogdan</u> im Koma. Seine Laufbahn ist zu Ende.</p>
+      <p>Der Ork war erst im Draft für 16,7 C zu den <u>Late Bloomers</u> gekommen. Er stand dreimal für sie in der Arena.</p>
+     </div></div>
+    </article>
+    <article class="sp"><div class="r">Spiel des Tages</div>
+     <h3>Royal Court holt The Chantry vom Thron</h3>
+     <div class="duell"><img class="logo" src="../team-logos/klein/R-C.webp" alt=""><b><u>Royal Court</u></b><strong>4 : 0</strong><b><u>The Chantry</u></b><img class="logo" src="../team-logos/klein/T-C.webp" alt=""></div>
+     <p>5:0 im Hockey, 2:1 im Gewichtheben: Der Spitzenreiter ging leer aus. Davon profitiert ein Dritter. <u>The Giants</u> springen von Platz 4 an die Spitze, einen halben Punkt vor The Chantry.</p>
+    </article>
+   </div>
+   <div class="innen">
+    <div><div class="r">Sport · Seite 2</div><b>Mortal Sin stürzt ab</b><span>0:4 gegen Vigorous Vikings, von Platz 3 auf 10</span></div>
+    <div><div class="r">Markt · Seite 3</div><b>Reefstrike steht auf der Liste</b><span>„Wie ein altes Möbelstück“, sagt er dem Boten</span></div>
+    <div><div class="r">Menschen · Seite 4</div><b>Nael Deep: Halswirbel gebrochen</b><span>Riptide Rivers, 16 Spieltage Pause</span></div>
+    <div><div class="r">Morgen</div><b>Battlefield und Time Trial</b><span>Death Peaches gegen Side Effects, beide 13 Punkte</span></div>
+   </div>
+  </div>
+  <aside class="sp"><div class="r">Liga 2 nach Spieltag 4</div><table class="t-tab" id="tab4"></table><div class="r" style="margin-top:.9em">Liga 1, die Spitze</div><table class="t-tab" id="tab41"></table></aside>
+ </div>
+</main>
+
+<!-- ================= SPORT, nach Spieltag 8 ================= -->
+<main class="blatt" id="sport">
+ <header class="kopf"><p>Ausgabe 9 · Saison 1 · nach Spieltag 8</p><h1>Der Arenabote</h1><nav></nav></header>
+ <div class="doppel">
+  <div class="halb">
+   <section><div class="ressort"><b>Sport</b><span>Eiskunstlauf und Mini-DM</span></div>
+   <article class="mitbild"><img src="../portraits/shin-chan.jpg" alt="Shin Chan" style="width:14.5em;height:16.5em"><div><div class="r">Sensation</div>
+    <h2>Shin Chan mischt das Mini-DM auf</h2>
+    <p>Platz 11 von 200, und das bei seinem dritten Einsatz. Dem <u>Lost Kingdom</u> half es trotzdem wenig: Nach dem 0:6 im Eiskunstlauf ging das Duell mit 1:3 an die <u>Undercover Agents</u>.</p><p>Die Werte sprachen klar gegen ihn. Am Ende standen 4,5 PP in seinem Buch, so viele wie noch nie in dieser Saison.</p>
+    <div class="zitat">„Mein Rezept bleibt geheim, ich kenne es selbst nicht.“ Shin Chan</div></div></article></section>
+   <div class="zwei zeile"><div><div class="r">Alle Ergebnisse · Liga 2</div><table class="erg" id="e2"></table></div><div><div class="r">Alle Ergebnisse · Liga 1</div><table class="erg" id="e1"></table></div></div>
+   <div class="drei zeile">
+    <article class="sp"><div class="r">Serie</div><h3>Rylialle, schon wieder</h3><p>Vor drei Spieltagen 13. im Battlefield, jetzt 12. von 239 auf dem Eis.</p></article>
+    <article class="sp"><div class="r">Klettert</div><h3>Vicious &amp; Delicious</h3><p>4:3 gegen Catch of the Day, in Liga 1 von Platz 14 auf 10.</p></article>
+    <article class="sp"><div class="r">Fällt</div><h3>Armageddon Aftermath</h3><p>0:3 gegen die Cash Creators, in Liga 2 von Platz 10 auf 14.</p></article>
+   </div>
+  </div>
+  <div class="halb">
+   <div class="ressort"><b>Tabellen</b><span>Pfeile: Plätze seit dem letzten Spieltag</span></div>
+   <div class="zwei"><div><div class="r">Liga 2</div><table id="tab8"></table></div><div><div class="r">Liga 1</div><table id="tab81"></table></div></div>
+   <div class="zwei zeile"><article class="sp"><div class="r">Die Besten des Spieltags · Liga 2</div><table id="top"></table></article>
+   <article class="sp"><div class="r">Vorschau auf Spieltag 9</div><h3>The Chantry empfängt das Lost Kingdom</h3><p>Drei Punkte Vorsprung hat der Erste noch. Royal Court und die Blazing Beasts lauern punktgleich dahinter.</p><p class="klein">Nach den Spieltagen 5, 10, 15, 17 und 19 steht hier der große Ausblick mit Prognosetabelle.</p></article></div>
+  </div>
+ </div>
+</main>
+
+<!-- ================= MARKT & WELT, nach Spieltag 8 ================= -->
+<main class="blatt" id="markt">
+ <header class="kopf"><p>Ausgabe 9 · Saison 1 · nach Spieltag 8</p><h1>Der Arenabote</h1><nav></nav></header>
+ <div class="doppel">
+  <div class="halb">
+   <div class="ressort"><b>Markt und Klubs</b><span>Halbzeit ist in zwei Spieltagen</span></div>
+   <article><h2>55 Wechsel sind schon fest</h2><p>Zusammen 410,7 C wandern zur Halbzeit über den Tisch. Mehr als zwei von drei Spielern gehen ins Ausland. Neu dabei: Die <u>Giants</u> geben <u>Thunderjaw</u> an die Sizzling Sirens ab.</p>
+    <table class="markt" id="deals"></table></article>
+   <div class="zeile" style="grid-template-columns:1.25fr 1fr">
+    <article class="sp"><div class="r">Fortsetzung</div><div class="mitbild"><img src="../portraits/maestro-cadenza.jpg" alt=""><div><h3>Der Mann nach Xavier</h3><p>54,6 C bringen den <u>Golden Gladiators</u> ihre zwei Verkäufe. Knapp die Hälfte ist schon wieder weg: <u>Maestro Cadenza</u> kommt für 25,4&nbsp;C. Einen Spieltag nach der Einigung gewann er das Basketball.</p></div></div></article>
+    <article class="sp"><div class="r">Gerüchteküche</div><h3>Last Ride schielt auf Thunder</h3><p>Wer ihn will, greift die <u>Undercover Agents</u> mitten ins Herz. Wie ernst es ist, zeigt erst das Fenster.</p></article>
+   </div>
+   <div class="zeile" style="grid-template-columns:1.25fr 1fr">
+    <article class="sp"><div class="r">Wer am meisten abgibt</div>
+     <div class="balken"><span style="white-space:nowrap">G. Gladiators</span><i style="width:100%"></i><b>54,6</b></div><div class="balken"><span>Hell Raisers</span><i style="width:79%"></i><b>42,9</b></div><div class="balken"><span style="white-space:nowrap">Project Suicide</span><i style="width:68%"></i><b>37,4</b></div></article>
+    <article class="sp"><div class="r">Neu gebaut</div><p>Die <u>Riptide Rivers</u> haben ihr erstes Reha-Zentrum. Größere Fanshops öffnen die <u>Black Panthers</u> und <u>Well Done</u>.</p></article>
+   </div>
+  </div>
+  <div class="halb">
+   <section><div class="ressort"><b>Aus der Welt</b><span>Die vier ersten Ligen im Ausland</span></div>
+   <div class="welt4" id="welt"></div></section>
+   <div class="zeile" style="grid-template-columns:1.1fr 1fr">
+    <article class="sp"><div class="r">Was ihn dort erwartet</div><div class="mitbild"><img class="logo" style="width:6em;height:6em" src="../sprites/ausland-logos/AUR-1-12.png" alt=""><div><h3>Xavier muss retten helfen</h3><p>Seine <u>Platinum Pythons</u> sind in Aurelien nur 18. von 20. Zur Halbzeit kommt er in den Abstiegskampf.</p></div></div><div class="r" style="margin-top:.7em">Wohin es unsere Spieler zieht</div><div class="balken"><span>Vesperia</span><i style="width:100%"></i><b>22</b></div><div class="balken"><span>Brumeval</span><i style="width:50%"></i><b>11</b></div><div class="balken"><span>Solmara</span><i style="width:14%"></i><b>3</b></div><div class="balken"><span>Aurelien</span><i style="width:9%"></i><b>2</b></div></article>
+    <article class="sp"><div class="r">Die Besten im Ausland</div><table id="wsp"></table></article>
+   </div>
+   <section><div class="ressort"><b>Menschen</b><span>49 Verletzte an diesem Spieltag</span></div>
+   <div class="zwei">
+    <article><div class="r">Verletzt</div><h3>Der beste Mann fehlt</h3><p><u>Tiefenvater</u> ist nach PP die Nummer 1 in Liga 2. Nach einem Tritt gegen das Knie muss <u>Hostile Takeover</u> einen Spieltag ohne ihn auskommen.</p></article>
+    <article class="sp"><div class="r">Am längsten raus</div><table id="verl"></table></article>
+   </div></section>
+   <div class="zeile" style="grid-template-columns:1fr"><article><div class="r">Trainerbank</div><p>Drei Entlassungen in drei Spieltagen: erst <u>Cold Steel</u>, dann <u>Hostile Takeover</u>, zuletzt die <u>Mayhem Mavericks</u>. Jedes Mal war das Saisonziel zu weit weg.</p></article></div>
+  </div>
+ </div>
+</main>
+<script>
+const $=i=>document.getElementById(i), k=n=>String(n).replace(".",",");
+const pf=d=>d>0?`<span class="hoch">▲${d}</span>`:d<0?`<span class="runter">▼${-d}</span>`:"";
+const tab=(id,t,lim)=>$(id).innerHTML=t.split("|").slice(0,lim||99).map((z,i)=>{const [n,p,d]=z.split(";");return `<tr><td>${i+1}</td><td><u>${n}</u> ${pf(+d)}</td><td class="z">${k(p)}</td></tr>`}).join("");
+tab("tab4","The Giants;15.5;3|The Chantry;15;-1|Royal Court;14;3|Armageddon Aftermath;14;-2|Side Effects;13;0|Death Peaches;13;4|Blazing Beasts;12;1|Stronghold Crusaders;12;4|Dire Legion;12;0|Mortal Sin;11.5;-7|Cash Creators;10;0|Late Bloomers;10;-5|Lost Kingdom;9.5;0|Vigorous Vikings;8.5;2|Riptide Rivers;8.5;-1|Hostile Takeover;8.5;-1|Undercover Agents;4.5;1|Vigilante Wranglers;4;1|Pirate Crew;3.5;-2|Pitch Invaders;1.5;0");
+tab("tab41","Hell Raisers;15;2|Raging Lunatics;15;0|Golden Gladiators;14.5;-2|Well Done;13.5;0|Wrecking Legionnaires;11.5;5");
+tab("tab8","The Chantry;29;0|Royal Court;26;1|Blazing Beasts;26;1|Mortal Sin;24.5;-2|Hostile Takeover;23.5;2|Death Peaches;23;0|Stronghold Crusaders;21;-2|Side Effects;20;0|Late Bloomers;20;0|Dire Legion;20;2|The Giants;18.5;2|Lost Kingdom;18.5;-1|Riptide Rivers;18.5;1|Armageddon Aftermath;18;-4|Vigorous Vikings;17.5;0|Cash Creators;15;0|Vigilante Wranglers;14;0|Undercover Agents;13.5;0|Pitch Invaders;8.5;0|Pirate Crew;5.5;0");
+tab("tab81","Raging Lunatics;25;0|Golden Gladiators;24.5;0|Hell Raisers;24;1|Last Ride;24;-1|Loaded Dice;23;0|Nunchuck Ninjas;22;0|Well Done;21.5;0|Natures Wrath;20.5;1|Zero Heroes;20.5;1|Vicious & Delicious;19.5;4|Mayhem Mavericks;19;2|Wrecking Legionnaires;18.5;-4|Silver Soldiers;17.5;-2|Catch of the Day;17;2|Black Panthers;17;-3|Wicked Wizards;15.5;1|Project Suicide;15;-2|Crownless Kings;15;0|Terrible Teachers;10.5;0|Cold Steel;10;0");
+const erg=(id,t)=>$(id).innerHTML=t.split("|").map(z=>{const [a,e,b]=z.split(";");return `<tr><td><u>${a}</u></td><td>${e}</td><td><u>${b}</u></td></tr>`}).join("");
+erg("e2","Hostile Takeover;4:3;The Giants|Death Peaches;3:3;Vigorous Vikings|Pirate Crew;0:3;The Chantry|Blazing Beasts;6:1;Stronghold Crus.|Riptide Rivers;3:3;Vigilante Wr.|Dire Legion;3:1;Side Effects|Pitch Invaders;0:6;Royal Court|Armageddon A.;0:3;Cash Creators|Lost Kingdom;1:3;Undercover Ag.|Late Bloomers;1:3;Mortal Sin");
+erg("e1","Loaded Dice;3:0;Terrible Teachers|Golden Gladiators;3:3;Mayhem Mav.|Natures Wrath;3:1;Raging Lunatics|Cold Steel;3:4;Hell Raisers|Nunchuck Ninjas;3:1;Silver Soldiers|Black Panthers;1:1;Project Suicide|Wrecking Leg.;0:4;Zero Heroes|Crownless Kings;3:3;Wicked Wizards|Last Ride;3:3;Well Done|Catch of the Day;3:4;Vicious & Del.");
+const bild=n=>`<img class="g" src="../portraits/${n.toLowerCase().replace(/ /g,"-")}.jpg" alt="">`;
+$("deals").innerHTML=`<tr><th>Spieler</th><th>Von</th><th>Nach</th><th>Einig seit</th><th class="z">Ablöse</th></tr>`+"Xavier;Golden Gladiators;Platinum Pythons, Aurelien;4;41,7|Maestro Cadenza;Project Suicide;Golden Gladiators;6;25,4|Cyrxa;Hell Raisers;Hostile Takeover;2;23,0|Thunderjaw;The Giants;Sizzling Sirens, Solmara;8;16,3|Tentacle;Wrecking Legionnaires;Dented Drummers, Aurelien;3;13,9|Inarios;Golden Gladiators;Sizzling Sirens, Solmara;3;12,9|Sage Mage;Wicked Wizards;Riptide Rivers;6;11,5|Lilithara;Hell Raisers;Project Suicide;6;11,1|Dorya;Riptide Rivers;Grumpy Groupers, Vesperia;3;10,0|Bumm;The Giants;Vigilante Wranglers;8;10,0".split("|").map(z=>{const [n,v,a,t,b]=z.split(";");return `<tr class="${t=="8"?"neu":""}"><td>${bild(n)}<u>${n}</u>${t=="8"?'<span class="marke">NEU</span>':""}</td><td><u>${v}</u></td><td><u>${a.split(",")[0]}</u>${a.includes(",")?","+a.split(",")[1]:""}</td><td>Spieltag ${t}</td><td class="z">${b} C</td></tr>`}).join("");
+$("welt").innerHTML="Aurelien;Crown Collectors 27;Bullion Bandits 26;Opulent Owls 25;Lustrous Lions 24;Ducal Dynamos 23|Solmara;Tempestuous Tangos 32;Lavish Lancers 27;Sultry Sharks 26;Dazzling Dons 24;Crimson Conquistadors 23|Brumeval;Sleek Sommeliers 30;Refined Rebels 26;Brooding Barristers 23;Sharp Satirists 21;Gallant Gargoyles 21|Vesperia;Dauntless Dockers 28;Driftwood Drifters 26;Fathom Foxes 26;Rope Runners 25;Lighthouse Lurkers 24".split("|").map(z=>{const [l,...r]=z.split(";");return `<div><h4>${l}</h4><ol>${r.map(x=>{const m=x.match(/(.*) (\d+)$/);return `<li><u>${m[1]}</u><b>${m[2]}</b></li>`}).join("")}</ol></div>`}).join("");
+$("wsp").innerHTML=[["Segregator","39,7"],["Zyretha","37,6"],["Lyssara","37,5"],["Dante Wickmore","37,3"],["Zargron","36,8"]].map(([n,p])=>`<tr><td>${bild(n)}<u>${n}</u></td><td class="z">${p} PP</td></tr>`).join("");
+$("top").innerHTML=[["Adriana","Cash Creators","4,8"],["Sir Quacksalot","Lost Kingdom","4,8"],["Sunny","Cash Creators","4,7"],["Aurelis","Cash Creators","4,7"]].map(([n,c,p])=>`<tr><td>${bild(n)}<u>${n}</u></td><td>${c}</td><td class="z">${p} PP</td></tr>`).join("");
+$("verl").innerHTML=[["Voidshard","Cash Creators","3"],["Mina Pumpkinveil","The Chantry","3"],["Terratron","Undercover Agents","3"],["Alexnegrea","Last Ride","3"],["Zhauron","Wicked Wizards","3"]].map(([n,c,p])=>`<tr><td><u>${n}</u></td><td>${c}</td><td class="z">${p} Spieltage</td></tr>`).join("");
+const S=[["titel","1 Titel"],["sport","2 Sport"],["markt","3 Markt · 4 Welt"]];
+const zeige=s=>{S.forEach(([i])=>$(i).classList.toggle("an",i===s));document.querySelectorAll("nav").forEach(n=>n.innerHTML=S.map(([i,t])=>`<button type="button" data-s="${i}" aria-pressed="${i===s}">${t}</button>`).join(""))};
+document.addEventListener("click",e=>{const s=e.target.dataset&&e.target.dataset.s;if(s)zeige(s)});
+const q=new URLSearchParams(location.search).get("seite");zeige(S.some(x=>x[0]===q)?q:"titel");
+</script>
+</body>
+</html>

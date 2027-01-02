@@ -17,6 +17,8 @@ import type { DraftAktionen } from "./DraftLive";
 import type { DraftKontext } from "./draft-kontext";
 import { de, rundePick, sitzName } from "./draft-format";
 import { verschiebe, wunschZeilen, WUNSCH_SPERRE_TEXT, type WunschZeile } from "./wunsch-zeilen";
+import { TeamLink } from "@/components/foundation/broadcast";
+import { NamenLink } from "@/components/foundation/broadcast";
 
 /** Erklärung als Hover, nicht fest im Bild (Seiten-Regel). */
 const ERKLAERUNG =
@@ -142,7 +144,7 @@ export function DraftWunschliste({ k, aktionen }: { k: DraftKontext; aktionen: D
         data-player-id={id}
       >
         <span className="wsl-nr t">{nr != null ? <><i aria-hidden>⠿</i>{nr}</> : null}</span>
-        <OptimizedMediaImage className="por" src={bild} alt={name} loading="lazy" />
+        <NamenLink als="span" className="durch-link" onOpen={() => k.nameKlick(id)} titel="Spielerprofil öffnen"><OptimizedMediaImage className="por" src={bild} alt={name} loading="lazy" /></NamenLink>
         <span className="wsl-nm">
           <b className="drf-pl" role="link" title="Name: wählt aus und öffnet das Profil" onClick={(e) => { e.stopPropagation(); k.nameKlick(id); }}>{name}</b>
           <small>{klasse ? <KlassenFarbTag className={klasse} mitAchse={false} /> : null} · {eintrag?.item.race ?? info?.race ?? ""}</small>
@@ -164,7 +166,7 @@ export function DraftWunschliste({ k, aktionen }: { k: DraftKontext; aktionen: D
           ) : z.art === "meiner" ? (
             <span className="tag go">in deinem Kader</span>
           ) : z.art === "weg" ? (
-            <span className="wsl-weg">weg · {rundePick(z.eintrag, a.anzeigeVersatz)}<b title={k.teamName(z.eintrag.teamId)}>{k.teamName(z.eintrag.teamId)}</b></span>
+            <span className="wsl-weg">weg · {rundePick(z.eintrag, a.anzeigeVersatz)}<b title={k.teamName(z.eintrag.teamId)}><TeamLink id={z.eintrag.teamId} als="span">{k.teamName(z.eintrag.teamId)}</TeamLink></b></span>
           ) : (
             <span className="wsl-weg">nicht mehr frei</span>
           )}

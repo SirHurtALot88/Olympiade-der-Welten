@@ -121,8 +121,9 @@
 .bl-lb { flex: none; margin-left: 0.3em; border: 1px solid var(--bl-linie-2); border-radius: 0.2em; font-size: 0.62em; font-weight: 700; letter-spacing: 0.04em; padding: 0.05em 0.3em; color: var(--bl-leise); text-transform: uppercase; }
 .bl-lb.neu { color: var(--stufe-blau); border-color: rgba(92, 208, 255, 0.5); }
 .bl-lb.weg { color: var(--bl-stumm); }
+.bl .bl-bl { display: inline-flex; flex: none; line-height: 0; overflow: visible; }
 .bl .bl-wp { width: 1.25em; height: 1.25em; border-radius: 0.2em; flex: none; object-fit: cover; }
-.bl-lz .li > .bl-wp { margin-right: 0.4em; }
+.bl-lz .li .bl-wp { margin-right: 0.4em; }
 .bl-stat { display: inline-flex; gap: 0.2em; align-items: center; }
 .bl .bl-stat .bl-wp.frueher { opacity: 0.5; width: 1.05em; height: 1.05em; }
 .bl-stat i { font-style: normal; color: var(--bl-stumm); font-size: 0.78em; }
@@ -174,7 +175,7 @@
 .bl-sw-m, .bl-sw-v { display: flex; align-items: center; min-width: 0; font-size: 0.85em; }
 .bl-sw-v { color: var(--bl-leise); }
 .bl-sw em { font-style: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.bl-sw-m > .bl-wp { margin-right: 0.35em; }
+.bl-sw-m .bl-wp { margin-right: 0.35em; }
 .bl .bl-sw .bl-pt { margin-right: 0.35em; width: 1.25em; height: 1.25em; }
 
 .bl-awards { display: grid; grid-template-rows: minmax(0, 11fr) minmax(0, 10fr); gap: 0.65em; min-height: 0; }
@@ -254,7 +255,7 @@
 .bl-kk.klick { cursor: pointer; }
 .bl-haupt--rekorde { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr); }
 .bl-lr--25 > .bl-lz { flex: 1 0 1.6em; max-height: 3em; }
-.bl-lz > span.li > .bl-pt, .bl-lz > span.li > .bl-wp { margin-right: 0.4em; }
+.bl-lz > span.li .bl-pt, .bl-lz > span.li .bl-wp { margin-right: 0.4em; }
 .bl-rbuch, .bl-dzr, .bl-leg-liste { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; scrollbar-color: #3a4458 transparent; }
 .bl-rbgr, .bl-erf-gr { display: contents; }
 .bl-rbuch h5, .bl-leg-liste h5 { flex: none; margin: 0.35em 0 0.1em; font-size: 0.66em; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--bl-stumm); }
@@ -267,8 +268,8 @@
 .bl-rb > b { text-align: right; font-size: 0.95em; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .bl-rb-wer, .bl-dzz-wer { display: flex; align-items: center; min-width: 0; font-size: 0.88em; font-weight: 600; }
 .bl-rb-wer > span, .bl-dzz-wer > span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.bl .bl-rb-wer > .bl-pt, .bl .bl-dzz-wer > .bl-pt { width: 1.35em; height: 1.35em; margin-right: 0.35em; }
-.bl-rb-wer > .bl-wp, .bl-dzz-wer > .bl-wp { margin-right: 0.35em; }
+.bl .bl-rb-wer .bl-pt, .bl .bl-dzz-wer .bl-pt { width: 1.35em; height: 1.35em; margin-right: 0.35em; }
+.bl-rb-wer .bl-wp, .bl-dzz-wer .bl-wp { margin-right: 0.35em; }
 .bl-dzz { flex: 1 0 1.65em; display: grid; grid-template-columns: 1.3em minmax(0, 0.8fr) minmax(0, 1.2fr) 3.4em; column-gap: 0.45em; align-items: center; padding: 0 0.35em; border-top: 1px solid rgba(244, 230, 196, 0.07); border-left: 3px solid var(--bf); cursor: pointer; }
 .bl-dzz.mein { background: rgba(240, 195, 90, 0.09); }
 .bl-dzz .bl-di { width: 1.2em; height: 1.2em; object-fit: contain; filter: brightness(1.6); }
@@ -277,7 +278,7 @@
 .bl-leg-liste > p { flex: none; margin: 0 0 0.2em; font-size: 0.84em; color: var(--bl-leise); }
 .bl-leg-z { flex: 1 0 2.4em; max-height: 3.4em; display: flex; align-items: center; gap: 0.5em; padding: 0 0.35em; border-top: 1px solid rgba(244, 230, 196, 0.07); cursor: pointer; }
 .bl-leg-z.ist { background: rgba(240, 195, 90, 0.09); }
-.bl .bl-leg-kopf > .bl-pt { width: 1.9em; height: 1.9em; margin: 0; }
+.bl .bl-leg-kopf .bl-pt { width: 1.9em; height: 1.9em; margin: 0; }
 .bl-leg-wer { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .bl-leg-wer > b, .bl-leg-wer > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bl-leg-wer > span { font-size: 0.8em; color: var(--bl-leise); }

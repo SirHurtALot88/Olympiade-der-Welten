@@ -320,7 +320,7 @@ const archetypeSeeds: GmSeed[] = [
     playerOptDelta: 0,
     preferredTraits: ["Feisty", "FiredUp", "Fearless"],
     facilityPriorities: ["arena_ops", "performance_lab", "scouting_room"],
-    marketDoctrine: "Kauft gezielt gegen Rivalen und direkte Ranking-Lücken.",
+    marketDoctrine: "Kauft gezielt, was fehlt, um die Rivalen in der Tabelle zu überholen.",
     lineupDoctrine: "Hält gegen Rivalen dagegen, auch wenn Spieler mit gutem Preis-Leistungs-Verhältnis knapper werden.",
     bias: {
       starPriority: 7,

@@ -26,6 +26,7 @@ import { withRoomContextBody } from "@/lib/room/foundation-room-context-client";
 import { formatRoomWriteErrorCode } from "@/lib/room/parse-room-write-context";
 
 import "./assistentin.css";
+import { SpielerLink } from "@/components/foundation/broadcast";
 
 const preis = (wert: number) => `${wert.toLocaleString("de-DE", { maximumFractionDigits: 1 })} C`;
 
@@ -34,7 +35,9 @@ function Gesicht({ gameState, playerId }: { gameState: GameState; playerId: stri
   const bild = player ? getPlayerPortraitMediaModel(player) : null;
   return (
     <span className="assi-ges" title={player?.name}>
-      <OptimizedMediaImage className="assi-gesbild" src={bild?.src} alt={player?.name ?? ""} fallbackLabel={bild?.initials} />
+      <SpielerLink id={player?.id} als="span" className="durch-link">
+        <OptimizedMediaImage className="assi-gesbild" src={bild?.src} alt={player?.name ?? ""} fallbackLabel={bild?.initials} />
+      </SpielerLink>
     </span>
   );
 }
@@ -191,7 +194,7 @@ export function AssistentinKarte(props: {
               <div key={a.angebotId} className="assi-anfrage">
                 <Gesicht gameState={gameState} playerId={a.playerId} />
                 <span>
-                  <strong>{a.name}</strong>
+                  <strong><SpielerLink id={a.playerId} als="span">{a.name}</SpielerLink></strong>
                   <small>
                     {a.klub} bietet {preis(a.betrag)}, Marktwert {preis(a.marktwert)}
                   </small>
@@ -208,7 +211,7 @@ export function AssistentinKarte(props: {
                 <summary>Was ich abgesagt habe</summary>
                 {anfragen.abgesagt.map((a) => (
                   <small key={a.angebotId}>
-                    {a.name}: {a.klub} bot {preis(a.betrag)} bei {preis(a.marktwert)} Marktwert
+                    <SpielerLink id={a.playerId} als="span">{a.name}</SpielerLink>: {a.klub} bot {preis(a.betrag)} bei {preis(a.marktwert)} Marktwert
                   </small>
                 ))}
               </details>

@@ -5,7 +5,7 @@
  * Vorlage: public/mockups/bestenlisten-22-12/saison-spieler.html (PR 3062). Die Spalte „± Erwartung“ der Vorlage fehlt: erwartete PP
  * werden für gebuchte Einsätze nicht gespeichert, und nachrechnen wäre erfunden.
  */
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 
 import {
   AchsenStrich,
@@ -14,11 +14,9 @@ import {
   DisziplinBild,
   Kachel,
   Medaille,
-  Portrait,
   Spaltenkopf,
   TipInhalt,
   Tz,
-  Wappen,
   Wer,
   naechsterSort,
   oderStrich,
@@ -30,6 +28,8 @@ import {
   anzahlEinsaetze,
   anzahlEinsaetzen,
   letzteSpieltage,
+  WappenLink,
+  PortraitLink,
 } from "@/app/foundation/bestenliste/teile";
 import { PlatzLegende } from "@/app/foundation/bestenliste/SpielerEwig";
 import { WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
@@ -37,6 +37,8 @@ import { BL_ACHSEN, BL_ACHSE_LABEL, type BlAchse } from "@/lib/foundation/besten
 import { effizienzMindestEinsaetze, effizienzSortWert, effizienzText, type PpEffizienz } from "@/lib/foundation/bestenlisten/effizienz";
 import type { BlSaisonSpieler, BlSaisonSpielerModell } from "@/lib/foundation/bestenlisten/saison-modell";
 import type { BlSpieler, BlSpielerModell, BlSpielerSaison, BlZelle } from "@/lib/foundation/bestenlisten/spieler-modell";
+import { SpielerLink } from "@/components/foundation/broadcast";
+import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
 
 type Props = {
   modell: BlSpielerModell;
@@ -54,11 +56,11 @@ type Zeige = "alle" | "1" | "2" | "mein";
 type Zeile = BlSaisonSpieler & { s: BlSpielerSaison };
 
 export default function SaisonSpieler({ modell, saison, teams, ligaVon, zweiLigen, ownTeamId, effizienz, onSpieler }: Props) {
-  const [sort, setSort] = useState<Sort>({ k: "pp", d: -1 });
-  const [zeige, setZeige] = useState<Zeige>("alle");
-  const [bereich, setBereich] = useState<BlAchse | "alle">("alle");
-  const [disziplin, setDisziplin] = useState<string | null>(null);
-  const [dwert, setDwert] = useState<"pp" | "mp">("pp");
+  const [sort, setSort] = useSeitenStand<Sort>("bl:saisonSpieler:sort", { k: "pp", d: -1 });
+  const [zeige, setZeige] = useSeitenStand<Zeige>("bl:saisonSpieler:zeige", "alle");
+  const [bereich, setBereich] = useSeitenStand<BlAchse | "alle">("bl:saisonSpieler:bereich", "alle");
+  const [disziplin, setDisziplin] = useSeitenStand<string | null>("bl:saisonSpieler:disziplin", null);
+  const [dwert, setDwert] = useSeitenStand<"pp" | "mp">("bl:saisonSpieler:dwert", "pp");
 
   const nr = modell.saisons.aktuelleNr;
   const gespielt = saison.spieltage.length;
@@ -223,35 +225,35 @@ export default function SaisonSpieler({ modell, saison, teams, ligaVon, zweiLige
           unter={`${zeilen.length} Spieler eingesetzt`}
           inhalt={<TipInhalt titel="Disziplinen je Spieltag" zeilen={saison.spieltage.slice(-10).map((t) => ({ l: `Spieltag ${t}`, w: (saison.disziplinenJeSpieltag.get(t) ?? []).map((d) => dName.get(d)?.name ?? d).join(", ") }))} />}
         />
-        <Kachel titel="Meiste Player Points" bild={best ? <Portrait s={best.spieler} /> : null} wert={best ? z(best.s.pp) : "–"} unter={best ? <><em>{best.spieler.name}</em> · {anzahlEinsaetze(best.s.e)}</> : null} inhalt={top6(basis.nachPp, "Meiste Player Points", (x) => z(x.s.pp))} />
+        <Kachel titel="Meiste Player Points" bild={best ? <PortraitLink s={best.spieler} playerId={best.spieler.playerId} /> : null} wert={best ? z(best.s.pp) : "–"} unter={best ? <><em><SpielerLink id={best.spieler.playerId}>{best.spieler.name}</SpielerLink></em> · {anzahlEinsaetze(best.s.e)}</> : null} inhalt={top6(basis.nachPp, "Meiste Player Points", (x) => z(x.s.pp))} />
         <Kachel
           titel="Bester Schnitt"
-          bild={schnitt ? <Portrait s={schnitt.spieler} /> : null}
+          bild={schnitt ? <PortraitLink s={schnitt.spieler} playerId={schnitt.spieler.playerId} /> : null}
           wert={schnitt ? z(schnitt.s.pp / schnitt.s.e, 2) : "–"}
-          unter={schnitt ? <><em>{schnitt.spieler.name}</em> · ab {anzahlEinsaetzen(basis.mindest)}</> : null}
+          unter={schnitt ? <><em><SpielerLink id={schnitt.spieler.playerId}>{schnitt.spieler.name}</SpielerLink></em> · ab {anzahlEinsaetzen(basis.mindest)}</> : null}
           inhalt={top6(basis.schnitt, "Bester Schnitt je Einsatz", (x) => z(x.s.pp / x.s.e, 2), `Gewertet ab ${anzahlEinsaetzen(basis.mindest)}.`)}
         />
-        <Kachel titel="Meiste Medaillenpunkte" bild={mp ? <Portrait s={mp.spieler} /> : null} wert={mp ? z(mp.s.mp) : "–"} unter={mp ? <><em>{mp.spieler.name}</em> · {mp.s.plaetze.gold ?? 0} Gold</> : null} inhalt={top6(basis.nachMp, "Meiste Medaillenpunkte", (x) => z(x.s.mp), "Gold 5, Silber 3, Bronze 1, Top 10 0,5, Top 25 0,2, Top 50 0,1.")} />
+        <Kachel titel="Meiste Medaillenpunkte" bild={mp ? <PortraitLink s={mp.spieler} playerId={mp.spieler.playerId} /> : null} wert={mp ? z(mp.s.mp) : "–"} unter={mp ? <><em><SpielerLink id={mp.spieler.playerId}>{mp.spieler.name}</SpielerLink></em> · {mp.s.plaetze.gold ?? 0} Gold</> : null} inhalt={top6(basis.nachMp, "Meiste Medaillenpunkte", (x) => z(x.s.mp), "Gold 5, Silber 3, Bronze 1, Top 10 0,5, Top 25 0,2, Top 50 0,1.")} />
         <Kachel
           titel="Meiste Goldmedaillen"
-          bild={gold && (gold.s.plaetze.gold ?? 0) > 0 ? <Portrait s={gold.spieler} /> : null}
+          bild={gold && (gold.s.plaetze.gold ?? 0) > 0 ? <PortraitLink s={gold.spieler} playerId={gold.spieler.playerId} /> : null}
           wert={gold && (gold.s.plaetze.gold ?? 0) > 0 ? <>{gold.s.plaetze.gold} <small>×</small></> : "–"}
-          unter={gold && (gold.s.plaetze.gold ?? 0) > 0 ? <em>{gold.spieler.name}</em> : "noch kein Gold"}
+          unter={gold && (gold.s.plaetze.gold ?? 0) > 0 ? <em><SpielerLink id={gold.spieler.playerId}>{gold.spieler.name}</SpielerLink></em> : "noch kein Gold"}
           inhalt={top6(basis.nachGold.filter((x) => (x.s.plaetze.gold ?? 0) > 0), "Meiste Goldmedaillen", (x) => `${x.s.plaetze.gold} ×`)}
         />
-        <Kachel titel="In Form" bild={form ? <Portrait s={form.spieler} /> : null} wert={form ? z(form.form) : "–"} unter={form ? <><em>{form.spieler.name}</em> · {letzteSpieltage(Math.min(3, gespielt))}</> : null} inhalt={top6(basis.nachForm, "Player Points der letzten 3 Spieltage", (x) => z(x.form))} />
+        <Kachel titel="In Form" bild={form ? <PortraitLink s={form.spieler} playerId={form.spieler.playerId} /> : null} wert={form ? z(form.form) : "–"} unter={form ? <><em><SpielerLink id={form.spieler.playerId}>{form.spieler.name}</SpielerLink></em> · {letzteSpieltage(Math.min(3, gespielt))}</> : null} inhalt={top6(basis.nachForm, "Player Points der letzten 3 Spieltage", (x) => z(x.form))} />
         <Kachel
           titel={`Spieler des Spieltags ${basis.letzter}`}
-          bild={tag ? <Portrait s={tag.spieler} /> : null}
+          bild={tag ? <PortraitLink s={tag.spieler} playerId={tag.spieler.playerId} /> : null}
           wert={tag ? z(basis.tagWert(tag)) : "–"}
-          unter={tag ? <em>{tag.spieler.name}</em> : null}
+          unter={tag ? <em><SpielerLink id={tag.spieler.playerId}>{tag.spieler.name}</SpielerLink></em> : null}
           inhalt={tag ? top6(basis.tagBeste, `Spieltag ${basis.letzter}`, (x) => `${z(basis.tagWert(x))} PP`) : null}
         />
         <Kachel
           titel={eigenes?.name ?? "Mein Team"}
           mein
-          bild={<Wappen team={eigenes} className="bl-pt" />}
-          wert={meine[0] ? <>{meine[0].rang}. <small>{meine[0].spieler.name}</small></> : "–"}
+          bild={<WappenLink team={eigenes} teamId={ownTeamId} className="bl-pt" />}
+          wert={meine[0] ? <>{meine[0].rang}. <small><SpielerLink id={meine[0].spieler.playerId}>{meine[0].spieler.name}</SpielerLink></small></> : "–"}
           unter={meine[0] ? `${meine.filter((x) => x.rang <= 25).length} Spieler unter den ersten 25` : "noch keine Einsätze"}
           inhalt={meine.length ? <TipInhalt titel={`${eigenes?.name ?? "Mein Team"} in dieser Saison`} zeilen={meine.slice(0, 7).map((x) => ({ l: `${x.rang}. ${x.spieler.name}`, w: `${z(x.s.pp)} PP` }))} /> : null}
         />
@@ -293,7 +295,7 @@ export default function SaisonSpieler({ modell, saison, teams, ligaVon, zweiLige
                     <span className="mi"><span className={`bl-rg r${platz}`}>{platz}</span></span>
                     <span className={`mi${an("delta")}${delta && delta > 0 ? " hoch" : delta && delta < 0 ? " runter" : ""}`}>{delta == null ? "neu" : delta === 0 ? <span className="bl-m0">–</span> : delta > 0 ? `▲${delta}` : `▼${-delta}`}</span>
                     <Tz className={`li klick${an("name")}`} inhalt={tipWer(x)} onClick={oeffne(x.spieler)} ausrichtung="links"><Wer s={x.spieler} /></Tz>
-                    <Tz className="mi" inhalt={<TipInhalt titel={teamName(x.s.teamId)} zeilen={x.s.teams.map((t) => ({ l: teamName(t.teamId), w: `${t.e} Einsätze · ${z(t.pp)} PP` }))} />}><Wappen team={x.s.teamId ? teams.get(x.s.teamId) : undefined} /></Tz>
+                    <Tz className="mi" inhalt={<TipInhalt titel={teamName(x.s.teamId)} zeilen={x.s.teams.map((t) => ({ l: teamName(t.teamId), w: `${t.e} Einsätze · ${z(t.pp)} PP` }))} />}><WappenLink team={x.s.teamId ? teams.get(x.s.teamId) : undefined} teamId={x.s.teamId} /></Tz>
                     {zweiLigen ? <span className="mi">{liga ? <span className={`bl-lg l${liga}`}>{liga}</span> : "–"}</span> : null}
                     <Tz className={an("eins")} inhalt={tipSpieltage(x, "Einsätze", ppPlatz)}>{x.s.e}</Tz>
                     <Tz className={`staerke${an("pp")}`} inhalt={tipSpieltage(x, "Player Points", ppPlatz)}>{z(x.s.pp)}</Tz>
@@ -368,7 +370,7 @@ export default function SaisonSpieler({ modell, saison, teams, ligaVon, zweiLige
                 <div className={`bl-lz${istMein(x) ? " mein" : ""}`} key={x.spieler.key}>
                   <span className="mi"><span className={`bl-rg r${i + 1}`}>{i + 1}</span></span>
                   <Tz className="li klick" inhalt={tipWer(x)} onClick={oeffne(x.spieler)} ausrichtung="links"><Wer s={x.spieler} /></Tz>
-                  <span className="mi"><Wappen team={x.s.teamId ? teams.get(x.s.teamId) : undefined} /></span>
+                  <span className="mi"><WappenLink team={x.s.teamId ? teams.get(x.s.teamId) : undefined} teamId={x.s.teamId} /></span>
                   <span>{c.e}</span>
                   <span className={`staerke${dwert === "pp" ? " sortsp" : ""}`}>{z(c.pp)}</span>
                   <span>{z(c.pp / c.e, 2)}</span>

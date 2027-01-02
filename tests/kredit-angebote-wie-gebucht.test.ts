@@ -21,6 +21,16 @@ describe("Kredit-Angebote: gezeigt = gebucht", () => {
     }
   });
 
+  it("die Vorschau im Browser lehnt ein Server-Angebot nicht ab, nur weil sie die fremde Kasse nicht kennt", () => {
+    const angebote = kreditAngeboteWieBeimBuchen(gs, TEAM, 8, 2);
+    const klub = angebote.find((a) => a.lenderTeamId && a.maxAmount >= 8)!;
+    // So sieht es der Browser: die Kasse des Gebers ist nur eine Stufe (hier: 0).
+    const browser = { ...gs, teams: gs.teams.map((t) => (t.teamId === klub.lenderTeamId ? { ...t, cash: 0 } : t)) };
+    const v = baueKreditVorschau(browser, TEAM, { betrag: 8, laufzeit: 2, geberId: klub.lenderTeamId, guvAktuell: null, angebote });
+    expect(v.sperreGrund).not.toBe("ungueltig");
+    expect(v.wirkung.length).toBeGreaterThan(0);
+  });
+
   it("die Seite nimmt die Liste vom Server, nicht ihre eigene", () => {
     const nurBank = kreditAngeboteWieBeimBuchen(gs, TEAM, 8, 2).filter((a) => a.lenderType === "bank");
     const v = baueKreditVorschau(gs, TEAM, { betrag: 8, laufzeit: 2, guvAktuell: null, angebote: nurBank });

@@ -7,6 +7,7 @@
  *  - `prognostiziereTrainingAbRueckkehr`: der Zuwachs je Spieltag, auch fuer Verletzte — dann ab dem erwarteten
  *    Rueckkehr-Spieltag. Das Training ruht waehrend der Verletzung (Regel B), die Prognose zeigt nur, was danach gilt.
  */
+import { ausfallFuerVorschau } from "@/lib/verletzung/verletzungs-anzeige";
 import type { GameState, PlayerTrainingsZiel } from "@/lib/data/olyDataTypes";
 import {
   baueTrainingsZielKontext,
@@ -172,7 +173,7 @@ export function prognostiziereTrainingAbRueckkehr(input: {
   const start = Math.max(0, ids.indexOf(aktuell));
   let rueckkehr: string | null = null;
   for (const id of ids.slice(start)) {
-    if (!bestimmeAusfallSpielerFuerSpieltag(gameState, id).has(player.id)) {
+    if (!ausfallFuerVorschau(gameState, id, bestimmeAusfallSpielerFuerSpieltag(gameState, id)).has(player.id)) {
       rueckkehr = id;
       break;
     }

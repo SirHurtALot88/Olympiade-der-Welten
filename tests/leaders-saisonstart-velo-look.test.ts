@@ -65,7 +65,7 @@ describe(`isLeagueLeaderCategoryPending — die Grenze zwischen „nichts gespie
 
   it("gar keine Einträge (Quelle liefert null) sind ebenfalls ein Leerzustand", () => {
     const boards = buildLeagueLeaderBoards({ seasonRows: saisonstartRows });
-    const mvs = boards.find((board) => board.id === "mvs")!;
+    const mvs = boards.find((board) => board.id === "medaillen")!;
     expect(mvs.fullEntries).toHaveLength(0);
     expect(isLeagueLeaderCategoryPending(mvs)).toBe(true);
   });

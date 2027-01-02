@@ -37,6 +37,7 @@ import { draftExtraHandgeld, handgeldBlockiertNicht, handgeldBuchung, handgeldFu
 import { handgeldHoverText } from "@/lib/contracts/handgeld";
 import { aufschlagBetrag, handgeldBonusFuer } from "@/lib/market/handgeld-aufschlag";
 import { handgeldAufschlagAktivFuer } from "@/lib/resolve/handgeld-aufschlag";
+import { angebotsRegelAktivFuer } from "@/lib/resolve/angebots-regel";
 import type { KaufZusageKonditionen } from "@/lib/data/olyDataTypes";
 import { standMitFestenVerkaeufen } from "@/lib/market/feste-verkaeufe";
 import { handschlagGebunden, kaderMitZusagen, zugesagtAnderswo, ZUGESAGT_ANDERSWO_GRUND, zusageFensterLage, zusagenReserviert } from "@/lib/market/kauf-zusage";
@@ -1373,7 +1374,7 @@ function kaufVerhandlung(params: TransfermarktBuyParams, felder: KaufVerhandlung
   // VERTRAGS_PUNKTE: am Tisch eines Vertragslosen dieselbe Stellschraube (am Draft-Tisch wirkt sie ueber `draftForderung`).
   const gewichtKauf = params.draftVerhandlung === true ? params.rollenFaktor : (params.rollenFaktor ?? felder.vertragsPunkte?.faktor);
   const rollenFaktorKauf =
-    (params.draftFestkonditionen === true || typeof gewichtKauf !== "number" || !Number.isFinite(gewichtKauf) ? 1 : Math.min(1.6, Math.max(0.85, gewichtKauf))) *
+    (params.draftFestkonditionen === true || typeof gewichtKauf !== "number" || !Number.isFinite(gewichtKauf) ? 1 : Math.min(1.6, Math.max(angebotsRegelAktivFuer(gameState) ? 0.7 : 0.85, gewichtKauf))) *
     (params.draftVerhandlung === true || params.draftFestkonditionen === true ? 1 : (felder.vertragsPunkte?.erfolg?.faktor ?? 1));
   const gehaltskurveFaktorKauf = (params.draftFestkonditionen === true ? 1 : gehaltskurveFaktorFuer(gameState, player)) * rollenFaktorKauf;
   // FORDERUNGS-AUFSCHLAEGE (V4): Ego, Potenzial, Interessenten; Draft-Festkonditionen sind ausgenommen. `null` solange die Unterstempel alt sind.
@@ -1442,6 +1443,7 @@ function kaufVerhandlung(params: TransfermarktBuyParams, felder: KaufVerhandlung
       forderungAufschlag: forderungAufschlagKauf,
       draftForderung,
       handgeldAufschlag,
+      handgeldWertNeu: angebotsRegelAktivFuer(gameState),
       laufzeitNachlass: laufzeitNachlassFuer(gameState),
       gehaltsNachlass: nachlassKontext,
       ...planBeschriftungsBasis(gameState),
@@ -1684,7 +1686,7 @@ function buildLocalTransfermarktBuyPreviewFromContext(
     gehaltMitKlausel: klauselAktiv ? contractSalary : null,
     vertragsPunkte:
       context.vertragsPunkte?.praemie
-        ? { ...context.vertragsPunkte, praemie: { ...context.vertragsPunkte.praemie, jeEinsatz: praemieJeEinsatz(contractSalary ?? salary ?? 0) } }
+        ? { ...context.vertragsPunkte, praemie: { ...context.vertragsPunkte.praemie, jeEinsatz: praemieJeEinsatz(contractSalary ?? salary ?? 0, context.vertragsPunkte.praemie.neu), gehalt: contractSalary ?? salary ?? 0 } }
         : context.vertragsPunkte,
     vertragswertAnzeige:
       player && team && isHumanInitiatedTransferSource(params.transferSource) && vertragsPlanAktiv(gameState)
@@ -1697,7 +1699,7 @@ function buildLocalTransfermarktBuyPreviewFromContext(
     handgeld,
     draftSteckbrief: params.draftVerhandlung === true && player && team ? draftSteckbriefFuer(gameState, params.teamId, player) : null,
     handgeldAufschlagMoeglich: aufschlagMoeglich,
-    handgeldBonus: aufschlagMoeglich ? handgeldBonusFuer(handgeldAufschlag, negotiationPreview.offeredSalary) : 0,
+    handgeldBonus: aufschlagMoeglich ? handgeldBonusFuer(handgeldAufschlag, negotiationPreview.offeredSalary, negotiationPreview.handgeldLaufzeit) : 0,
     forderungAufschlaege: negotiationPreview.forderungAufschlaege ?? null,
     gehaltsNachlass: negotiationPreview.gehaltsNachlass ?? null,
     klausel: klauselVorschau,
@@ -3317,6 +3319,7 @@ export function kaufAntwortDesSpielers(params: TransfermarktBuyParams) {
     acceptanceScore: verhandlung.acceptanceScore,
     laufzeitForderung: verhandlung.laufzeitForderung ?? null,
     contractPreference: verhandlung.contractPreference,
+    handgeldLaufzeit: verhandlung.handgeldLaufzeit ?? null,
   };
 }
 

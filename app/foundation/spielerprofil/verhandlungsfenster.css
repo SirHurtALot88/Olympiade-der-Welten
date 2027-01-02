@@ -207,3 +207,5 @@
 .vf .vf-unten .vf-fit{align-content:start;min-height:0;overflow:hidden}
 .vf .vf-unten .vf-rgs{grid-template-columns:repeat(2,minmax(0,1fr))}
 .vf .vf-unten .vf-lk em{white-space:normal}
+/* Bild-Link ins Profil (02.01.): der Link hat keinen eigenen Kasten, das Bild liegt wie vorher. */
+.bc-name.durch-link { display: contents !important; }

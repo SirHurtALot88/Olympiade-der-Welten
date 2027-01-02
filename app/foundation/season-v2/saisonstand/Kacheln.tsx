@@ -2,8 +2,9 @@
 
 /** SAISONSTAND, die acht Kacheln zur Lage der Liga (Vorlage: Mockup 22.12., `.kopf8`). Nur Anzeige. */
 import { Kachel, TipInhalt, type TipZeile } from "@/app/foundation/bestenliste/teile";
-import { DIkon, mitVorzeichen, TeamWappen, zahl, type SaisonKontext, type Team } from "@/app/foundation/season-v2/saisonstand/gemeinsam";
+import { DIkon, mitVorzeichen, TeamWappen, TeamWappenLink, zahl, type SaisonKontext, type Team } from "@/app/foundation/season-v2/saisonstand/gemeinsam";
 import { ZONEN_NAME } from "@/lib/season/saisonstand-liga-modell";
+import { TeamLink } from "@/components/foundation/broadcast";
 
 const liste = (titel: string, teams: readonly Team[], wert: (t: Team) => string, fuss?: string) => (
   <TipInhalt titel={titel} zeilen={teams.map((t) => ({ l: <><TeamWappen team={t} />{t.platz}. {t.zeile.teamName}</>, w: wert(t) }))} fuss={fuss} />
@@ -48,16 +49,16 @@ export default function Kacheln({ ctx, eigenes }: { ctx: SaisonKontext; eigenes:
       <Kachel
         voll={!gewertet}
         titel="Tabellenführer"
-        bild={erster ? <TeamWappen team={erster} className="ssn-kkwappen" /> : null}
+        bild={erster ? <TeamWappenLink team={erster} className="ssn-kkwappen" /> : null}
         wert={gewertet ? <>{zahl(erster!.punkte)}<small>Pkt{zweiter?.punkte != null ? (erster!.punkte! - zweiter.punkte > 0 ? ` · ${zahl(erster!.punkte! - zweiter.punkte)} vor Platz 2` : " · gleichauf mit Platz 2") : ""}</small></> : "–"}
-        unter={gewertet ? erster!.zeile.teamName : "noch keine Wertung"}
+        unter={gewertet ? <TeamLink id={erster!.id} als="span">{erster!.zeile.teamName}</TeamLink> : "noch keine Wertung"}
         inhalt={gewertet ? liste("Die Spitze", teams.slice(0, 5), (t) => `${zahl(t.punkte)} Pkt`) : null}
       />
       <Kachel
         voll
         titel={liga === 1 ? "Titelrennen" : "Aufstiegsrennen"}
         wert={!gewertet ? "offen" : !naechster ? "entschieden" : <>{jagd.length}<small>Verfolger in Reichweite</small></>}
-        unter={!gewertet ? "beginnt mit dem ersten Spieltag" : !naechster ? `${erster!.zeile.teamName} ist vorn` : `höchstens ${max} Punkte hinter Platz 1`}
+        unter={!gewertet ? "beginnt mit dem ersten Spieltag" : !naechster ? <><TeamLink id={erster!.id} als="span">{erster!.zeile.teamName}</TeamLink> ist vorn</> : `höchstens ${max} Punkte hinter Platz 1`}
         inhalt={gewertet && naechster ? liste("In Reichweite eines Spieltags", jagd.length > 0 ? jagd : [erster!], (t) => (t.platz === 1 ? "führt" : `−${zahl(t.abstand)}`), `An Spieltag ${naechster.nr} gibt es bis zu ${max} Punkte.`) : null}
       />
       <Kachel
@@ -76,17 +77,17 @@ export default function Kacheln({ ctx, eigenes }: { ctx: SaisonKontext; eigenes:
       <Kachel
         voll={!ctx.formSinnvoll || !form[0]}
         titel={letzte.length === 1 ? "In Form · letzter Spieltag" : `In Form · letzte ${letzte.length || 3} Spieltage`}
-        bild={form[0] ? <TeamWappen team={form[0]} className="ssn-kkwappen" /> : null}
+        bild={form[0] ? <TeamWappenLink team={form[0]} className="ssn-kkwappen" /> : null}
         wert={ctx.formSinnvoll && form[0] ? <>{zahl(form[0].punkte3)}<small>von {max3} Punkten</small></> : "–"}
-        unter={ctx.formSinnvoll && form[0] ? form[0].zeile.teamName : "noch kein Spieltag"}
+        unter={ctx.formSinnvoll && form[0] ? <TeamLink id={form[0].id} als="span">{form[0].zeile.teamName}</TeamLink> : "noch kein Spieltag"}
         inhalt={ctx.formSinnvoll && form[0] ? liste(letzte.length === 1 ? "Letzter Spieltag" : `Letzte ${letzte.length} Spieltage`, form.slice(0, 6), (t) => `${zahl(t.punkte3)} von ${max3}`) : null}
       />
       <Kachel
         voll={!sprung}
         titel={gespielt > 0 ? `Gewinner des Spieltags ${gespielt}` : "Gewinner des Spieltags"}
-        bild={sprung ? <TeamWappen team={sprung} className="ssn-kkwappen" /> : null}
+        bild={sprung ? <TeamWappenLink team={sprung} className="ssn-kkwappen" /> : null}
         wert={sprung ? <><span className="hoch">▲ {sprung.wechsel}</span><small>auf Platz {sprung.platz}</small></> : "–"}
-        unter={sprung ? sprung.zeile.teamName : spruenge.length > 0 ? "keine Plätze getauscht" : "ab dem zweiten Spieltag"}
+        unter={sprung ? <TeamLink id={sprung.id} als="span">{sprung.zeile.teamName}</TeamLink> : spruenge.length > 0 ? "keine Plätze getauscht" : "ab dem zweiten Spieltag"}
         inhalt={
           sprung
             ? liste(`Sprünge an Spieltag ${gespielt}`, [...spruenge.slice(0, 3), ...spruenge.slice(-3).reverse().filter((t) => !spruenge.slice(0, 3).includes(t))], (t) => `${t.wechsel! > 0 ? "▲" : t.wechsel! < 0 ? "▼" : "–"} ${Math.abs(t.wechsel!) || ""} · Platz ${t.vorPlatz} → ${t.platz}`)
@@ -127,7 +128,7 @@ function EigeneKachel({ ctx, team, liga, linie, fuehrer, linienTeam }: { ctx: Sa
     <Kachel
       mein
       titel={team.zeile.teamName}
-      bild={<TeamWappen team={team} className="ssn-kkwappen" />}
+      bild={<TeamWappenLink team={team} className="ssn-kkwappen" />}
       wert={<>{hat ? `${team.platz}.` : "–"}<small>Liga {liga}{hat ? ` · ${zahl(team.punkte)} Punkte` : ""}</small></>}
       unter={kurz || "noch keine Wertung"}
       inhalt={

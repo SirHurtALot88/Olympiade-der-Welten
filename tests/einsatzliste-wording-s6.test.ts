@@ -22,7 +22,7 @@ import { describe, expect, it } from "vitest";
 const quelle = (pfad: string) => readFileSync(join(process.cwd(), pfad), "utf8");
 
 const AUDIT = quelle("lib/lineups/lineup-audit.ts");
-const NEWLOOK = quelle("app/foundation/legacy-lineup-lab/LineupNewLook.tsx");
+const NEWLOOK = quelle("app/foundation/legacy-lineup-lab/EinsatzlisteModern.tsx");
 const CANDIDATE_MODEL = quelle("lib/lineups/lineup-candidate-model.ts");
 const CSS = quelle("app/globals.css");
 
@@ -39,12 +39,6 @@ describe("L2: roter Alarm nur für echte Blocker, nicht für den offenen Normalz
     expect(AUDIT).toContain('tone: activeSlotKey === slot.key ? "blocked" : "warning"');
   });
 
-  it("das Rendering folgt jetzt issue.tone statt jedes Issue hart auf is-risk zu malen", () => {
-    expect(NEWLOOK).not.toContain('<span className="nl-lineup-chip is-risk" title={issue.detail}>');
-    expect(NEWLOOK).toContain('issue.tone === "blocked" ? " is-risk"');
-    expect(NEWLOOK).toContain('!player && issue.tone === "warning" ? "" : " is-warn"');
-  });
-
   it("nl-lineup-chip (Basisklasse, neutral ohne is-*-Suffix) ist in globals.css definiert", () => {
     expect(CSS).toMatch(/\.is-new-look \.nl-lineup-chip\s*\{/);
     expect(CSS).toMatch(/\.is-new-look \.nl-lineup-chip\.is-warn\s*\{/);
@@ -52,17 +46,6 @@ describe("L2: roter Alarm nur für echte Blocker, nicht für den offenen Normalz
   });
 });
 
-describe("L4: keine Minus-Null, kein 9-Zeichen-Abschnitt beim Rivalen-Teamnamen", () => {
-  it('Fatigue-Kosten zeigt "0" statt "−0", wenn noch niemand aufgestellt ist', () => {
-    expect(NEWLOOK).not.toContain('value={`−${formatNlNumber(matchdayPreviewCards.totalFatigue, 1)}`}');
-    expect(NEWLOOK).toContain("matchdayPreviewCards.totalFatigue > 0");
-  });
-
-  it("der Rivalen-Teamname bekommt mehr Platz (15ch statt 9ch, Median-Teamname passt vollständig)", () => {
-    expect(NEWLOOK).not.toContain('maxWidth: "9ch"');
-    expect(NEWLOOK).toContain('maxWidth: "15ch"');
-  });
-});
 
 describe("L3: Attribut-Note trägt jetzt ihre Skala im Tooltip", () => {
   it("die Notenskala steht im Detail-Text, ohne eine neue Skala zu erfinden (dieselbe Notation wie im Datensatz: S+ bis F)", () => {

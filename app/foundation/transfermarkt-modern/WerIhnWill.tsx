@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { useEscSchliesst } from "@/app/foundation/shared/klickregel";
 import { getTeamLogoBrowserUrl } from "@/lib/data/mediaAssets";
+import { auslandLogoUrl } from "@/lib/schatten/ausland-logo";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import type { InteresseAnsicht } from "@/lib/market/interesse-ansicht";
 import type { InteresseKlub } from "@/lib/market/interesse";
@@ -15,6 +16,8 @@ import { pronomen, type Pronomen } from "@/lib/text/pronomen";
 import { betragC, de } from "./tm-format";
 import "./transfermarkt-modern.css";
 import "./wer-ihn-will.css";
+import { TeamLink } from "@/components/foundation/broadcast";
+import { useZuBeiTeamseite } from "@/app/foundation/verhandlung/use-zu-bei-teamseite";
 
 /**
  * „WER IHN WILL“ (27.12., Paket KM3, Mockup `4-interesse`, Doku `docs/regeln/interesse-stufen.md`): links der Spieler und wie die Forderung
@@ -33,7 +36,7 @@ const STUFEN: Array<{ stufe: InteresseStufe; plaetze: number; titel: (pr: Pronom
 const vorzeichen = (wert: number) => `${wert > 0 ? "+ " : wert < 0 ? "− " : ""}${de(Math.abs(wert), Number.isInteger(wert) ? 0 : 1)} %`;
 
 function Logo({ klub, gameState }: { klub: InteresseKlub; gameState: GameState }) {
-  const url = klub.ausland ? null : getTeamLogoBrowserUrl(klub.teamId, gameState.teams.find((t) => t.teamId === klub.teamId)?.logoPath);
+  const url = klub.ausland ? auslandLogoUrl(klub.teamId) : getTeamLogoBrowserUrl(klub.teamId, gameState.teams.find((t) => t.teamId === klub.teamId)?.logoPath);
   const kuerzel = <i className="kein-logo" aria-hidden="true">{klub.name.split(/\s+/).filter((w) => !w.startsWith("(")).map((w) => w[0]).join("").slice(0, 3)}</i>;
   return <OptimizedMediaImage className="klub-logo" src={url} alt="" fallback={kuerzel} />;
 }
@@ -73,6 +76,7 @@ export function WerIhnWillFenster(props: {
   const { ansicht, gameState } = props;
   const pr = pronomen(gameState.players.find((p) => p.id === ansicht.playerId));
   useEscSchliesst(true, props.onSchliessen);
+  useZuBeiTeamseite(props.onSchliessen);
   // Das Fenster oeffnet nur auf Klick; beim Vorrendern gibt es kein `document`.
   if (typeof document === "undefined") return null;
 
@@ -120,8 +124,8 @@ export function WerIhnWillFenster(props: {
                     <div className={`lg${zeigen.length > s.plaetze / 2 ? " zwei" : ""}`}>
                       {zeigen.map((k) => (
                         <span key={k.teamId} title={`${k.name} ${k.grund}`}>
-                          <Logo klub={k} gameState={gameState} />
-                          <small>{k.name}</small>
+                          <TeamLink id={k.teamId} als="span" className="durch-link"><Logo klub={k} gameState={gameState} /></TeamLink>
+                          <small><TeamLink id={k.teamId} als="span">{k.name}</TeamLink></small>
                         </span>
                       ))}
                       {rest > 0 ? <em>+ {rest} weitere</em> : null}
@@ -136,7 +140,7 @@ export function WerIhnWillFenster(props: {
             <ul className="was">
               {ansicht.klubs.length === 0 ? <li><span>Gerade fragt niemand nach {pr.ihm}.</span></li> : null}
               {ansicht.klubs.slice(0, 3).map((k) => (
-                <li key={k.teamId}><Logo klub={k} gameState={gameState} /><span><b>{k.name}</b> {k.grund}</span></li>
+                <li key={k.teamId}><TeamLink id={k.teamId} als="span" className="durch-link"><Logo klub={k} gameState={gameState} /></TeamLink><span><b><TeamLink id={k.teamId} als="span">{k.name}</TeamLink></b> {k.grund}</span></li>
               ))}
             </ul>
           </section>

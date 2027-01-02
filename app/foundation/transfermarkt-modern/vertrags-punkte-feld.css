@@ -41,3 +41,4 @@
 .vpf-bonus input[type="range"] { flex: 1; min-width: 60px; }
 .vpf-bonus b { min-width: 56px; text-align: right; }
 .vpf-bonus small { opacity: 0.75; white-space: nowrap; }
+.vpf .vpf-rollen button small.vpf-eins { color: var(--leise); }

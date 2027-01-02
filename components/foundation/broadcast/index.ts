@@ -1,9 +1,10 @@
 /**
  * Broadcast-Fundament (Welle 0). Tokens und alle Klassen: ./broadcast.css (Wurzelklasse `bc`).
- * Nutzung: <div className="bc"> … </div>, dann BcHero/BcReiter, BcPanel, BcTable, BcSheet, BcSeg ….
+ * Nutzung: <div className="bc"> … </div>, dann BcHero/BcReiter, BcReiterZeile, BcPanel, BcTable, BcSheet, BcSeg ….
  */
 export { BcIcon, type BcIconName } from "./BcIcon";
-export { BcHero, BcReiter } from "./BcHero";
+export { BcHero, BcReiter, BcReiterKachel } from "./BcHero";
+export { BcReiterZeile } from "./BcReiterZeile";
 export { BcPanel } from "./BcPanel";
 export { BcTable, type BcTableColumn } from "./BcTable";
 export { BcSheet } from "./BcSheet";
@@ -14,3 +15,4 @@ export { WertKaestchen, WertBalken, SkalaSchild } from "./WertKaestchen";
 export { HoverKarte, type HoverKarteAusloeser } from "./HoverKarte";
 export { NamenLink } from "./NamenLink";
 export { useZeilenWahl } from "./ZeilenWahl";
+export { SpielerLink, TeamLink, sprungEigenschaften } from "./ProfilLinks";

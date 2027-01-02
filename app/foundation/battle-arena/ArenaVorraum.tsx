@@ -29,6 +29,8 @@ import type {
   VorstellungZelle,
 } from "@/lib/foundation/battle-arena/arena-vorstellung-tafel";
 import { traitAnzeige } from "@/lib/traits/trait-anzeige";
+import { SpielerLink } from "@/components/foundation/broadcast";
+import "@/app/foundation/battle-arena/arena-links.css";
 
 /**
  * VORRAUM DER SPIELTAGS-ARENA (18.11., Mockup `public/mockups/arena-spieltag-modern-18-11.html`):
@@ -480,7 +482,7 @@ function Teamtafel({ team, disziplinName, nachStaerke }: { team: VorstellungTeam
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={b.portraitUrl} alt="" />
                     ) : null}
-                    {b.name}
+                    <SpielerLink id={b.playerId} als="span" className="ba-link">{b.name}</SpielerLink>
                     <small>{b.grund === "verletzt" ? (b.verletzung ?? "verletzt · nicht einsetzbar") : "Bank"}</small>
                   </div>
                 ))}
@@ -539,7 +541,7 @@ function Teamkopf({ team, disziplinName }: { team: VorstellungTeam; disziplinNam
               .map((b) => (
                 <span key={b.playerId} className="chip aus">
                   <Ico n="kreuz" />
-                  {b.name} · nicht einsetzbar
+                  <SpielerLink id={b.playerId} als="span" className="ba-link">{b.name}</SpielerLink> · nicht einsetzbar
                 </span>
               ))}
           </>
@@ -836,7 +838,7 @@ function SpielerZelle({
       data-player-id={zelle.playerId}
     >
       <div className="info">
-        <div className="n">{zelle.name}</div>
+        <div className="n"><SpielerLink id={zelle.playerId} als="span" className="ba-link">{zelle.name}</SpielerLink></div>
         <div className="kl">
           {klassenIcon ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -917,7 +919,9 @@ function SpielerZelle({
           </div>
         ) : null}
       </div>
-      <Figur zelle={zelle} blick={blick} team={team} verletzt={zelle.verletzt} />
+      <SpielerLink id={zelle.playerId} als="span" className="ba-bildlink">
+        <Figur zelle={zelle} blick={blick} team={team} verletzt={zelle.verletzt} />
+      </SpielerLink>
       <div className="wert">
         <small>Eignung</small>
         <b className="t">{zelle.eignungSpanne ? spannenText(zelle.eignungSpanne) : zelle.eignung ?? "–"}</b>
@@ -1060,7 +1064,7 @@ function GrossesFeldTafel({
               const zelle = team.zellen[i] ?? null;
               return (
                 <span key={slot.slotIndex} className="lz" title={zelle?.name}>
-                  <em>{zelle?.name ?? "unbesetzt"}</em>
+                  <em><SpielerLink id={zelle?.playerId} als="span" className="ba-link">{zelle?.name ?? "unbesetzt"}</SpielerLink></em>
                   <b className="t">{zelle?.eignungSpanne ? spannenText(zelle.eignungSpanne) : zelle?.eignung ?? "–"}</b>
                 </span>
               );

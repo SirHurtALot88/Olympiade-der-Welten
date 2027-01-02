@@ -138,18 +138,6 @@
 .skal .skal-laeuft li span:not(.skal-kopf) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .skal .skal-laeuft .skal-kopf { width: 2.2em; height: 2.2em; }
 .skal .skal-laeuft em { font-style: normal; font-size: 0.82em; border: 1px solid var(--skal-linie2); border-radius: 0.3em; padding: 0.05em 0.45em; color: var(--skal-creme); white-space: nowrap; }
-.skal .skal-tabelle { flex: 1; }
-.skal .skal-tabelle li button { width: 100%; display: flex; align-items: center; gap: 0.55em; padding: 0.18em 0.3em; border-radius: 0.3em; }
-.skal .skal-tabelle li button.is-ich { background: rgba(240, 195, 90, 0.14); }
-.skal .skal-tabelle li i { font-style: normal; width: 1.8em; color: var(--skal-stumm); text-align: right; flex: none; }
-.skal .skal-tabelle li span:not(.skal-zlogo) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.skal .skal-tabelle li b { font-variant-numeric: tabular-nums; }
-.skal .skal-tabelle li em { font-style: normal; flex: none; font-size: 0.88em; white-space: nowrap; color: var(--skal-leise); }
-.skal .skal-tabelle li em.is-zone-auf,
-.skal .skal-tabelle li em.is-zone-meister { color: var(--skal-auf); }
-.skal .skal-tabelle li em.is-zone-relauf { color: var(--skal-pause); }
-.skal .skal-tabelle li em.is-zone-ab,
-.skal .skal-tabelle li em.is-zone-rel { color: var(--stufe-orange); }
 
 @media (max-width: 760px) {
   .skal { height: auto; overflow: visible; }
@@ -162,6 +150,32 @@
   .skal .skal-kurzkarten,
   .skal .skal-grosskarten { grid-template-rows: none; grid-auto-rows: minmax(9em, auto); }
 }
+
+/* Roter Brief, zwei Porträts, Paarungsliste (02.01.) */
+.skal button.skal-kurz.is-rot, .skal .skal-gross.is-rot { border-color: #c9574b; box-shadow: inset 0.28em 0 0 #c9574b; }
+.skal .skal-bildfeld.is-paar { flex-basis: 34%; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: minmax(0, 1fr); align-items: stretch; gap: 0.15em; }
+.skal .skal-bildfeld.is-paar > span { position: relative; min-width: 0; min-height: 0; }
+.skal .skal-bildfeld.is-paar .skal-kartenbild.skal-leer { position: absolute; width: 100%; height: 100%; }
+.skal .skal-bildfeld.is-paar em { position: absolute; left: 0; right: 0; bottom: 0; padding: 0.1em 0.2em; background: rgba(6, 8, 12, 0.82); color: var(--skal-creme); font-style: normal; font-weight: 700; font-size: 0.82em; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.skal .skal-gross .skal-bildfeld.is-paar { flex-basis: 38%; }
+.skal .skal-paartafel { flex: 1 1 0; --bl-creme: var(--skal-creme); --bl-gold: var(--skal-gold); --bl-linie-2: var(--skal-linie2); }
+.skal .skal-paartafel > header { justify-content: space-between; }
+.skal .skal-paare { display: flex; flex-direction: column; flex: 1; min-height: 0; font-size: 0.97em; }
+.skal .skal-paare .bl-wp { object-fit: cover; border-radius: 0.2em; flex: none; }
+/* Zeilen nie unter ihre zwei Balkenreihen stauchen, lieber rollen. */
+.skal .skal-paare .ssn-paare { grid-auto-rows: minmax(1.75em, 1fr); }
+.skal .skal-paare .ssn-paar > span { min-height: 0; }
+.skal .skal-paare .ssn-torzeile .ssn-di img { width: 0.78em; height: 0.78em; }
+.skal .skal-paare .ssn-tor { gap: 0; }
+.skal .skal-paare .ssn-torzeile .ssn-di { height: 0.85em; }
+/* Die Karten nehmen nur ihren Platz, den Rest bekommt die Paarungsliste. */
+.skal .skal-mitte-spalte > .skal-braucht { flex: 0 1 auto; }
+.skal .skal-mitte-spalte .skal-kurzkarten { flex: 0 1 auto; grid-template-rows: none; grid-auto-rows: auto; gap: 0.4em; }
+.skal .skal-mitte-spalte button.skal-kurz { height: 4.5em; }
+.skal .skal-mitte-spalte .skal-braucht { gap: 0.35em; }
+.skal .skal-mitte-spalte .skal-braucht .skal-mitte { margin: 0.2em auto; font-size: 1em; }
+.skal .skal-mitte-spalte > .skal-braucht.is-leer { flex: 0 0 auto; }
+.skal .skal-braucht.is-leer .skal-mitte { margin: 0.4em auto; }
 
 /* Deine Ansage (Mockup Ansicht 3, linke Spalte) */
 .skal .skal-ansagetafel { overflow: auto; }
@@ -208,35 +222,6 @@
 
 /* Gegnervorschau (27.12.): „Nächstes Spiel“ bekommt mehr Breite, Star und erwartete Namen je Disziplin */
 .skal .skal-raster.is-vorschau { grid-template-columns: 40em minmax(0, 1fr) 31em; }
-.skal .skal-spiel.is-vorschau .skal-wappen { width: 4.4em; height: 4.4em; }
-.skal .skal-spiel.is-vorschau .skal-seite { gap: 0.05em; }
-.skal button.skal-star { flex: none; display: flex; align-items: center; gap: 0.8em; padding: 0.4em 0.65em; border: 1px solid rgba(240, 195, 90, 0.5); border-radius: 0.45em; background: rgba(240, 195, 90, 0.09); text-align: left; }
-.skal button.skal-star:hover { border-color: var(--skal-gold); }
-.skal .skal-starbild { width: 4em; height: 4em; object-fit: cover; object-position: 50% 15%; border-radius: 0.4em; border: 2px solid var(--skal-gold); flex: none; }
-.skal .skal-star > span { display: flex; flex-direction: column; min-width: 0; }
-.skal .skal-star small { font-size: 0.74em; letter-spacing: 0.16em; text-transform: uppercase; color: var(--skal-gold); font-weight: 700; }
-.skal .skal-star b { font: italic 400 1.4em/1.2 var(--schrift-haus); color: var(--skal-creme); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.skal .skal-star em { font-style: normal; color: var(--skal-leise); font-size: 0.95em; }
-.skal .skal-gegnerblock { display: flex; flex-direction: column; gap: 0.35em; }
-.skal .skal-diszi .skal-raenge { justify-content: flex-start; align-items: center; flex-wrap: wrap; }
-.skal .skal-raenge b { color: var(--skal-creme); font-size: 1.1em; }
-.skal .skal-raenge em { margin-left: auto; font-style: normal; font-weight: 700; font-size: 0.9em; border: 1px solid var(--skal-linie2); border-radius: 0.3em; padding: 0.05em 0.5em; white-space: nowrap; color: var(--skal-leise); }
-.skal .skal-raenge em.is-gefahr { color: var(--stufe-orange); border-color: var(--stufe-orange); }
-.skal .skal-raenge em.is-chance { color: var(--stufe-gruen); border-color: var(--stufe-gruen); }
-.skal .skal-namen { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.25em 0.6em; }
-.skal .skal-namen button { display: flex; align-items: center; gap: 0.45em; min-width: 0; text-align: left; }
-.skal .skal-namen button > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.skal .skal-namen.is-feld small { display: block; color: var(--skal-stumm); font-size: 0.82em; line-height: 1.1; overflow: hidden; text-overflow: ellipsis; }
-.skal .skal-namen button:hover > span:last-child { color: var(--skal-gold); }
-.skal .skal-namenbild { width: 1.9em; height: 1.9em; object-fit: cover; border-radius: 0.3em; border: 1px solid var(--skal-linie2); flex: none; }
-.skal .skal-spiel.is-vorschau .skal-reihe { align-items: center; border-top: 1px solid var(--skal-linie); padding-top: 0.3em; }
-.skal .skal-spiel.is-vorschau .skal-diszi { padding: 0.4em 0.6em; gap: 0.28em; }
-.skal .skal-spiel.is-vorschau .skal-diszis { gap: 0.4em; }
-.skal .skal-spiel.is-vorschau { gap: 0.4em; }
-.skal .skal-spiel.is-vorschau .skal-reihe .skal-kopf { width: 2.1em; height: 2.1em; }
-.skal .skal-dulabel { color: var(--skal-leise); font-size: 0.92em; font-weight: 700; }
-.skal .skal-gegnerfuss { flex: none; line-height: 1.3; }
-.skal .skal-sotreten { flex: none; font-weight: 700; color: var(--skal-creme); }
 .skal .skal-knoepfe { display: flex; gap: 0.6em; margin-top: auto; flex: none; }
 .skal .skal-knoepfe .skal-knopf { flex: 1; }
 .skal .skal-auskunft span i { font-style: normal; font-weight: 700; }
@@ -245,10 +230,11 @@
 
 /* Kasse und Sponsorziel (27.12.): unter „Das braucht dich“, in der bisher freien Fläche. */
 .skal .skal-mitte-spalte { display: flex; flex-direction: column; gap: 0.7em; min-width: 0; min-height: 0; }
-.skal .skal-mitte-spalte > .skal-braucht { flex: 1.35; }
+/* Breite Spalte: die Hoehe verteilen die Regeln bei der Paarungsliste. */
 .skal .skal-geldreihe { flex: 1; min-height: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0.7em; }
 .skal button.skal-geld { display: flex; flex-direction: column; align-items: stretch; text-align: left; background: var(--skal-tafel); border: 1px solid var(--skal-linie); border-radius: 0.55em; padding: 0.65em 0.9em 0.75em; }
 .skal button.skal-geld:hover { border-color: var(--skal-gold); }
+.skal .skal-mitte-spalte:has(.skal-paartafel) .skal-geldreihe { flex: 0 0 11.2em; }
 .skal .skal-linie-feld { position: relative; flex: 1; min-height: 3em; }
 .skal .skal-linie-feld svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .skal .skal-linie-feld path { fill: none; stroke: var(--skal-gold); stroke-width: 2.5; vector-effect: non-scaling-stroke; }
@@ -270,3 +256,85 @@
 .skal .skal-zwei b.is-offen { color: var(--stufe-orange); }
 .skal .skal-zwei b.is-gut { color: var(--stufe-gruen); }
 @media (max-width: 760px) { .skal .skal-geldreihe { grid-auto-flow: row; } .skal .skal-linie-feld { min-height: 8em; } }
+
+/* Bild als Link (Profil/Teamseite): kein eigener Kasten, das Layout bleibt wie ohne Link. */
+.bc-name.skal-bildlink { display: contents; }
+/* Tabelle als Ausschnitt um das eigene Team (02.01.). */
+.skal .skal-tabelle { flex: none; }
+.skal .skal-tabelle li button { position: relative; width: 100%; display: flex; align-items: center; gap: 0.55em; padding: 0.22em 0.4em 0.22em 0.6em; border-radius: 0.3em; }
+.skal .skal-tabelle li button::before { content: ""; position: absolute; left: 0; top: 15%; bottom: 15%; width: 3px; border-radius: 2px; background: var(--zf, transparent); }
+.skal .skal-tabelle li button.is-ich { background: rgba(240, 195, 90, 0.14); }
+.skal .skal-tabelle li .ssn-wx { width: 2em; flex: none; color: var(--skal-stumm); }
+.skal .skal-tabelle li .ssn-wx.hoch { color: var(--stufe-gruen); }
+.skal .skal-tabelle li .ssn-wx.runter { color: var(--stufe-rot); }
+.skal .skal-tabelle li span:not(.skal-zlogo):not(.ssn-wx):not(.wk) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.skal .skal-tabelle li b { font-variant-numeric: tabular-nums; }
+
+/* Letztes Spiel unter der Tabelle (02.01.). */
+.skal .skal-letztes { flex: none; display: flex; flex-direction: column; gap: 0.4em; }
+.skal .skal-lreihe { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5em 0.8em; }
+.skal .skal-lbild { display: flex; align-items: center; gap: 0.5em; flex: none; }
+.skal .skal-lwappen { width: 3em; height: 3em; object-fit: cover; border-radius: 0.4em; flex: none; }
+.skal .skal-lbild b { font: italic 400 1.9em/1 var(--schrift-haus); color: var(--skal-creme); }
+.skal .skal-ldiszi { display: inline-flex; align-items: center; gap: 0.25em; border: 1.5px solid var(--skal-linie2); border-radius: 0.4em; padding: 0.15em 0.4em; }
+.skal .skal-ldiszi i { font-style: normal; font-weight: 700; }
+.skal .skal-ldiszi.is-plus { border-color: var(--stufe-gruen); color: var(--stufe-gruen); }
+.skal .skal-ldiszi.is-null, .skal .skal-ldiszi.is-minus { border-color: var(--stufe-rot); color: var(--stufe-rot); }
+.skal .skal-lstar { margin-left: auto; display: flex; align-items: center; gap: 0.4em; min-width: 0; }
+.skal .skal-lstar .skal-kopf { width: 2.6em; height: 2.6em; }
+.skal .skal-lstar span { color: var(--skal-gold); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* „Nächstes Spiel“ grafisch (02.01.): Blick auf den Gegner, daneben dein Bester. */
+.skal .skal-spiel.is-vorschau header { align-items: center; }
+.skal .skal-gsicher { margin-left: auto; display: inline-flex; align-items: flex-end; gap: 0.15em; cursor: help; }
+.skal .skal-gsicher i { width: 0.35em; height: 0.5em; border-radius: 0.1em; background: var(--skal-linie2); }
+.skal .skal-gsicher i:nth-child(2) { height: 0.75em; }
+.skal .skal-gsicher i:nth-child(3) { height: 1em; }
+.skal .skal-gsicher i.an { background: var(--skal-gold); }
+.skal .skal-gsicher small { margin-left: 0.3em; color: var(--skal-leise); line-height: 1; }
+.skal .skal-gduell { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 0.5em; }
+.skal .skal-gduell > i { font-style: normal; color: var(--skal-stumm); font-weight: 700; }
+.skal .skal-gseite { display: flex; align-items: center; gap: 0.55em; min-width: 0; }
+.skal .skal-gseite.is-sie { flex-direction: row-reverse; text-align: right; }
+.skal .skal-gseite.is-sie .skal-gstand { flex-direction: row-reverse; }
+.skal .skal-gseite > button { flex: none; cursor: pointer; }
+.skal .skal-gseite > button:disabled { cursor: default; opacity: 1; filter: none; }
+.skal .skal-gseite > span { display: flex; flex-direction: column; min-width: 0; gap: 0.15em; }
+.skal .skal-gseite b { font: italic 400 1.15em/1.2 var(--schrift-haus); color: var(--skal-creme); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.skal .skal-gwappen { width: 3.4em; height: 3.4em; object-fit: cover; border-radius: 0.5em; display: block; }
+.skal .skal-gstand { display: flex; align-items: center; gap: 0.5em; }
+.skal .skal-spiel.is-vorschau .skal-diszis { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 0.4em; overflow: auto; }
+.skal .skal-gdiszi { flex: 1 1 0; min-height: max-content; gap: 0.25em; padding: 0.35em 0.55em; }
+.skal .skal-gdiszi > p { justify-content: flex-start; align-items: center; gap: 0.5em; }
+.skal .skal-gpunkte { font-weight: 700; border: 1px solid var(--skal-linie2); border-radius: 0.3em; padding: 0 0.35em; color: var(--skal-leise); }
+.skal .skal-gpunkte.is-gold { color: var(--skal-gold); border-color: var(--skal-gold); }
+.skal .skal-gurteil { display: inline-grid; place-items: center; width: 1.5em; height: 1.5em; border-radius: 50%; border: 1.5px solid var(--skal-linie2); font-weight: 700; flex: none; }
+.skal .skal-gurteil.is-chance { color: var(--stufe-gruen); border-color: var(--stufe-gruen); }
+.skal .skal-gurteil.is-gefahr { color: var(--stufe-orange); border-color: var(--stufe-orange); }
+.skal .skal-gbalken { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: flex-end; gap: 0.35em; }
+.skal .skal-gbalken .ssn-torzeile { flex: 1; grid-template-columns: 1fr 0 1fr; gap: 0 0.15em; }
+.skal .skal-gbalken .ssn-di { display: none; }
+.skal .skal-gbalken .ssn-torzeile > span:not(.ssn-di):last-child { grid-column: 3; }
+.skal .skal-gfeld { color: var(--skal-stumm); }
+.skal .skal-ginhalt { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 7.2em; gap: 0.5em; }
+.skal .skal-ginhalt ul { display: flex; flex-direction: column; justify-content: space-around; gap: 0.12em; }
+.skal .skal-ginhalt li button { width: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr) 4.6em 7em; align-items: center; gap: 0.45em; text-align: left; border: 1px solid transparent; border-radius: 0.35em; padding: 0 0.2em; }
+.skal .skal-ginhalt li button:hover { background: rgba(244, 230, 196, 0.06); }
+.skal .skal-ginhalt li button.is-star { border-color: var(--skal-gold); background: rgba(240, 195, 90, 0.09); }
+.skal .skal-gkopf { width: 2em; height: 2em; object-fit: cover; object-position: 50% 15%; border-radius: 0.3em; border: 1px solid var(--skal-linie2); flex: none; }
+.skal .skal-gname { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.skal .skal-gname i { font-style: normal; color: var(--stufe-orange); }
+.skal .skal-gspanne { position: relative; height: 0.5em; border-radius: 0.25em; background: rgba(244, 230, 196, 0.09); }
+.skal .skal-gspanne b { position: absolute; top: 0; bottom: 0; border-radius: 0.25em; background: rgba(244, 230, 196, 0.62); }
+.skal .skal-gspanne i { position: absolute; top: -0.25em; bottom: -0.25em; width: 2px; background: var(--skal-gold); }
+.skal .skal-gmeine { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 0.25em; border-left: 1px solid var(--skal-linie); padding-left: 0.5em; min-width: 0; }
+.skal .skal-gmeine > small { color: var(--skal-gold); text-transform: uppercase; letter-spacing: 0.1em; font-size: 0.72em; font-weight: 700; }
+.skal .skal-gmeine button { display: flex; flex-direction: column; align-items: center; gap: 0.15em; max-width: 100%; min-width: 0; }
+.skal .skal-gmeine:has(button:nth-of-type(3)) { flex-direction: row; flex-wrap: wrap; align-content: center; }
+.skal .skal-gmeine:has(button:nth-of-type(3)) > small { width: 100%; text-align: center; }
+.skal .skal-gmeine .skal-gkopf { width: 2.6em; height: 2.6em; }
+.skal .skal-gmeine .skal-gname { max-width: 100%; font-size: 0.92em; }
+.skal .skal-gleise { color: var(--skal-stumm); }
+.skal .skal-gfuss { flex: none; display: flex; flex-wrap: wrap; gap: 0.4em; }
+.skal .skal-gchip { display: inline-flex; align-items: center; gap: 0.35em; border: 1px solid var(--skal-linie2); border-radius: 0.35em; padding: 0.1em 0.55em; color: var(--skal-leise); cursor: help; }
+.skal .skal-gchip i { font-style: normal; color: var(--skal-gold); }

@@ -10,7 +10,7 @@
 
 import { useMemo, useState, type ReactNode } from "react";
 
-import { HoverKarte } from "@/components/foundation/broadcast";
+import { HoverKarte, SpielerLink } from "@/components/foundation/broadcast";
 import { SeitenInfo } from "@/components/foundation/info-fenster/SeitenInfo";
 import { zielTauschAngebote, type ZielTauschAngebot } from "@/lib/board/ziel-tausch-angebote";
 import type { GameState, VorstandBitteArt, VorstandZusageArt } from "@/lib/data/olyDataTypes";
@@ -42,6 +42,7 @@ import { C, prozent } from "./office-format";
 import "./office-vorstand.css";
 import "./office-gespraech.css";
 import VertragsEnde from "@/app/foundation/shared/VertragsEnde";
+import { SpielerBildLink } from "@/app/foundation/shared/ProfilBild";
 
 const BITTEN: VorstandBitteArt[] = ["stufe", "sonder", "ziel", "liebling", "anzapf", "alles"];
 const PORTRAET = { antreiber: "/portraits/vorstand/antreiber-orc.png", kaufmann: "/portraits/vorstand/kaufmann-dwarf.png", kassenwart: "/portraits/vorstand/kassenwart-construct.png" } as const;
@@ -882,9 +883,9 @@ export function VorstandGespraech({
             tabIndex={0}
             data-bc-tip={l.quelle === "marktwert" ? "Vor dem ersten Spieltag zählt der wertvollste Spieler, danach der mit den meisten PP." : l.quelle === "vorsaison" ? "Bester Spieler der Vorsaison nach PP." : "Bester Spieler dieser Saison nach PP."}
           >
-            <span className="og-lieb__bild" style={{ borderColor: kls }}>{l.portrait ? <img src={l.portrait} alt="" /> : null}</span>
+            <span className="og-lieb__bild" style={{ borderColor: kls }}>{l.portrait ? <SpielerBildLink id={l.playerId}><img src={l.portrait} alt="" /></SpielerBildLink> : null}</span>
             <div>
-              <h3 style={{ color: kls }}>{l.name}</h3>
+              <h3 style={{ color: kls }}><SpielerLink id={l.playerId}>{l.name}</SpielerLink></h3>
               <p>
                 {[l.className, l.rasse].filter(Boolean).join(" · ")}
                 {l.vertragBisSaison != null ? (<> · Vertrag <VertragsEnde saison={l.vertragBisSaison} /></>) : null}

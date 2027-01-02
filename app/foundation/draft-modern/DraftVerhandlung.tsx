@@ -9,6 +9,7 @@
 import { createPortal } from "react-dom";
 
 import type { FoundationMarketV2ShellHostProps } from "@/app/foundation/transfermarkt-v2/FoundationMarketV2ShellHost";
+import { MARKT_ACHSEN } from "@/lib/market/transfermarkt-sicht";
 import VerhandlungsTisch from "@/app/foundation/transfermarkt-modern/VerhandlungsTisch";
 import { kandidatSpanne } from "@/app/foundation/shared/mein-kader-daten";
 import { einsatzlisteKulisseBild } from "@/lib/lineups/einsatzliste-kulisse-bild";
@@ -16,7 +17,7 @@ import { officialDisciplineWeightLabels, officialDisciplineWeightOrder } from "@
 import { mitWunschDerSpalte } from "@/lib/market/tisch-budget";
 import { baueGeldFreigabe } from "@/lib/market/transfermarkt-geld-freigabe";
 import { wirkungMitKandidat } from "@/lib/market/transfermarkt-kaderstaerke";
-import { spalteDisziplin, stufenKlasseFuerSichtWert } from "@/lib/foundation/stufen-farbe";
+import { spalteDisziplin, stufenKlasseFuerSichtWert, stufenKlasseFuer } from "@/lib/foundation/stufen-farbe";
 import type { DraftKontext } from "./draft-kontext";
 import { DraftSteckbriefSpalte } from "./DraftSteckbriefSpalte";
 import "@/app/foundation/transfermarkt-modern/transfermarkt-modern.css";
@@ -52,6 +53,7 @@ export function DraftVerhandlungsTisch({
       <VerhandlungsTisch
         modus="kauf"
         draftPick
+        achsen={MARKT_ACHSEN.map((x) => ({ label: x.toUpperCase(), anzeige: sicht.achsen[x].anzeige, exakt: sicht.achsen[x].exakt, stufe: stufenKlasseFuer(sicht.achsen[x].summe, x, k.stufenSchwellen) }))}
         draftSpalte={(steckbrief) => (
           <DraftSteckbriefSpalte steckbrief={steckbrief} note={k.scoutNoten?.get(playerId)} sicht={sicht} vorbereitung={k.vorbereitung} disziplinNamen={disziplinNamen} />
         )}
