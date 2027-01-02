@@ -94,4 +94,16 @@
   .vk-karte .ein input { width: 100%; border: 0; background: transparent; color: inherit; font: inherit; text-align: right; padding: 5px 8px; }
 }
 .vk-tag.auto { background: var(--market-bg); color: var(--market); }
-.vk-table td.ein.auto, .vk-karte .ein.auto { background: var(--market-bg); font-style: italic; }
+.vk-table td.ein.auto, .vk-karte .ein.auto { font-style: italic; }
+
+/* Farbstufen wie in der Olympiade: Hellblau, Grün, Gelb, Orange, Rot (Chris 02.01.2027) */
+.vk-table td.ein { background: transparent; border-bottom: 2px dotted var(--accent); }
+.vk-table td.st0, .vk-skala .st0 { background: color-mix(in srgb, #5b9bff 26%, transparent); }
+.vk-table td.st1, .vk-skala .st1 { background: color-mix(in srgb, #4cc56b 26%, transparent); }
+.vk-table td.st2, .vk-skala .st2 { background: color-mix(in srgb, #f2d544 28%, transparent); }
+.vk-table td.st3, .vk-skala .st3 { background: color-mix(in srgb, #e0a53a 30%, transparent); }
+.vk-table td.st4, .vk-skala .st4 { background: color-mix(in srgb, #e5615a 30%, transparent); }
+.vk-table td.ein[class*="st"] input { color: inherit; }
+.vk-skala { display: inline-flex; border-radius: 6px; overflow: hidden; font-size: 0.72rem; color: var(--ink); }
+.vk-skala span { padding: 3px 10px; }
+.vk-table tr.akt td.ein { background: transparent; }
