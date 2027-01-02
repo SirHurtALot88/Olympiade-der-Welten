@@ -37,6 +37,8 @@ import { useFoundationStateOptional } from "@/lib/foundation/foundation-state-co
 import { merkeAngesehen } from "@/lib/foundation/zuletzt-angesehen-spieler";
 import { SpielerSprung } from "@/app/foundation/shared/NamenText";
 import { KlubName, KlubSprung } from "./gemeinsam/KlubName";
+import { dialogSichtbarOffen } from "@/lib/foundation/seiten-tasten";
+import { blaetterReihe } from "@/lib/foundation/spieler-reihe";
 import "./spielerprofil.css";
 import "./gemeinsam/gemeinsam.css";
 
@@ -107,14 +109,18 @@ export default function SpielerprofilSeite({
   const [vergleichId, setVergleichId] = useState<string | null>(null);
   const merken = useSpielerMerken(data.playerId, ownerId);
   useSeitenName("playerProfile", data.name);
-  const position = modell.kaderIds.indexOf(data.playerId);
-  const vorher = position > 0 ? modell.kaderIds[position - 1] : null;
-  const nachher = position >= 0 && position < modell.kaderIds.length - 1 ? modell.kaderIds[position + 1] : null;
+  // Geblättert wird durch die Liste, aus der man kam (Chris 02.01.), sonst durch den Kader.
+  const reihe = blaetterReihe(data.playerId, modell.kaderIds);
+  const position = reihe.indexOf(data.playerId);
+  const vorher = position > 0 ? reihe[position - 1] : null;
+  const nachher = position >= 0 && position < reihe.length - 1 ? reihe[position + 1] : null;
 
   useEffect(() => {
     function beiTaste(ereignis: KeyboardEvent) {
       const ziel = ereignis.target as HTMLElement | null;
       if (ziel && (ziel.tagName === "INPUT" || ziel.tagName === "SELECT" || ziel.tagName === "TEXTAREA" || ziel.isContentEditable)) return;
+      // Alt+Pfeil gehört dem Browser; über einem offenen Dialog wird nicht geblättert.
+      if (ereignis.defaultPrevented || ereignis.ctrlKey || ereignis.altKey || ereignis.metaKey || dialogSichtbarOffen(wurzel.current)) return;
       if (ereignis.key === "ArrowUp" && vorher && onNavigatePlayer) {
         ereignis.preventDefault();
         onNavigatePlayer(vorher);
@@ -160,16 +166,16 @@ export default function SpielerprofilSeite({
                 <BcIcon name="links" /> <span className="spr-zurueck__text">{zurueckText()}</span>
               </button>
             ) : null}
-            <span className="spr-blaettern spr-blaettern--start" role="group" aria-label="Im Kader blättern">
-              <button type="button" disabled={!vorher} onClick={() => vorher && onNavigatePlayer?.(vorher)} aria-label="Vorheriger Spieler" title="Vorheriger Spieler (↑)">
+            <span className="spr-blaettern spr-blaettern--start" role="group" aria-label="Spieler blättern">
+              <button type="button" disabled={!vorher} onClick={() => vorher && onNavigatePlayer?.(vorher)} aria-label="Vorheriger Spieler" title="Vorheriger Spieler (↑ oder W)">
                 <BcIcon name="auf" />
               </button>
               {position >= 0 ? (
-                <span className="spr-blaettern__stand" title="Platz im Kader">
-                  <b>{position + 1}</b> von {modell.kaderIds.length}
+                <span className="spr-blaettern__stand" title="Platz in der Liste, aus der du kommst, sonst im Kader">
+                  <b>{position + 1}</b> von {reihe.length}
                 </span>
               ) : null}
-              <button type="button" disabled={!nachher} onClick={() => nachher && onNavigatePlayer?.(nachher)} aria-label="Nächster Spieler" title="Nächster Spieler (↓)">
+              <button type="button" disabled={!nachher} onClick={() => nachher && onNavigatePlayer?.(nachher)} aria-label="Nächster Spieler" title="Nächster Spieler (↓ oder S)">
                 <BcIcon name="ab" />
               </button>
             </span>

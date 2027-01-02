@@ -207,6 +207,8 @@ export function useTastaturSteuerung(): void {
       // Aus der Reiter-Leiste führen hoch/runter wieder in die Liste.
       const liste = art === "liste" ? aktiv : haupt;
       if (!liste) return;
+      // ←/→ gehört dem Kartenraster erst, wenn man per Tastatur darin ist (↑/↓ oder Tab); sonst wechselt es den Reiter (02.01.).
+      if (quer && !(aktiv === liste && liste.hasAttribute(AKTIV))) return;
       const zeilen = zeilenVon(liste);
       const index = gewaehlteZeile(zeilen);
       const neu = naechsteZeile(zeilen.length, index, richtung, spaltenVon(zeilen));

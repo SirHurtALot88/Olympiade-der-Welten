@@ -85,6 +85,17 @@ function ladeGezeigt(besitzer: string): Record<string, string[]> {
   }
 }
 
+/** Die Tasten, die überall gleich wirken (Chris 02.01.). Arena und Einsatzliste zeigen ihre eigenen selbst. */
+const TASTEN_HILFE: ReadonlyArray<readonly [string, string]> = [
+  ["Leertaste", "Weiter (der Knopf oben rechts)"],
+  ["← →  oder  A D", "Reiter der Seite wechseln; im Kartenraster die Karte daneben"],
+  ["↑ ↓  oder  W S", "Zeile in der Liste; im Spielerprofil voriger oder nächster Spieler der Liste"],
+  ["Enter", "Gewählte Zeile öffnen"],
+  ["Tab", "Zwischen den Fenstern der Seite springen"],
+  ["Esc, Rücktaste", "Schließen bzw. zurück"],
+  ["Maus Zurück / Vor", "Genau zum Bildschirm davor bzw. wieder vor, mit Reiter und Scrollstand"],
+];
+
 export default function TutorialHost(props: TutorialHostProps) {
   const { gameState, activeManagerTeamId, readOnly, onAktion } = props;
   const activeView = ansichtKanonisch(props.activeView);
@@ -455,6 +466,18 @@ export default function TutorialHost(props: TutorialHostProps) {
                     Erste-Saison-Tour beenden
                   </button>
                 ) : null}
+                <hr />
+                <details className="tut-tasten" data-testid="tutorial-menue-tasten">
+                  <summary>Tasten und Maus</summary>
+                  <dl>
+                    {TASTEN_HILFE.map(([taste, wirkung]) => (
+                      <div key={taste}>
+                        <dt>{taste}</dt>
+                        <dd>{wirkung}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </details>
                 <hr />
                 <h4>Alle Touren</h4>
                 {seitenTourenFuer(gameState).map((tour) => {
