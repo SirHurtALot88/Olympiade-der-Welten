@@ -1,0 +1,44 @@
+/* Herausforderung auf der Startseite (Skizze 3). Maße in em der Startseite. */
+.skal .hf { display: flex; flex-direction: column; gap: 0.6em; flex: 0 0 auto; }
+.skal .hf.is-david { border-color: #8a6a2a; }
+.skal .hf-kopf { display: flex; align-items: center; justify-content: space-between; gap: 0.8em; color: #e8c468; font-weight: 700; }
+.skal .hf-kopf span { display: inline-flex; align-items: center; }
+.skal .hf-kopf em { font-style: normal; font-size: 0.85em; color: #c8d0e0; background: #1b2434; border-radius: 0.4em; padding: 0.2em 0.6em; }
+.skal .hf-duell { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: end; gap: 0.7em; }
+.skal .hf-seite { display: flex; flex-direction: column; align-items: center; gap: 0.25em; background: none; border: 0; padding: 0; color: inherit; cursor: pointer; width: 7.6em; }
+.skal .hf-seite .hf-bild { width: 6.6em; height: 6.6em; object-fit: cover; border-radius: 0.5em; border: 2px solid #d9534f; display: grid; place-items: center; }
+.skal .hf-seite.is-eigen .hf-bild { border-color: #e8c468; }
+.skal .hf-seite.is-david .hf-bild { width: 5em; height: 5em; }
+.skal .hf-seite b { font-family: var(--schrift-haus); font-size: 1.05em; line-height: 1.1; text-align: center; }
+.skal .hf blockquote { margin: 0 0 1.4em; align-self: center; text-align: center; font-family: var(--schrift-haus); font-size: 1.2em; line-height: 1.25; background: #1b2434; border-radius: 0.6em; padding: 0.6em 0.7em; }
+.skal .hf-kaesten { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0.5em; }
+.skal .hf-kaesten > div { display: flex; flex-direction: column; align-items: center; border-radius: 0.5em; padding: 0.35em 0.4em; background: #1b2434; color: #c8d0e0; }
+.skal .hf-kaesten > div.is-gut { background: #143322; color: #6fe09a; }
+.skal .hf-kaesten > div.is-mittel { background: #2e2a16; color: #e8d06a; }
+.skal .hf-kaesten > div.is-schlecht { background: #38191c; color: #ff8f88; }
+.skal .hf-kaesten span { font-size: 0.85em; text-align: center; }
+.skal .hf-kaesten b { display: inline-flex; align-items: center; gap: 0.25em; font-size: 1.15em; font-variant-numeric: tabular-nums; }
+.skal .hf svg { width: 1.05em; height: 1.05em; flex: 0 0 auto; }
+.skal .hf-knoepfe { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5em; }
+.skal .hf-knoepfe button[aria-pressed="true"] { border-color: #e8c468; background: #3a2f14; color: #f6dfa0; }
+.skal .hf-knoepfe button:disabled:not([aria-pressed="true"]) { opacity: 0.5; cursor: default; }
+.skal .hf-still { margin: 0; text-align: center; color: #c8d0e0; display: flex; justify-content: center; align-items: center; gap: 0.35em; }
+/* Neben dem Kasten bliebe von der Paarungsliste nur ein Streifen; sie steht auch im Saisonstand. */
+.skal .skal-mitte-spalte.is-herausforderung .skal-paartafel { display: none; }
+.skal .hf-grund { margin: 0; text-align: center; color: #c8d0e0; cursor: help; }
+/* Erklärungen beim Drüberfahren. Das gemeinsame Tooltip-Muster gilt nur unter `.bc`, darum hier eigens. */
+.skal .hf [data-bc-tip] { position: relative; }
+.skal .hf [data-bc-tip]:hover::after,
+.skal .hf [data-bc-tip]:focus-visible::after {
+  content: attr(data-bc-tip);
+  position: absolute; z-index: var(--z-hover); left: 50%; top: calc(100% + 0.5em); transform: translateX(-50%);
+  width: max-content; max-width: 24em; white-space: pre-line; text-align: left;
+  padding: 0.5em 0.7em; border-radius: 0.4em; background: #020305; border: 1px solid #3a4560; color: #eef2fa;
+  font: 500 0.95rem/1.4 var(--schrift-zahl); font-style: normal; pointer-events: none; box-shadow: 0 8px 22px rgba(0, 0, 0, 0.6);
+}
+.skal .hf .hf-kopf em[data-bc-tip]:hover::after { left: auto; right: 0; transform: none; }
+/* An den Knöpfen nach oben, sonst schneidet die Kachel die Erklärung ab. */
+.skal .hf .hf-knoepfe [data-bc-tip]:hover::after,
+.skal .hf .hf-knoepfe [data-bc-tip]:focus-visible::after { top: auto; bottom: calc(100% + 0.5em); left: 0; transform: none; max-width: 20em; }
+.skal .hf .hf-knoepfe [data-bc-tip]:last-child:hover::after,
+.skal .hf .hf-knoepfe [data-bc-tip]:last-child:focus-visible::after { left: auto; right: 0; }

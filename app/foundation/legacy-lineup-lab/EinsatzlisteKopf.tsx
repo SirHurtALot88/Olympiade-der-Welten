@@ -8,10 +8,11 @@
 import type { ReactNode } from "react";
 
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
-import { HoverKarte } from "@/components/foundation/broadcast";
+import { HoverKarte, TeamLink } from "@/components/foundation/broadcast";
 import { BcHeroKulisse } from "@/components/foundation/broadcast/BcHeroKulisse";
 import { PassendText } from "@/components/foundation/PassendText";
 import { feldAusschnitt } from "@/lib/lineups/einsatzliste-diszi-rang";
+import { TeamBildLink } from "@/app/foundation/shared/ProfilBild";
 
 /** Ein Team des gemeinsamen Felds in der Kachel: Vierergruppe (25.12.) oder alle Teams der Liga (große Staffel). */
 export type KopfTeamFeld = {
@@ -45,8 +46,8 @@ export type KopfKachel = {
 function FeldTeam({ t, tip }: { t: KopfTeamFeld; tip: boolean }) {
   return (
     <span className={`elm-feld4__t${t.eigen ? " is-eigen" : ""}`} data-team={t.teamId} data-bc-tip={tip ? t.titel : undefined}>
-      {t.logo ? <OptimizedMediaImage src={t.logo} alt="" className="elm-feld4__logo" loading="eager" /> : null}
-      <b>{t.kuerzel}</b>
+      {t.logo ? <TeamBildLink id={t.teamId}><OptimizedMediaImage src={t.logo} alt="" className="elm-feld4__logo" loading="eager" /></TeamBildLink> : null}
+      <b><TeamLink id={t.teamId} als="span">{t.kuerzel}</TeamLink></b>
       <span className="elm-feld4__r">{t.rang}</span>
       <span className="elm-feld4__s">Ø {t.staerke}</span>
     </span>
@@ -105,6 +106,7 @@ function Teamfeld({ feld }: { feld: KopfTeamFeld[] }) {
 export function EinsatzlisteKopf({
   kulisseUrl,
   wappen,
+  teamId,
   teamName,
   unterzeile,
   formKopf,
@@ -113,6 +115,7 @@ export function EinsatzlisteKopf({
 }: {
   kulisseUrl: string | null | undefined;
   wappen: string | null | undefined;
+  teamId?: string | null;
   teamName: string;
   unterzeile: ReactNode;
   formKopf: ReactNode;
@@ -123,9 +126,9 @@ export function EinsatzlisteKopf({
     <header className="elm-kopf">
       <BcHeroKulisse url={kulisseUrl} />
       <div className="elm-kopf__wer">
-        <OptimizedMediaImage src={wappen} alt={`${teamName} Logo`} className="elm-kopf__wappen" loading="eager" />
+        <TeamBildLink id={teamId}><OptimizedMediaImage src={wappen} alt={`${teamName} Logo`} className="elm-kopf__wappen" loading="eager" /></TeamBildLink>
         <div>
-          <PassendText as="b" mindest={0.6}>{teamName}</PassendText>
+          <PassendText as="b" mindest={0.6}><TeamLink id={teamId}>{teamName}</TeamLink></PassendText>
           <span className="elm-kopf__unter">{unterzeile}</span>
           {formKopf}
         </div>

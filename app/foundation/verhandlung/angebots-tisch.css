@@ -196,3 +196,5 @@
 .atisch .rueck .faktor button { width: calc(var(--u) * 3.2); min-height: calc(var(--u) * 3.2); border: 1px solid var(--linie2); border-radius: calc(var(--u) * 0.4); background: #151c29; font-weight: 700; font-size: calc(var(--u) * 1.6); }
 .atisch .rueck .faktor output { min-width: calc(var(--u) * 6); text-align: center; }
 .atisch .bucht { margin: 0; text-align: center; color: #e8c468; font-weight: 600; }
+/* Bild-Link ins Profil (02.01.): der Link hat keinen eigenen Kasten, das Bild liegt wie vorher. */
+.bc-name.durch-link { display: contents !important; }

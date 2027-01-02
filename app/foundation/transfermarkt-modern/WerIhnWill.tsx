@@ -16,6 +16,8 @@ import { pronomen, type Pronomen } from "@/lib/text/pronomen";
 import { betragC, de } from "./tm-format";
 import "./transfermarkt-modern.css";
 import "./wer-ihn-will.css";
+import { TeamLink } from "@/components/foundation/broadcast";
+import { useZuBeiTeamseite } from "@/app/foundation/verhandlung/use-zu-bei-teamseite";
 
 /**
  * „WER IHN WILL“ (27.12., Paket KM3, Mockup `4-interesse`, Doku `docs/regeln/interesse-stufen.md`): links der Spieler und wie die Forderung
@@ -74,6 +76,7 @@ export function WerIhnWillFenster(props: {
   const { ansicht, gameState } = props;
   const pr = pronomen(gameState.players.find((p) => p.id === ansicht.playerId));
   useEscSchliesst(true, props.onSchliessen);
+  useZuBeiTeamseite(props.onSchliessen);
   // Das Fenster oeffnet nur auf Klick; beim Vorrendern gibt es kein `document`.
   if (typeof document === "undefined") return null;
 
@@ -121,8 +124,8 @@ export function WerIhnWillFenster(props: {
                     <div className={`lg${zeigen.length > s.plaetze / 2 ? " zwei" : ""}`}>
                       {zeigen.map((k) => (
                         <span key={k.teamId} title={`${k.name} ${k.grund}`}>
-                          <Logo klub={k} gameState={gameState} />
-                          <small>{k.name}</small>
+                          <TeamLink id={k.teamId} als="span" className="durch-link"><Logo klub={k} gameState={gameState} /></TeamLink>
+                          <small><TeamLink id={k.teamId} als="span">{k.name}</TeamLink></small>
                         </span>
                       ))}
                       {rest > 0 ? <em>+ {rest} weitere</em> : null}
@@ -137,7 +140,7 @@ export function WerIhnWillFenster(props: {
             <ul className="was">
               {ansicht.klubs.length === 0 ? <li><span>Gerade fragt niemand nach {pr.ihm}.</span></li> : null}
               {ansicht.klubs.slice(0, 3).map((k) => (
-                <li key={k.teamId}><Logo klub={k} gameState={gameState} /><span><b>{k.name}</b> {k.grund}</span></li>
+                <li key={k.teamId}><TeamLink id={k.teamId} als="span" className="durch-link"><Logo klub={k} gameState={gameState} /></TeamLink><span><b><TeamLink id={k.teamId} als="span">{k.name}</TeamLink></b> {k.grund}</span></li>
               ))}
             </ul>
           </section>

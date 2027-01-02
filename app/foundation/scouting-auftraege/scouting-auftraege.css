@@ -177,3 +177,5 @@
 .sau .spn .wk { justify-self: end; white-space: nowrap; }
 .sau-kw-kopf, .sau-kw-z { grid-template-columns: minmax(0, 1fr) 3.4em 5.6em; }
 .sau-kw-kopf span { white-space: nowrap; }
+/* Bild-Link ins Profil (02.01.): der Link hat keinen eigenen Kasten, das Bild liegt wie vorher. */
+.bc-name.durch-link { display: contents !important; }

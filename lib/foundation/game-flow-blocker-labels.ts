@@ -50,6 +50,9 @@ const GAME_FLOW_BLOCKER_LABELS: Record<string, string> = {
   transfers_not_finalized: "Erst die Transfers abschließen, dann lässt sich aufstellen.",
   facility_upgrade_optional: "Ein Gebäude-Ausbau ist bezahlbar (freiwillig).",
   missing_results: "Der Spieltag ist noch nicht gespielt.",
+  existing_lineup_requires_overwrite_confirm: "Für ein Team liegt schon eine Aufstellung vor, sie wird nicht ungefragt überschrieben.",
+  duplicate_apply_for_save_season_matchday: "Dieser Spieltag ist bereits im Saisonstand gebucht.",
+  stale_baseline_replace_not_supported: "Seit diesem Spieltag wurde schon ein späterer gebucht, er lässt sich nicht mehr neu buchen.",
   no_active_team: "Kein aktives Team ausgewählt.",
   empty_roster: "Kader ist leer — erst Spieler hinzufügen.",
   transfer_window_closed: "Transferfenster ist aktuell geschlossen.",
@@ -99,6 +102,11 @@ export function formatGameFlowBlocker(reason: string) {
   if (reason.startsWith("missing_result:")) {
     const teamId = reason.slice("missing_result:".length);
     return `Für Team ${teamId} fehlt die Ergebniszeile dieses Spieltags ganz.`;
+  }
+
+  // OHNE TEAM-KÜRZEL (02.01.): je Team derselbe Satz, die Anzeige fasst ihn dadurch zu einem zusammen (bei 40 Klubs standen sonst alle einzeln da).
+  if (reason.startsWith("missing_preview_value:")) {
+    return "Der Saisonstand konnte nicht berechnet werden: Für mindestens ein Team fehlt ein Punktewert oder ein Tabellenplatz.";
   }
 
   if (reason.startsWith("missing_projected_cash:")) {

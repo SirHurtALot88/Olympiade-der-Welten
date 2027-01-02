@@ -13,6 +13,7 @@
  * Saison gewürfelten Anteil verschoben; der wahre Wert liegt immer drin. Dieselbe Spanne bei jedem Ansehen, bei höherer Stufe liegt die
  * schmalere Spanne in der breiteren (kein Widerspruch beim Reifen). Die Quelle ist `playerPotential[].hiddenPotentialScore`.
  */
+import { potenzialStaerkeFuer } from "@/lib/resolve/potenzial-staerke";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung";
 import { computeCurrentAbilityScore } from "@/lib/scouting/current-ability-score";
@@ -101,9 +102,11 @@ export function scoutPotenzialFuer(gameState: GameState, teamId: string, player:
   const genau = Math.round(computeCurrentAbilityScore(player.coreStats) ?? 0);
   const heuteVon = eigen || !heuteSpanne ? genau : heuteSpanne.von;
   const heuteBis = eigen || !heuteSpanne ? genau : heuteSpanne.bis;
-  const spanne = potenzialSpanneFuerSpieler(gameState, player, eigen ? 100 : wissenProzent, heuteBis, SCOUT_POTENZIAL_REST);
+  // Potenzial und Stärke auf einer Skala (`potenzialStaerke`): „über der heutigen Stärke" misst ab der Stärke aus den Attributen.
+  const skalaAbstand = Math.max(0, Math.round(potenzialStaerkeFuer(gameState, player) ?? genau) - genau);
+  const spanne = potenzialSpanneFuerSpieler(gameState, player, eigen ? 100 : wissenProzent, heuteBis + skalaAbstand, SCOUT_POTENZIAL_REST);
   if (!spanne) return null;
-  return { ...spanne, heute: Math.round((heuteVon + heuteBis) / 2), heuteVon, heuteBis, talent: spanne.von >= heuteBis + SCOUT_TALENT_ABSTAND };
+  return { ...spanne, heute: Math.round((heuteVon + heuteBis) / 2), heuteVon, heuteBis, talent: spanne.von >= heuteBis + skalaAbstand + SCOUT_TALENT_ABSTAND };
 }
 
 /** Die Spanne eines Spielers bei `wissenProzent` Wissen, ohne Team (für Anzeigen, die nur die Intel-Zahl kennen); `null` ohne Potenzialwert. Mit `heuteBis` liegt sie nie unter der gezeigten Stärke heute. */

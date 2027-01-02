@@ -20,6 +20,7 @@ import HistorieStapel from "./HistorieStapel";
 import { useHistorieDaten, type HistorieHostBasis } from "./HistorieArchiv";
 import { HistorieBandKpis, HistorieSeite, Seg, ThZeile, Wappen, fmtC, fmtVz, fmtZahl } from "./historie-bits";
 import "./historie-awards.css";
+import { SpielerLink, TeamLink } from "@/components/foundation/broadcast";
 
 export type HistorieTeamHistorieProps = HistorieHostBasis & { model: AllTimeTableModel | null };
 
@@ -235,7 +236,7 @@ export default function HistorieTeamHistorie({ gameState, ownTeamId, model, onOp
             {teamSortiert.map((z, i) => (
               <div key={z.teamId} className={`tz${z.teamId === ownTeamId ? " ich" : ""}${i === 0 && tSort.key === "schnitt" && !tSort.ab ? " zm" : ""}${z.teamId === wahlTeam ? " gew" : ""}`} style={{ gridTemplateColumns: teamCols }} onClick={() => (setWahlTeam(z.teamId), setBlattTeam(z.teamId))} role="row" data-testid={`historie-team-${z.teamId}`}>
                 <span className="rg">{i + 1}</span>
-                <span className="nm"><Wappen teamId={z.teamId} name={z.teamName} /><span>{z.teamName}</span></span>
+                <span className="nm"><TeamLink id={z.teamId} className="hi-bl"><Wappen teamId={z.teamId} name={z.teamName} /></TeamLink><span><TeamLink id={z.teamId} als="span">{z.teamName}</TeamLink></span></span>
                 <span className="lz">{z.saisons.length}</span>
                 <span className="hia-n g">{z.platz1 || "–"}</span>
                 <span className="hia-n s">{z.platz2 || "–"}</span>
@@ -283,7 +284,7 @@ export default function HistorieTeamHistorie({ gameState, ownTeamId, model, onOp
             {spielerSortiert.map((z, i) => (
               <div key={z.playerId} className={`tz${imKader.has(z.playerId) ? " ich" : ""}`} style={{ gridTemplateColumns: spielerCols }} role="row" data-testid={`spieler-historie-${z.playerId}`}>
                 <span className="rg">{i + 1}</span>
-                <span className="nm"><span>{z.name}</span>{z.teamName ? <small>{z.teamName}</small> : null}</span>
+                <span className="nm"><span><SpielerLink id={z.playerId} als="span">{z.name}</SpielerLink></span>{z.teamName ? <small><TeamLink id={z.teamId} als="span">{z.teamName}</TeamLink></small> : null}</span>
                 <span className="hia-sz">
                   {sichtbar(z.saisons).map((s) => (
                     <i key={s.seasonId} title={`${s.saison} · ${s.einsaetze ?? "—"} Einsätze`}>

@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 
+import { markiereRoteBriefe } from "@/lib/foundation/inbox-rot";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { buildGameFlowState } from "@/lib/foundation/game-flow-controller";
 import { buildGameInboxItems } from "@/lib/foundation/game-inbox-service";
@@ -40,14 +41,17 @@ export function useFoundationGameInboxItems(input: {
     if (!input.enabled || !input.gameFlowState) {
       return [];
     }
-    return buildGameInboxItems({
-      gameState: input.gameState,
-      saveId: input.saveId,
-      activeTeamId: input.activeTeamId,
-      activeOwnerId: input.activeOwnerId,
-      hostMode: input.hostMode,
-      gameFlowState: input.gameFlowState,
-    });
+    return markiereRoteBriefe(
+      buildGameInboxItems({
+        gameState: input.gameState,
+        saveId: input.saveId,
+        activeTeamId: input.activeTeamId,
+        activeOwnerId: input.activeOwnerId,
+        hostMode: input.hostMode,
+        gameFlowState: input.gameFlowState,
+      }),
+      input.gameState,
+    );
   }, [
     input.activeOwnerId,
     input.activeTeamId,

@@ -182,3 +182,5 @@
 /* Karriereende durch Verletzung */
 .vtg-aus { font-size: 1.25em; line-height: 1.5; margin: 0 0 0.6em; max-width: 60ch; }
 .vtg-aus.is-leise { font-size: 1em; opacity: 0.65; }
+/* Bild-Link ins Profil (02.01.): der Link hat keinen eigenen Kasten, das Bild liegt wie vorher. */
+.bc-name.durch-link { display: contents !important; }

@@ -89,7 +89,6 @@ export function useTeamsPanelDerivations(input: UseTeamsPanelDerivationsInput) {
       { id: "value", label: "Value", dataKey: "value", defaultWidth: 96, minWidth: 78 },
       { id: "contract", label: "LZ", dataKey: "contract", defaultWidth: 76, minWidth: 64 },
       { id: "ovr", label: "OVR", dataKey: "ovr", defaultWidth: 90, minWidth: 72 },
-      { id: "mvs", label: "MVS", dataKey: "mvs", defaultWidth: 90, minWidth: 72 },
       { id: "pps", label: "PPs", dataKey: "pps", defaultWidth: 140, minWidth: 116 },
       ...(input.showSelectedRosterPpsBreakdown
         ? [

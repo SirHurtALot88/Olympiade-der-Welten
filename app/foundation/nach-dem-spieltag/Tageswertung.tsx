@@ -6,13 +6,14 @@
  * Broadcast-Stil (`BcTable`). Alle Zahlen kommen fertig aus `buildMatchdaySummary` (`teamRows`), nichts wird neu gerechnet.
  * Rang 1 ist der beste; erster Klick auf eine Zahlenspalte sortiert den besten Wert nach oben.
  */
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 
-import { BcMarke, BcPanel, BcTable, type BcTableColumn } from "@/components/foundation/broadcast";
+import { BcMarke, BcPanel, BcTable, TeamLink, type BcTableColumn } from "@/components/foundation/broadcast";
 import { deltaKlasse, formatDelta } from "@/components/foundation/broadcast/Delta";
 import { getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
 import type { MatchdaySummary, MatchdaySummaryTeamRow } from "@/lib/foundation/matchday-summary";
 import { formatPunkte } from "@/lib/standings/punkte-format";
+import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
 
 type SortKey = "rang" | "team" | "punkte" | "d1" | "d2" | "saisonrang" | "kumuliert" | "verletzt";
 
@@ -37,7 +38,7 @@ function wert(z: MatchdaySummaryTeamRow, key: SortKey): number | string | null {
 const ERST_AUFSTEIGEND: ReadonlySet<SortKey> = new Set<SortKey>(["rang", "team", "saisonrang"]);
 
 export default function Tageswertung({ summary, eigenesTeamId }: { summary: MatchdaySummary; eigenesTeamId: string | null }) {
-  const [sort, setSort] = useState<{ key: SortKey; auf: boolean }>({ key: "rang", auf: true });
+  const [sort, setSort] = useSeitenStand<{ key: SortKey; auf: boolean }>("nachSpieltag:tag:sort", { key: "rang", auf: true });
   const d1 = summary.d1.disciplineName ?? "D1";
   const d2 = summary.d2.disciplineName ?? "D2";
 
@@ -76,7 +77,7 @@ export default function Tageswertung({ summary, eigenesTeamId }: { summary: Matc
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {wappen ? <img src={wappen} alt="" loading="lazy" decoding="async" /> : z.teamShortCode}
             </span>
-            <b>{z.teamName}</b>
+            <b><TeamLink id={z.teamId}>{z.teamName}</TeamLink></b>
             <small>{z.teamShortCode}</small>
           </span>
         );

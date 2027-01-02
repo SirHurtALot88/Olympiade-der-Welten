@@ -41,6 +41,8 @@ function spielstand(extra: Record<string, unknown> = {}): GameState {
       matchdayResults: [],
       klubGedaechtnis: marke,
       klubGespraech: marke,
+      // Ein Vorkaufsrecht zählt nur für Klubs, die den Spieler wollen.
+      transferWishlist: ["H-T", "C-K"].map((teamId) => ({ teamId, playerId: "p1", ki: { stufe: 2 } })),
       teamGeneralManagers: Object.fromEntries(ids.map((teamId, i) => [teamId, { teamId, gmId: `gm-bargain-hunter-0${i + 1}`, assignedSeasonId: "season-1", influencePct: 30, source: "auto_generated" }])),
       ...extra,
     },

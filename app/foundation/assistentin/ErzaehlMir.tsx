@@ -16,6 +16,7 @@ import { withRoomContextBody } from "@/lib/room/foundation-room-context-client";
 import { formatRoomWriteErrorCode } from "@/lib/room/parse-room-write-context";
 
 import "./erzaehl-mir.css";
+import { SpielerLink, TeamLink } from "@/components/foundation/broadcast";
 
 type Eigenschaften = {
   gameState: GameState;
@@ -87,7 +88,9 @@ export function ErzaehlMir(props: Eigenschaften) {
     const player = playerId ? props.gameState.players.find((p) => p.id === playerId) : null;
     const team = !player && teamId ? props.gameState.teams.find((t) => t.teamId === teamId) : null;
     const modell = player ? getPlayerPortraitMediaModel(player) : team ? getTeamLogoModel(team) : null;
-    return <OptimizedMediaImage className={`erz-bild${team ? " erz-wappen" : ""}`} src={modell?.src} alt="" fallbackLabel={modell?.initials ?? "?"} />;
+    const grafik = <OptimizedMediaImage className={`erz-bild${team ? " erz-wappen" : ""}`} src={modell?.src} alt="" fallbackLabel={modell?.initials ?? "?"} />;
+    if (player) return <SpielerLink id={player.id} als="span" className="durch-link">{grafik}</SpielerLink>;
+    return <TeamLink id={team?.teamId} als="span" className="durch-link">{grafik}</TeamLink>;
   }
 
   const portrait = assistentinPortrait(props.gameState);

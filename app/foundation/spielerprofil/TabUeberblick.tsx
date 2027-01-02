@@ -182,9 +182,10 @@ export function EinsatzKarte({ data, modell }: { data: PlayerDetailDrawerData; m
           </div>
         </div>
         {v.karriereAus ? null : <div className="spr-tage" aria-label="Ausfall bis zur Rückkehr">
-          {Array.from({ length: Math.min(tage, 6) }, (_, index) => (
+          {Array.from({ length: Math.min(v.angabe?.spanne?.min ?? tage, 6) }, (_, index) => (
             <i key={index}>{index + 1}</i>
           ))}
+          {v.angabe?.spanne && v.angabe.spanne.min < v.angabe.spanne.max ? <i title="Genau weiß man es noch nicht">?</i> : null}
           <i className="is-da">zurück</i>
         </div>}
         <div className="spr-zk__fuss">
@@ -482,6 +483,7 @@ export function TabUeberblick({
             <StartRolle data={data} modell={modell} felder={felder} rolle={rolle} onDepthChart={onDepthChart} />
           </div>}
           <StartLeistung
+            playerId={data.playerId}
             modell={modell}
             felder={felder}
             leistung={data.ausland ? null : leistung}

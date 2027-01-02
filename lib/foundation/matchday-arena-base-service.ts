@@ -190,6 +190,8 @@ export async function loadMatchdayArenaBase(input: {
   teamId: string;
   activeOwnerId?: string;
   includeDetails?: boolean;
+  /** „Arena erneut laden“ (02.01.): ein gescheiterter oder nicht mehr passender Vorlauf wird noch einmal gerechnet. */
+  arenaErneut?: boolean;
 }) {
   // Audit S4: `saveId` is always required by the caller (route 400s otherwise) — resolve strictly
   // so a stale/unknown id never silently shows another save's (possibly another player's) arena
@@ -227,7 +229,7 @@ export async function loadMatchdayArenaBase(input: {
   // die Buehne zeigt dann keinen Wartezustand.
   const arenaVorlaufKickoff = kickoffArenaVorlauf(
     { saveId: save.saveId, seasonId: input.seasonId, matchdayId: input.matchdayId },
-    {},
+    input.arenaErneut ? { erzwingeNeuenVersuch: true } : {},
     persistence,
   );
   // FORTSCHRITT (18.11.): solange der Vorlauf rechnet, welche Disziplinen schon fertig sind -- fuer die

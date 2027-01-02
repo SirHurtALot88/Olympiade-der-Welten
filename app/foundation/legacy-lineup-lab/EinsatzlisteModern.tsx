@@ -19,7 +19,7 @@ import { LeidenMarken } from "@/components/foundation/leiden";
 import { gebuchteSiegPunkte } from "@/lib/foundation/siegpunkte-je-einsatz";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
-import { HoverKarte, BcIcon, BcMarke, BcPanel, BcSeg, BcSheet, BcTable, BcChip, BcLast, NamenLink, type BcTableColumn } from "@/components/foundation/broadcast";
+import { HoverKarte, BcIcon, BcMarke, BcPanel, BcSeg, BcSheet, BcTable, BcChip, BcLast, NamenLink, type BcTableColumn, SpielerLink } from "@/components/foundation/broadcast";
 import { DisziplinIkon, getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
 import { KlasseIkon } from "@/app/foundation/ClassIcon";
 import { getPlayerPortraitInitials, getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
@@ -118,6 +118,7 @@ import { istPlayoffSpieltagId } from "@/lib/season/playoff-spielstand";
 import { leseSeitenWert } from "@/lib/foundation/seiten-stand";
 import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
 import { matrixStandFuer } from "@/lib/player-generator/matrix-stand";
+import { SpielerBildLink } from "@/app/foundation/shared/ProfilBild";
 
 type Props = EinsatzlisteProps;
 type Karte = Props["rosterCardByActivePlayerId"] extends Map<string, infer C> ? C : never;
@@ -1351,9 +1352,9 @@ export default function EinsatzlisteModern(props: Props) {
           <button type="button" className="elm-vsl__zu" aria-label="Auswahl aufheben" onClick={() => klick({ typ: "leeren" })}>×</button>
         ) : null}
         <span className="elm-vsl__k">
-          <Por klasse="elm-vsl__por" url={rosterCardByActivePlayerId.get(vorschauId)?.portraitUrl} name={spielerName(vorschauId)} />
+          <SpielerBildLink id={rosterCardByActivePlayerId.get(vorschauId)?.id}><Por klasse="elm-vsl__por" url={rosterCardByActivePlayerId.get(vorschauId)?.portraitUrl} name={spielerName(vorschauId)} /></SpielerBildLink>
           <span>
-            <b>{spielerName(vorschauId)}</b>
+            <b><SpielerLink id={rosterCardByActivePlayerId.get(vorschauId)?.id}>{spielerName(vorschauId)}</SpielerLink></b>
             <small>Stärke · Ausdauer auf jedem Platz</small>
           </span>
         </span>
@@ -1563,11 +1564,11 @@ export default function EinsatzlisteModern(props: Props) {
                 data-testid={`elm-besser-${slot.key}`}
                 data-bc-tip={`Besser möglich: ${spielerName(tausch.spielerId)} ${tausch.vonSlot ? `und ${karte.name} tauschen die Plätze (${slotName(tausch.vonSlot)})` : `statt ${karte.name}`}. Die Aufstellung gewinnt ${f1(tausch.gewinn)} echte Stärke.`}
               >
-                ▲ <b>{spielerName(tausch.spielerId)}</b> +{f1(tausch.gewinn)}
+                ▲ <b><SpielerLink id={rosterCardByActivePlayerId.get(tausch.spielerId)?.id} als="span">{spielerName(tausch.spielerId)}</SpielerLink></b> +{f1(tausch.gewinn)}
               </span>
             ) : null}
             <span className="elm-slot__bild">
-              <SpielerKreis klasse="elm-slot__por" spielerId={karte.id} url={karte.portraitUrl} name={karte.name} />
+              <SpielerBildLink id={karte.id}><SpielerKreis klasse="elm-slot__por" spielerId={karte.id} url={karte.portraitUrl} name={karte.name} /></SpielerBildLink>
               <span className="elm-slot__kl">
                 {karte.className ? (
                   <span className="elm-kl" style={{ "--kl": klassenFarbeVon(karte.className) ?? "var(--bc-stumm)" } as React.CSSProperties} data-bc-tip={`Klasse ${karte.className}`}>
@@ -1714,9 +1715,9 @@ export default function EinsatzlisteModern(props: Props) {
     return (
       <div key={`g-${slot.key}`} data-gsk={slot.key} className="elm-geist" data-bc-tip={`Geschätzte gegnerische Besetzung (Prognose nach Scouting) · ${paarSeiten[seite] ? "dein Gegner im Duell (Bester gegen Besten) für" : "gleicher Platz wie dein"} ${slotName(slot.key)}`}>
         {/* Bild wie bei den eigenen Karten: Porträt, sonst Profilbild-Quelle/Figur/Initialen (SpielerKreis). Verdeckter Gegner (Scouting-Nebel): nur "?", kein Bild. */}
-        <SpielerKreis klasse="elm-geist__por" spielerId={g.spielerId ?? null} name={g.spielerName ?? "?"} blick="west" />
+        <SpielerBildLink id={g.spielerId}><SpielerKreis klasse="elm-geist__por" spielerId={g.spielerId ?? null} name={g.spielerName ?? "?"} blick="west" /></SpielerBildLink>
         <span className="elm-geist__txt">
-          <PassendText as="b" mindest={0.6}>{g.spielerName ?? "Gegner ?"}</PassendText>
+          <PassendText as="b" mindest={0.6}><SpielerLink id={g.spielerId} als="span">{g.spielerName ?? "Gegner ?"}</SpielerLink></PassendText>
           <small className="elm-geist__pl">{rollenZeile(slot.key)}</small>
         </span>
         <span className="elm-geist__sp bc-t">{g.spanne ? minMaxText(g.spanne) : "–"}</span>
@@ -1731,7 +1732,7 @@ export default function EinsatzlisteModern(props: Props) {
       breite: "34px",
       render: (z) => (
         <span className="elm-kz__porw">
-          <Por klasse="elm-kz__por" url={z.karte.portraitUrl} name={z.karte.name} />
+          <SpielerBildLink id={z.karte.id}><Por klasse="elm-kz__por" url={z.karte.portraitUrl} name={z.karte.name} /></SpielerBildLink>
           {z.ausfall ? <AusfallZeichen gesperrt={Boolean(z.karte.gesperrt)} neuzugang={Boolean(z.karte.neuzugang)} verweigert={Boolean(z.karte.verweigert)} torwache={Boolean(z.karte.torwache)} klasse="elm-aus--kader" testid={`elm-kader-ausfall-${z.id}`} hinweis={verletztHinweis(gs, z.id)} /> : null}
         </span>
       ),
@@ -2057,9 +2058,9 @@ export default function EinsatzlisteModern(props: Props) {
           const platz = z.platz ? slots.find((slot) => slot.key === z.platz) : null;
           return (
             <button key={z.id} type="button" className="elm-team__z" data-testid={`elm-team-${z.id}`} onClick={() => klick({ typ: "spieler", id: z.id })} data-bc-tip={`${z.karte.name} ansehen`}>
-              <Por klasse="elm-team__por" url={z.karte.portraitUrl} name={z.karte.name} />
+              <SpielerBildLink id={z.karte.id}><Por klasse="elm-team__por" url={z.karte.portraitUrl} name={z.karte.name} /></SpielerBildLink>
               <span className="elm-team__n">
-                <b>{z.karte.name}</b>
+                <b><SpielerLink id={z.karte.id} als="span">{z.karte.name}</SpielerLink></b>
                 <small>{platz ? `${disziplin(platz.disciplineSide)?.displayName} · ${rollenZeile(platz.key)}` : "pausiert"}</small>
               </span>
               <span className="elm-team__e">
@@ -2126,7 +2127,7 @@ export default function EinsatzlisteModern(props: Props) {
         {fokusBesetzer && fokusKarte ? (
           <>
             <div className="elm-bes" style={{ "--pc": fokusFarbe } as React.CSSProperties}>
-              <Por klasse="por" url={fokusKarte.portraitUrl} name={fokusKarte.name} />
+              <SpielerBildLink id={fokusKarte.id}><Por klasse="por" url={fokusKarte.portraitUrl} name={fokusKarte.name} /></SpielerBildLink>
               <div>
                 <b>
                   <NamenLink onOpen={() => onOpenPlayer(fokusKarte.id, fokusKarte.activePlayerId)} titel={`${fokusKarte.name} · Spielerprofil öffnen`} testId="elm-besetzt-name">
@@ -2150,7 +2151,7 @@ export default function EinsatzlisteModern(props: Props) {
         {topKandidaten.map((k, index) => (
           <button key={k.id} type="button" className="elm-kand" onClick={() => klick({ typ: "spieler", id: k.id })} data-bc-tip={k.erklaerung}>
             <span className="bc-t bc-null">{index + 1}</span>
-            <Por klasse="por" url={rosterCardByActivePlayerId.get(k.id)?.portraitUrl} name={k.name} />
+            <SpielerBildLink id={rosterCardByActivePlayerId.get(k.id)?.id}><Por klasse="por" url={rosterCardByActivePlayerId.get(k.id)?.portraitUrl} name={k.name} /></SpielerBildLink>
             <b>
               <NamenLink als="span" onOpen={() => onOpenPlayer(rosterCardByActivePlayerId.get(k.id)?.id ?? k.id, k.id)} titel={`${k.name} · Spielerprofil öffnen`} testId="elm-kandidat-name">
                 {k.name}
@@ -2275,9 +2276,9 @@ export default function EinsatzlisteModern(props: Props) {
     <div className="elm-ab">
       <span className="bc-gk">Ausgewählt</span>
       <div className="elm-bes">
-        <Por klasse="por" url={rosterCardByActivePlayerId.get(spielerWahl)?.portraitUrl} name={spielerName(spielerWahl)} />
+        <SpielerBildLink id={rosterCardByActivePlayerId.get(spielerWahl)?.id}><Por klasse="por" url={rosterCardByActivePlayerId.get(spielerWahl)?.portraitUrl} name={spielerName(spielerWahl)} /></SpielerBildLink>
         <div>
-          <b>{spielerName(spielerWahl)}</b>
+          <b><SpielerLink id={rosterCardByActivePlayerId.get(spielerWahl)?.id}>{spielerName(spielerWahl)}</SpielerLink></b>
           <span>{(() => {
             const steht = slots.find((slot) => selections[slot.key] === spielerWahl);
             return steht ? `steht heute bei ${disziplin(steht.disciplineSide)?.displayName}` : "steht noch nicht, Vorschau für den besten Platz";
@@ -2304,13 +2305,13 @@ export default function EinsatzlisteModern(props: Props) {
       const aid = selections[slot.key];
       const k = aid ? rosterCardByActivePlayerId.get(aid) : null;
       const an = fmVon(aid);
-      return aid && k && an ? [{ id: aid, name: k.name, platz: slotName(slot.key), a: an }] : [];
+      return aid && k && an ? [{ id: aid, playerId: k.id, name: k.name, platz: slotName(slot.key), a: an }] : [];
     });
     return (
       <div className="fm-tab">
         {waehle && a ? (
           <>
-            <h3 style={{ margin: "0 0 6px" }}>{spielerName(waehle)}</h3>
+            <h3 style={{ margin: "0 0 6px" }}><SpielerLink id={rosterCardByActivePlayerId.get(waehle)?.id}>{spielerName(waehle)}</SpielerLink></h3>
             {(() => {
               const platz = platzVonSpieler.get(waehle);
               const aw = platz ? arenaWertFuer(waehle, platz) : null;
@@ -2519,6 +2520,7 @@ export default function EinsatzlisteModern(props: Props) {
       <EinsatzlisteKopf
         kulisseUrl={einsatzlisteKulisseBild(disziplin(seite)?.disciplineId, kulisse?.varianteId)}
         wappen={getStaticTeamLogoUrl(context.team.id) ?? context.team.logoPath ?? null}
+        teamId={context.team.id}
         teamName={context.team.name}
         unterzeile={
           <span data-testid="elm-dach" data-bc-tip={pauseHinweis ?? undefined}>
@@ -2631,7 +2633,7 @@ export default function EinsatzlisteModern(props: Props) {
               ) : spielerWahl ? (
                 <>
                   <span>Ausgewählt</span>
-                  <b>{spielerName(spielerWahl)}</b>
+                  <b><SpielerLink id={rosterCardByActivePlayerId.get(spielerWahl)?.id}>{spielerName(spielerWahl)}</SpielerLink></b>
                 </>
               ) : (
                 <span>Werte wie auf den Karten, sonst bester Platz</span>
@@ -2823,7 +2825,7 @@ export default function EinsatzlisteModern(props: Props) {
                           const folge = breakingWaffen.folge(seite, sp.activePlayerId);
                           return (
                             <div className="elm-waffen-zeile" key={sp.activePlayerId}>
-                              <span className="elm-waffen-name"><b>{sp.slotNr}</b> {sp.name}</span>
+                              <span className="elm-waffen-name"><b>{sp.slotNr}</b> <SpielerLink id={rosterCardByActivePlayerId.get(sp.activePlayerId)?.id}>{sp.name}</SpielerLink></span>
                               {[0, 1, 2].map((gang) => (
                                 <label key={gang} className="elm-waffen-gang">
                                   <i>{gang + 1}</i>
@@ -2881,7 +2883,7 @@ export default function EinsatzlisteModern(props: Props) {
                           const gewaehlt = anweisungen.wahl(seite, sp.activePlayerId);
                           return (
                             <div className="elm-waffen-zeile elm-anweisung-zeile" key={sp.activePlayerId}>
-                              <span className="elm-waffen-name"><b>{sp.slotNr}</b> {sp.name}</span>
+                              <span className="elm-waffen-name"><b>{sp.slotNr}</b> <SpielerLink id={rosterCardByActivePlayerId.get(sp.activePlayerId)?.id}>{sp.name}</SpielerLink></span>
                               <select
                                 aria-label={`${sp.name}, Anweisung`}
                                 data-testid={`elm-anweisung-${seite}-${sp.slotNr}`}

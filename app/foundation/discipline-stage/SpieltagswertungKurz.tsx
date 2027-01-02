@@ -50,6 +50,8 @@ import type { LegacyMatchdayResolvePreview } from "@/lib/resolve/legacy-matchday
 import { PLAYOFF_MIN_LIGA, playoffPlaetze } from "@/lib/season/aufstieg-playoff";
 import { RELEGATION_COUNT } from "@/lib/season/league-split";
 import { formatiereBilanz, summiereSaisonBilanz } from "@/lib/standings/standings-bilanz";
+import { TeamLink } from "@/components/foundation/broadcast";
+import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
 
 export type SpieltagswertungKurzProps = {
   eingabe: WertungsEingabe;
@@ -115,8 +117,12 @@ function kurzSeite(s: WertungsSeitenWerte): KurzSeite {
   return { eigen: s.gruppe?.wertText ?? null, gegen: null, ausgang, platz: s.gruppe?.platz ?? null, abstand: null, abstandText: null };
 }
 
-function Wappen({ team }: { team: { logoUrl: string | null; name: string } }) {
-  return <OptimizedMediaImage src={team.logoUrl} alt={team.name} className="sw-wappen" />;
+function Wappen({ team }: { team: { teamId: string; logoUrl: string | null; name: string } }) {
+  return (
+    <TeamLink id={team.teamId} als="span" className="sw-bildlink">
+      <OptimizedMediaImage src={team.logoUrl} alt={team.name} className="sw-wappen" />
+    </TeamLink>
+  );
 }
 
 function Zeichen({ src }: { src: string | null }) {
@@ -289,9 +295,9 @@ export default function SpieltagswertungKurz({ eingabe, gameState, preview, matc
   const mein = ich ? (teams.get(ich) ?? null) : null;
   const gegner = ich ? (gegnerVon.get(ich) ?? null) : null;
   const mitLigen = [...teams.values()].some((t) => t.liga === "liga2");
-  const [ligaWahl, setLigaWahl] = useState<Liga>(null);
+  const [ligaWahl, setLigaWahl] = useSeitenStand<Liga>("wertungKurz:liga", null);
   const liga: Liga = mitLigen ? (ligaWahl ?? mein?.liga ?? "liga1") : null;
-  const [ansicht, setAnsicht] = useState<"tabelle" | "spiele">("tabelle");
+  const [ansicht, setAnsicht] = useSeitenStand<"tabelle" | "spiele">("wertungKurz:ansicht", "tabelle");
   const [sort, setSort] = useState<{ spalte: Spalte; dir: 1 | -1 }>({ spalte: "rang", dir: 1 });
   const [wahl, setWahl] = useState<string | null>(null);
 
@@ -395,7 +401,7 @@ export default function SpieltagswertungKurz({ eingabe, gameState, preview, matc
       {mein ? (
         <div className="sw-steuert">
           <small>DU STEUERST</small>
-          <b>{mein.name}</b>
+          <b><TeamLink id={mein.teamId} als="span">{mein.name}</TeamLink></b>
         </div>
       ) : null}
       <span className="sw-frei" />
@@ -457,7 +463,7 @@ export default function SpieltagswertungKurz({ eingabe, gameState, preview, matc
         <div className="sw-tm">
           <Wappen team={mein} />
           <div>
-            <h2>{mein.name}</h2>
+            <h2><TeamLink id={mein.teamId} als="span">{mein.name}</TeamLink></h2>
             <p>
               <i className="sw-marke sw-du">Dein Team</i>
               {mein.liga ? <i className="sw-marke sw-liga">{ligaName(mein.liga)}</i> : null}
@@ -468,7 +474,7 @@ export default function SpieltagswertungKurz({ eingabe, gameState, preview, matc
               <small>Spieltag {nr} gegen</small>
               <span>
                 <Wappen team={gegner} />
-                <b>{gegner.name}</b>
+                <b><TeamLink id={gegner.teamId} als="span">{gegner.name}</TeamLink></b>
               </span>
               <small>{gegner.rang != null ? `Platz ${gegner.rang}${gegner.liga ? ` in ${ligaName(gegner.liga)}` : ""}` : ""}</small>
             </div>
@@ -507,7 +513,7 @@ export default function SpieltagswertungKurz({ eingabe, gameState, preview, matc
         <div className="sw-fazit">
           <h2>{fazit(mein)}</h2>
           <span>
-            <b>+{punkteWort(mein.heute)}</b> für {mein.name} gebucht
+            <b>+{punkteWort(mein.heute)}</b> für <TeamLink id={mein.teamId} als="span">{mein.name}</TeamLink> gebucht
           </span>
         </div>
         <div className="sw-verlauf">
@@ -643,7 +649,7 @@ export default function SpieltagswertungKurz({ eingabe, gameState, preview, matc
                   }
                 >
                   <Wappen team={t} />
-                  <b>{t.name}</b>
+                  <b><TeamLink id={t.teamId} als="span">{t.name}</TeamLink></b>
                   {t.istEigen ? <i className="sw-marke sw-du">Du</i> : t.mensch ? <i className="sw-marke sw-liga">{t.mensch}</i> : null}
                 </span>
                 {([0, 1] as const).map((i) => {
@@ -684,7 +690,7 @@ export default function SpieltagswertungKurz({ eingabe, gameState, preview, matc
     <span className={`sw-bgt ${li ? "sw-li" : ""}`}>
       <Wappen team={t} />
       <span>
-        <b>{t.name}</b>
+        <b><TeamLink id={t.teamId} als="span">{t.name}</TeamLink></b>
         <small>
           {t.rang != null ? `Platz ${t.rang} ` : ""}
           {bewegung(t) ? <Bewegt t={t} /> : null} · {punkte(t)} Punkte
@@ -742,7 +748,7 @@ export default function SpieltagswertungKurz({ eingabe, gameState, preview, matc
   const fuss =
     gewaehlt && gewaehltGegner ? (
       <div className="sw-fuss">
-        <b>{gewaehlt.name}</b> gegen <b>{gewaehltGegner.name}</b>
+        <b><TeamLink id={gewaehlt.teamId} als="span">{gewaehlt.name}</TeamLink></b> gegen <b><TeamLink id={gewaehltGegner.teamId} als="span">{gewaehltGegner.name}</TeamLink></b>
         {([0, 1] as const).map((i) => (
           <span key={i}>
             <em>·</em>
@@ -820,7 +826,7 @@ export default function SpieltagswertungKurz({ eingabe, gameState, preview, matc
   const bz = (t: KurzTeam) => (
     <button type="button" key={t.teamId} className="sw-bwz" onClick={() => setWahl(t.teamId)}>
       <Wappen team={teams.get(t.teamId)!} />
-      <b>{t.name}</b>
+      <b><TeamLink id={t.teamId} als="span">{t.name}</TeamLink></b>
       <span>→ {t.rang}.</span>
       <Bewegt t={t} />
     </button>
@@ -880,7 +886,7 @@ export default function SpieltagswertungKurz({ eingabe, gameState, preview, matc
                 <span className="sw-paar">
                   <span className="sw-tn sw-re">
                     <Wappen team={teams.get(a.teamId)!} />
-                    <b>{a.name}</b>
+                    <b><TeamLink id={a.teamId} als="span">{a.name}</TeamLink></b>
                   </span>
                   <span className="sw-pz">
                     {kommaZahl(a.heute)}
@@ -889,7 +895,7 @@ export default function SpieltagswertungKurz({ eingabe, gameState, preview, matc
                   </span>
                   <span className="sw-tn">
                     <Wappen team={teams.get(b.teamId)!} />
-                    <b>{b.name}</b>
+                    <b><TeamLink id={b.teamId} als="span">{b.name}</TeamLink></b>
                   </span>
                 </span>
                 <span className="sw-de">
@@ -940,7 +946,7 @@ export default function SpieltagswertungKurz({ eingabe, gameState, preview, matc
   const tafelC = (
     <section className="sw-pan">
       <div className="sw-pk">
-        <h2>Für {mein?.name ?? "dein Team"}</h2>
+        <h2>Für <TeamLink id={mein?.teamId} als="span">{mein?.name ?? "dein Team"}</TeamLink></h2>
         <span className="sw-frei" />
         {mein?.liga ? <small>{ligaName(mein.liga)}</small> : null}
       </div>
@@ -972,7 +978,7 @@ export default function SpieltagswertungKurz({ eingabe, gameState, preview, matc
                       Du <Pips karten={mein.karten[i]} />
                       {gegner ? (
                         <span className="sw-tr">
-                          {gegner.name} <Pips karten={gegner.karten[i]} />
+                          <TeamLink id={gegner.teamId} als="span">{gegner.name}</TeamLink> <Pips karten={gegner.karten[i]} />
                         </span>
                       ) : null}
                     </span>
@@ -1004,7 +1010,7 @@ export default function SpieltagswertungKurz({ eingabe, gameState, preview, matc
             <div className="sw-gg">
               <Wappen team={naechsterGegner} />
               <div>
-                <b>{naechsterGegner.name}</b>
+                <b><TeamLink id={naechsterGegner.teamId} als="span">{naechsterGegner.name}</TeamLink></b>
                 <span>
                   {naechsterGegner.rang != null ? `Platz ${naechsterGegner.rang} · ` : ""}
                   {punkte(naechsterGegner)} Punkte{naechsterGegner.bil ? ` · Bilanz ${naechsterGegner.bil}` : ""}

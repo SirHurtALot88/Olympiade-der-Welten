@@ -13,7 +13,7 @@ import { useMemo, useState } from "react";
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { klassenKartenfarbe } from "@/app/foundation/KlassenFarbTag";
 import KapitaenWahl, { PortraitBild } from "@/app/foundation/team-modern/KapitaenWahl";
-import { BcFormPfeil, BcMoralGesicht } from "@/components/foundation/broadcast";
+import { BcFormPfeil, BcMoralGesicht, SpielerLink, TeamLink } from "@/components/foundation/broadcast";
 import { restlaufzeit, laeuftMitDieserSaisonAus } from "@/lib/contracts/vertragslaufzeit";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import { getPlayerPortraitBrowserUrl, getTeamLogoModel } from "@/lib/data/mediaAssets";
@@ -26,6 +26,7 @@ import { kapitaensPostfach } from "@/lib/morale/kapitaens-postfach";
 import { KAPITAENS_ROLLEN_NAME } from "@/lib/morale/kapitaens-profil-rechner";
 import { buildTeamPlayerDemandMap } from "@/lib/morale/player-demands-service";
 import { traitAnzeige } from "@/lib/traits/trait-anzeige";
+import { SpielerBildLink, TeamBildLink } from "@/app/foundation/shared/ProfilBild";
 
 import { SortKopf, SpielerZelle, sortiereZeilen, useSortierung } from "./office-liste";
 import "./office-kabine.css";
@@ -318,9 +319,9 @@ export function OfficeKabine({ gameState, teamId, saveId = null, kannSchreiben, 
         {traeger && binde && kachel ? (
           <>
             <div className="okb-kopf">
-              <PortraitBild portrait={portraitVon(traeger)} className="kachel" />
+              <SpielerBildLink id={traeger.id}><PortraitBild portrait={portraitVon(traeger)} className="kachel" /></SpielerBildLink>
               <div>
-                <h3 style={farbe ? { color: farbe } : undefined}>{traeger.name}</h3>
+                <h3 style={farbe ? { color: farbe } : undefined}><SpielerLink id={traeger.id}>{traeger.name}</SpielerLink></h3>
                 <p>
                   {[traeger.className, traeger.race, rolle].filter(Boolean).join(" · ")}
                 </p>
@@ -342,7 +343,7 @@ export function OfficeKabine({ gameState, teamId, saveId = null, kannSchreiben, 
               {kachel.vertretungText ? <b>{kachel.vertretungText}. </b> : null}
               {kachel.vize ? (
                 <>
-                  <b>Vize {kachel.vize.name}</b> {kachel.vize.satz}
+                  <b>Vize <SpielerLink id={binde.vize?.id}>{kachel.vize.name}</SpielerLink></b> {kachel.vize.satz}
                 </>
               ) : (
                 "Noch kein Vize gewählt."
@@ -380,7 +381,7 @@ export function OfficeKabine({ gameState, teamId, saveId = null, kannSchreiben, 
               {andere.map((k) => (
                 <li key={k.playerId}>
                   <span>
-                    <SpielerZelle name={k.name} portrait={getPlayerPortraitBrowserUrl(k.player.id, k.player.portraitUrl, k.player.portraitPath)} className={k.player.className ?? ""}>
+                    <SpielerZelle playerId={k.player.id} name={k.name} portrait={getPlayerPortraitBrowserUrl(k.player.id, k.player.portraitUrl, k.player.portraitPath)} className={k.player.className ?? ""}>
                       {k.playerId === vizeId ? <i className="ol-mk">V</i> : null}
                     </SpielerZelle>
                   </span>
@@ -442,7 +443,7 @@ export function OfficeKabine({ gameState, teamId, saveId = null, kannSchreiben, 
               {sortiert.map((z) => (
                 <tr key={z.playerId} data-testid="office-kabine-zeile">
                   <td className="is-links">
-                    <SpielerZelle name={z.name} portrait={z.portrait} className={z.className}>
+                    <SpielerZelle playerId={z.playerId} name={z.name} portrait={z.portrait} className={z.className}>
                       {z.playerId === traegerId ? <i className="ol-mk is-kapitaen">K</i> : z.playerId === vizeId ? <i className="ol-mk">V</i> : null}
                     </SpielerZelle>
                   </td>
@@ -525,8 +526,10 @@ export function OfficeKabine({ gameState, teamId, saveId = null, kannSchreiben, 
                     <tr key={z.matchdayId}>
                       <td>{z.nr}</td>
                       <td className="is-links" data-bc-tip={z.vertretung ? `${z.traeger} trug die Binde als Vize.` : z.rivale ? "Rivalen-Duell" : undefined}>
-                        <OptimizedMediaImage src={l?.src} alt="" className="okb-logo" fallback={<></>} />
-                        {gegnerName(z.gegnerTeamId)}
+                        <TeamBildLink id={z.gegnerTeamId}>
+                          <OptimizedMediaImage src={l?.src} alt="" className="okb-logo" fallback={<></>} />
+                        </TeamBildLink>
+                        <TeamLink id={z.gegnerTeamId}>{gegnerName(z.gegnerTeamId)}</TeamLink>
                       </td>
                       <td>{z.eigenePunkte != null && z.gegnerPunkte != null ? `${z.eigenePunkte}:${z.gegnerPunkte}` : "–"}</td>
                       <td className={z.form > 0 ? "is-plus" : "ol-nix"}>{vz(z.form)}</td>

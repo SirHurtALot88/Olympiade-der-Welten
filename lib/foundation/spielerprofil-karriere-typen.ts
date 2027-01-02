@@ -95,6 +95,8 @@ export type KarriereVerletzung = {
   diagnose: string | null;
   schwere: "leicht" | "mittel" | "schwer" | "sehr_schwer" | null;
   disziplinId: string | null;
+  /** Nur bei der laufenden Verletzung: „noch 8 bis 14 Spieltage“ statt der Zahl. */
+  dauerText?: string;
   dauer: number;
   ausland: boolean;
   /** Ausdauer- oder Einsatzverletzung; bei alten Einträgen und im Ausland unbekannt. */

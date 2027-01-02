@@ -4,10 +4,10 @@
  * SAISONSTAND, die Tabelle: alle Teams der Liga ohne Rollen, sortierbar, Ansicht „Sport" oder „Verein".
  * Vorlage: Mockup 22.12. (`.st.tab`). Spaltenkopf, Sortierregel und Hover kommen aus den Bestenlisten-Bausteinen.
  */
-import { cloneElement, Fragment, isValidElement, useMemo, useState, type CSSProperties, type KeyboardEvent, type ReactElement, type ReactNode } from "react";
+import { cloneElement, Fragment, isValidElement, useMemo, type CSSProperties, type KeyboardEvent, type ReactElement, type ReactNode } from "react";
 
 import { naechsterSort, sortiere, Spaltenkopf, TipInhalt, Tz, type Sort, type Spalte } from "@/app/foundation/bestenliste/teile";
-import { DIkon, ergebnisText, gegnerText, mitVorzeichen, PlatzWechsel, RangKaestchen, TeamWappen, zahl, type SaisonKontext, type Team } from "@/app/foundation/season-v2/saisonstand/gemeinsam";
+import { DIkon, ergebnisText, gegnerText, mitVorzeichen, PlatzWechsel, RangKaestchen, TeamWappenLink, zahl, type SaisonKontext, type Team } from "@/app/foundation/season-v2/saisonstand/gemeinsam";
 import { SpielTip } from "@/app/foundation/season-v2/saisonstand/SpielTip";
 import { Delta } from "@/components/foundation/broadcast/Delta";
 import { NamenLink } from "@/components/foundation/broadcast";
@@ -20,6 +20,7 @@ import { formTon } from "@/lib/season/saisonstand-modern-logik";
 import { BEREICHE, ZONEN_NAME, type Bereich } from "@/lib/season/saisonstand-liga-modell";
 import { formkartenStrafeSatz, type FormkartenStrafe } from "@/lib/season/form-card-penalty-service";
 import { beschreibeBilanz, BILANZ_KOPF, formatiereAusgleich, siegeNachPunkten, staffelAusgleich, type SaisonBilanz } from "@/lib/standings/standings-bilanz";
+import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
 
 export type TabellenExtra = {
   bilanz: ReadonlyMap<string, SaisonBilanz> | undefined;
@@ -313,7 +314,7 @@ function sportSpalten(ctx: SaisonKontext, extra: TabellenExtra): TSpalte[] {
     ...(naechster && teams.some((t) => t.naechsterGegnerId) ? [{ k: "naechst", gruppe: "", kopf: `ST ${naechster.nr}`, breite: "2.4em", art: "mi" as const, aufsteigend: true, titel: `Spieltag ${naechster.nr}`, erklaerung: "Gegner am nächsten Spieltag.", wert: (t: Team) => modell.nachId.get(t.naechsterGegnerId ?? "")?.platz ?? null,
       zelle: (t: Team) => {
         const g = modell.nachId.get(t.naechsterGegnerId ?? "");
-        return g ? <Tz className="mi" inhalt={<SpielTip ctx={ctx} a={t} b={g} nr={naechster.nr} />} ausrichtung="rechts"><TeamWappen team={g} /></Tz> : <span className="mi bl-m0">–</span>;
+        return g ? <Tz className="mi" inhalt={<SpielTip ctx={ctx} a={t} b={g} nr={naechster.nr} />} ausrichtung="rechts"><TeamWappenLink team={g} /></Tz> : <span className="mi bl-m0">–</span>;
       } } satisfies TSpalte] : []),
   ];
   return spalten;
@@ -324,7 +325,7 @@ function TeamZelle({ ctx, extra, team }: { ctx: SaisonKontext; extra: TabellenEx
   const manager = z.isSelected ? null : ctx.manager(team.id);
   return (
     <span className="li ssn-tm" data-testid="ssm-team">
-      <TeamWappen team={team} />
+      <TeamWappenLink team={team} />
       <NamenLink als="span" className="ssn-name" onOpen={() => ctx.onOpenTeam(team.id)} titel={`${z.teamName} · Teamprofil öffnen`} testId="ssm-team-name">{z.teamName}</NamenLink>
       {z.isSelected ? <span className="ssn-mk du" title="Dein Team">Du</span> : null}
       {manager ? <span className="ssn-mk mensch" title={`Von ${manager} geführt`}>{manager.slice(0, 1)}</span> : null}
@@ -365,7 +366,7 @@ function vereinSpalten(ctx: SaisonKontext, extra: TabellenExtra): TSpalte[] {
 }
 
 export default function Tabelle({ ctx, extra, ansicht, wahlId }: { ctx: SaisonKontext; extra: TabellenExtra; ansicht: "sport" | "verein"; wahlId: string | null }) {
-  const [sort, setSort] = useState<Sort>({ k: "platz", d: 1 });
+  const [sort, setSort] = useSeitenStand<Sort>("saisonstand:tabelle:sort", { k: "platz", d: 1 });
   const spalten = useMemo(() => (ansicht === "sport" ? sportSpalten(ctx, extra) : vereinSpalten(ctx, extra)), [ctx, extra, ansicht]);
   const aktiv = spalten.find((s) => s.k === sort.k) ?? spalten[0]!;
   const zeilen = useMemo(() => sortiere(ctx.modell.teams, aktiv.wert, sort.k === aktiv.k ? sort.d : 1, (a, b) => a.platz - b.platz), [ctx.modell, aktiv, sort]);

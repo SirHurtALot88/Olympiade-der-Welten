@@ -40,6 +40,7 @@ import { zuHabenWochenSatz } from "@/lib/market/zu-haben";
 import { zuHabenAktivFuer } from "@/lib/resolve/zu-haben";
 
 import "./winterpause.css";
+import { SpielerLink, TeamLink } from "@/components/foundation/broadcast";
 
 // Nordlicht-Berge wie im Mockup (Herkunft: `public/sprites/welten/quellen.json`).
 const BERGE = "/sprites/welten/zf-frostpass/horizont.png";
@@ -421,7 +422,7 @@ export default function WinterpauseSeite(kontext: WochenSeitenProps) {
       <div key={nr} className={`wp-karte${fertigTon}${liegen.has(bahn.playerId) ? " is-liegt" : ""}`} data-bahn={bahn.playerId}>
         <div className="wp-karte__kopf">
           {bahn.klubIds.slice(0, 2).map((id) => (
-            <OptimizedMediaImage key={id} className="wp-logo" src={logo(id)} alt="" fallbackLabel="?" />
+            <TeamLink key={id} id={id} als="span" className="durch-link"><OptimizedMediaImage className="wp-logo" src={logo(id)} alt="" fallbackLabel="?" /></TeamLink>
           ))}
           <h3>{s.typ === "erledigt" ? s.titel : bahn.satz}</h3>
         </div>
@@ -505,7 +506,7 @@ export default function WinterpauseSeite(kontext: WochenSeitenProps) {
                 <ul>
                   {nachrichten.map((n) => (
                     <li key={n.id}>
-                      <OptimizedMediaImage className="wp-logo is-klein" src={logo(n.teamId)} alt="" fallbackLabel="?" />
+                      <TeamLink id={n.teamId} als="span" className="durch-link"><OptimizedMediaImage className="wp-logo is-klein" src={logo(n.teamId)} alt="" fallbackLabel="?" /></TeamLink>
                       <span>
                         {n.titel}
                         <small>{n.text}</small>
@@ -542,9 +543,9 @@ export default function WinterpauseSeite(kontext: WochenSeitenProps) {
               <ul className="wp-kleine-liste">
                 {brett.abgesagt.map((a) => (
                   <li key={a.angebotId}>
-                    <OptimizedMediaImage className="wp-logo is-klein" src={logo(a.klubId)} alt="" fallbackLabel="?" />
+                    <TeamLink id={a.klubId} als="span" className="durch-link"><OptimizedMediaImage className="wp-logo is-klein" src={logo(a.klubId)} alt="" fallbackLabel="?" /></TeamLink>
                     <span>
-                      {spieler(a.playerId)?.name}
+                      <SpielerLink id={a.playerId} als="span">{spieler(a.playerId)?.name}</SpielerLink>
                       <small>
                         {c(a.betrag)} bei Marktwert {c(spieler(a.playerId) ? marktwertFuer(gameState, spieler(a.playerId)!) : 0)}
                       </small>

@@ -67,9 +67,13 @@ Tutorial: Der Satz „Der erste Auftrag ist gratis, jeder weitere kostet je Spie
 „fehlt hier nicht noch die Scout Note von 1+ bis 6? wo aber natürlcih auch preis leistung etc berücksichtigt werden?“ und „stats >100 zu zeigen
 ist auch unseriös weil mehr als 100 ja nicht geht in einer diszi“.
 
-- **Note** (`lib/scouting/scout-plan-note.ts`, Spalte in der Mappe, groß im Spielerbericht): 35 % Stärke, 15 % Zukunft (Potenzial, nur bei
-  Jungen), 30 % Preis-Leistung (Gehalt und Marktwert, hoher Preis zählt auch für sich, seit 24.12. nur noch halb so stark), 20 % Bedarf und Fit; Abzug ab 32 Jahren. Zu teuer ist
-  höchstens eine 4, eine gemiedene Rasse höchstens eine 5, unter 20 % Wissen gibt es keine Note.
+- **Note** (`lib/scouting/scout-plan-note.ts`, Spalte in der Mappe, groß im Spielerbericht), seit 02.01. fester Maßstab je Klub: Stärke bis 45,
+  Nutzen im eigenen Kader bis 30, Zukunft bis 15, Kabine bis 10 Punkte, Abzug ab 32; feste Schwellen (`SCOUT_NOTE_SCHWELLEN`), nie ein Rang
+  innerhalb der Mappe. Der Preis zählt nicht mit, er steht daneben („Bezahlbar“). 1+ nur ab 50 % Wissen, Fit ab 0 und mit drei klar
+  verbesserten Disziplinen. Gemiedene Rasse höchstens eine 5, unter 20 % Wissen keine Note. Unter der Note steht der Grund.
+  Chris, 02.01.: „es gibt natürlich nur wenig Spieler, die wirklich mal eine 1 haben. Also es soll jetzt nicht sein, dass einfach nur der Best
+  Guess direkt eine 1+ kriegt und der Schlechteste hat eine 6. […] dass auch mal Spieler die Chance hat, eine 1+ für ein Team zu bekommen.
+  Das muss ja dann auch begründet sein.“
 - **Genau eine Note** (Chris, 22.12.: „ich will ne eindeutige note nciht 1-3^^ da muss der scout sich schon festlegen ich erwarte ja nichts
   perfektes“): nie ein Bereich, auf keiner Seite. Gerechnet aus dem, was der Scout zeigt, plus seinem persönlichen Irrtum
   (`lib/scouting/scout-irrtum.ts`: je Klub und Spieler fest, bis ±16 Notenpunkte, mit dem Wissen kleiner, bei 100 % null); daneben steht

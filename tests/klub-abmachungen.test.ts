@@ -14,7 +14,7 @@ const IDS = ["H-T", "C-K", "T-G", "M-M"];
 
 /** Vier Klubs mit je 13 Spielern; T-G (Mensch) und H-T sowie H-T und C-K sind befreundet. Vor dem ersten Spieltag. */
 function spielstand(extra: Record<string, unknown> = {}): GameState {
-  const players = IDS.flatMap((id) => Array.from({ length: 13 }, (_, i) => ({ id: `${id}-p${i}`, name: `${id}-p${i}`, marketValue: id === "T-G" ? 20 - i : 14 - i * 0.5, salary: 1 })));
+  const players = IDS.flatMap((id) => Array.from({ length: 13 }, (_, i) => ({ id: `${id}-p${i}`, name: `${id}-p${i}`, marketValue: id === "T-G" ? 20 - i : 14 - i * 0.5, salary: 1, disciplineRatings: { d1: id === "T-G" ? 90 - i : 70 - i } })));
   return {
     season: { id: "season-2", currentMatchday: 1, matchdayIds: ["md1", "md2", "md3"] },
     matchdayState: { matchdayId: "md1", status: "planning", pendingTeamIds: [] },

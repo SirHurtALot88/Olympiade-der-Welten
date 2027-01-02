@@ -6,6 +6,7 @@
  *
  * `null`, wenn die Sterne-Regel in dieser Saison nicht gilt (dann bleibt die Topf-Seite bzw. die alte Seite zustaendig).
  */
+import { SPONSOR_TOPF } from "@/lib/sponsors/sponsor-topf-modell";
 import { sponsorWartetAufDraft } from "@/lib/resolve/sponsor-nach-draft";
 import { treueSaisonsFuerMarke } from "@/lib/sponsors/sponsor-topf-eingaben";
 import { sponsorTreueAktivFuer } from "@/lib/resolve/sponsor-treue";
@@ -416,9 +417,18 @@ export function baueSterneUebersicht(gameState: GameState, teamId: string): Ster
       gebucht: stand1.gebucht,
       vergleich: [],
     };
+    // Bestfall der Farb-Partner: Erster in beiden Vertragsfarben (sonst laege der Stand heute ueber „Höchstens“).
+    const farbMax = r1(
+      farben
+        .filter((f) => vertragFarben.includes(f.farbe))
+        .reduce((sum, f) => {
+          const belegt = SPONSOR_TOPF.farbAnteile.slice(0, Math.max(1, f.teilnehmer || Math.max(2, Math.round(n / 2))));
+          return sum + (f.topf * belegt[0]!) / belegt.reduce((a, b) => a + b, 0);
+        }, 0),
+    );
     hochrechnung.vergleich = [
       { label: "Dein Vertrag", betrag: hochrechnung.summe, teile: [{ key: "garantie", betrag: garantieJahr }, { key: "variabel", betrag: hochrechnung.variabel }, { key: "ziel", betrag: zielHeute }, { key: "farbe", betrag: farbHeute }] },
-      { label: "Höchstens", betrag: r1(vertrag.maximum + t.treue + (ziel?.zielMax ?? 0)), teile: [{ key: "garantie", betrag: garantieJahr }, { key: "variabel", betrag: r1(vertrag.maximum - vertrag.garantie + (ziel?.zielMax ?? 0)) }] },
+      { label: "Höchstens", betrag: r1(vertrag.maximum + t.treue + (ziel?.zielMax ?? 0) + farbMax), teile: [{ key: "garantie", betrag: garantieJahr }, { key: "variabel", betrag: r1(vertrag.maximum - vertrag.garantie) }, { key: "ziel", betrag: ziel?.zielMax ?? 0 }, { key: "farbe", betrag: farbMax }] },
     ];
     if (k && !tv.sterne?.form) {
       // Was eine kleinere Marke mit Festvertrag gebracht haette (Vergleich, aus demselben Grundbetrag vor dem Sternfaktor).

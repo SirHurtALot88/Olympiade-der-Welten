@@ -97,7 +97,7 @@ Nur Spiele mit Kalender und eigene Teams; alle anderen behalten `HomeModern`. Zw
 
 ## Ansage vor dem Spieltag (P8, 27.12., `lib/ansage/ansage.ts`)
 
-Teil `ansage` der Regel `menschenRegel`, nur neue Spiele mit Kalender. Höchstens eine je Spieltag und Klub, freiwillig. Drei Vorschläge: eine der zwei Disziplinen „holen“ oder „X ist heute der Beste im Team“ (stärkster gesunder Spieler in den zwei Disziplinen, zählt nur bei Aufstellung).
+**Seit 02.01. in neuen Spielen durch die Herausforderungen ersetzt (`herausforderungen.md`).** Teil `ansage` der Regel `menschenRegel`, nur neue Spiele mit Kalender. Höchstens eine je Spieltag und Klub, freiwillig. Drei Vorschläge: eine der zwei Disziplinen „holen“ oder „X ist heute der Beste im Team“ (stärkster gesunder Spieler in den zwei Disziplinen, zählt nur bei Aufstellung).
 
 | Lage (Kaderstärke-Rang der Liga) | klappt: Fans / Moral | schief: Fans / Moral |
 |---|---|---|

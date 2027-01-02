@@ -102,8 +102,16 @@
 .kakte-tickt { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.25em 0.8em; margin: 0; }
 .kakte-tickt dt { color: var(--bc-stumm); font-weight: 700; }
 .kakte-tickt dd { margin: 0; }
-.kakte-abgeben li { display: flex; justify-content: space-between; gap: 0.8em; padding: 0.25em 0; border-bottom: 1px solid var(--bc-linie); }
-.kakte-abgeben span { color: var(--bc-leise); white-space: nowrap; }
+.kakte-abgeben li { display: flex; align-items: center; flex-wrap: wrap; gap: 0.4em 0.7em; padding: 0.4em 0; border-bottom: 1px solid var(--bc-linie); }
+.kakte-gesicht { width: 3em; height: 3em; flex: none; border-radius: 0.4em; object-fit: cover; object-position: top; }
+span.kakte-gesicht { display: grid; place-items: center; background: var(--bc-flaeche-2); }
+.kakte-wer { flex: 1 1 11em; min-width: 0; display: flex; flex-direction: column; }
+.kakte-achsen { display: flex; flex-wrap: wrap; gap: 0 0.7em; color: var(--bc-stumm); font-size: 0.85em; }
+.kakte-achsen span { white-space: nowrap; }
+.kakte-achsen i { font-style: normal; font-weight: 700; color: var(--bc-leise); }
+.kakte-preis { display: flex; flex-direction: column; align-items: flex-end; white-space: nowrap; font-weight: 700; }
+.kakte-preis small { color: var(--bc-stumm); font-weight: 400; font-size: 0.8em; }
+.kakte .kakte-knopf.klein { padding: 0.35em 0.7em; }
 .kakte-klingelt { font-style: normal; font-size: 0.8em; font-weight: 700; color: #1a1408; background: var(--bc-gold); border-radius: 0.3em; padding: 0.05em 0.45em; white-space: nowrap; }
 .kakte-anruf { display: flex; flex-direction: column; gap: 0.35em; border: 1px solid var(--bc-gold); border-radius: 0.5em; padding: 0.6em 0.8em; background: rgba(240, 195, 90, 0.1); }
 .kakte-anruf > div { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5em; }

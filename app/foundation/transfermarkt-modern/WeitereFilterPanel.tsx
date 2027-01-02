@@ -10,6 +10,7 @@ import {
   type GeschlechtKey,
   type WeitereFilter,
 } from "@/lib/market/transfermarkt-weitere-filter";
+import { ALTER_STUFEN } from "@/lib/market/spieler-filter";
 import { KuerzelHover, kuerzelTitel } from "@/components/ui/GameTerm";
 import { TRANSFERMARKT_ATTRIBUTE_KEYS, TRANSFERMARKT_ATTRIBUTE_META } from "@/lib/market/transfermarkt-attribute-filter";
 import type { MarktAchse } from "@/lib/market/transfermarkt-sicht";
@@ -106,7 +107,9 @@ export function GeschlechtChips({ filter, onChange }: { filter: WeitereFilter; o
 }
 
 /** Die aufklappbaren Standardfilter des Transfermarkts: Marktwert, Gehalt, Value, Kartenfarbe, Mindestnote je Attribut. */
-export default function WeitereFilterPanel({ filter, onChange, ohneGeschlecht = false, alsZahl = false }: { filter: WeitereFilter; onChange: (f: WeitereFilter) => void; ohneGeschlecht?: boolean; /** Scouting-Spannen: Mindestwert als Zahl statt Note F bis S+. */ alsZahl?: boolean }) {
+export default function WeitereFilterPanel({ filter, onChange, ohneGeschlecht = false, alsZahl = false, rassen = [] }: { filter: WeitereFilter; onChange: (f: WeitereFilter) => void; ohneGeschlecht?: boolean; /** Scouting-Spannen: Mindestwert als Zahl statt Note F bis S+. */ alsZahl?: boolean; /** Die Rassen der Liste (Chips „Rasse“). */ rassen?: string[] }) {
+  const alterAktiv = filter.alter ?? [];
+  const rassenAktiv = filter.rassen ?? [];
   return (
     <div className="fl" style={{ flexWrap: "wrap", whiteSpace: "normal", overflow: "visible", rowGap: "calc(.4 * var(--u))" }} data-testid="tm-weitere-panel">
       <span className="gk">Kartenfarbe</span>
@@ -126,6 +129,24 @@ export default function WeitereFilterPanel({ filter, onChange, ohneGeschlecht = 
         );
       })}
       {ohneGeschlecht ? null : <GeschlechtChips filter={filter} onChange={onChange} />}
+      <span className="gk">Alter</span>
+      {ALTER_STUFEN.map((a) => {
+        const an = alterAktiv.includes(a.id);
+        return (
+          <button type="button" key={a.id} className={`fc${an ? " an" : ""}`} aria-pressed={an} data-testid={`tm-alter-${a.id}`} onClick={() => onChange({ ...filter, alter: an ? alterAktiv.filter((x) => x !== a.id) : [...alterAktiv, a.id] })}>
+            {a.label}
+          </button>
+        );
+      })}
+      {rassen.length > 0 ? <span className="gk">Rasse</span> : null}
+      {rassen.map((r) => {
+        const an = rassenAktiv.includes(r);
+        return (
+          <button type="button" key={r} className={`fc${an ? " an" : ""}`} aria-pressed={an} onClick={() => onChange({ ...filter, rassen: an ? rassenAktiv.filter((x) => x !== r) : [...rassenAktiv, r] })}>
+            {r}
+          </button>
+        );
+      })}
       <span className="gk">Marktwert</span>
       <ZahlFeld wert={filter.mwMin} onChange={(w) => onChange({ ...filter, mwMin: w })} label="Marktwert mindestens" platz="von" />
       <ZahlFeld wert={filter.mwMax} onChange={(w) => onChange({ ...filter, mwMax: w })} label="Marktwert höchstens" platz="bis" />

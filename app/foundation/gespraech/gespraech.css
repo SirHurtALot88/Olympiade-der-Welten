@@ -89,3 +89,5 @@
 .gz .gz-szene { margin: 0.9em 1.1em 0; color: var(--bc-leise); font-size: 1.1em; line-height: 1.35; }
 .gz .gz-option small.gz-satz { font-style: italic; }
 .gz .gz-reaktion { font-size: 1.3em; line-height: 1.35; }
+/* Bild-Link ins Profil (02.01.): der Link hat keinen eigenen Kasten, das Bild liegt wie vorher. */
+.bc-name.durch-link { display: contents !important; }

@@ -10,9 +10,11 @@
  */
 import { grundGehaltFuer } from "@/lib/contracts/grund-gehalt";
 import { draftGehaltSpanneVon } from "@/lib/draft/draft-gehalt-anzeige";
-import type { GameState, Player, ScoutAuftragAchse, ScoutProfilAlter, ScoutProfilSuche } from "@/lib/data/olyDataTypes";
+import type { GameState, Player, ScoutAuftragAchse, ScoutProfilSuche } from "@/lib/data/olyDataTypes";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import { staerkeSkalaFuer } from "@/lib/foundation/spielerprofil-potenzial-modell";
+import { ALTER_STUFEN, passtStamm } from "@/lib/market/spieler-filter";
+import { vereinJeSpieler } from "@/lib/scouting/scout-verein";
 import { buildTransfermarktRosterTokenCounts, calculateTransfermarktFit, hasMercenaryTrait } from "@/lib/market/transfermarkt-fit";
 import { marktwertAnzeigeVon, type MwAnzeige } from "@/lib/marktwert/marktwert-anzeige";
 import { marktwertFuer } from "@/lib/marktwert/marktwert-spielstand";
@@ -28,13 +30,7 @@ import { SCOUT_ACHSEN_DISZIPLINEN } from "@/lib/scouting/scout-sicht";
 import { spielerSpannen, type Spanne } from "@/lib/scouting/scout-spanne";
 import { matrixStandFuer } from "@/lib/player-generator/matrix-stand";
 
-export const SCOUT_PROFIL_ALTER: ReadonlyArray<{ id: ScoutProfilAlter; label: string; von: number; bis: number }> = [
-  { id: "u21", label: "U21", von: 0, bis: 20 },
-  { id: "21-23", label: "21–23", von: 21, bis: 23 },
-  { id: "24-27", label: "24–27", von: 24, bis: 27 },
-  { id: "28-31", label: "28–31", von: 28, bis: 31 },
-  { id: "ue32", label: "Ü32", von: 32, bis: 999 },
-];
+export const SCOUT_PROFIL_ALTER = ALTER_STUFEN;
 
 export const SCOUT_PROFIL_ACHSEN: readonly ScoutAuftragAchse[] = ["pow", "spe", "men", "soc"];
 
@@ -51,6 +47,7 @@ export type ScoutEindruck = {
   gehalt: number;
   fit: number | null;
   soeldner: boolean;
+  vereinslos: boolean;
 };
 
 export type ScoutProfilFeld = {
@@ -139,6 +136,7 @@ export function scoutProfilFeld(gameState: GameState, teamId: string): ScoutProf
 
   const skala = staerkeSkalaFuer(gameState);
   const fit = fitRechner(gameState, teamId);
+  const vereine = vereinJeSpieler(gameState);
   const karte = new Map<string, ScoutEindruck>();
 
   const achsenDisziplinen = (Object.entries(SCOUT_ACHSEN_DISZIPLINEN) as Array<[ScoutAuftragAchse, string]>).map(
@@ -170,6 +168,7 @@ export function scoutProfilFeld(gameState: GameState, teamId: string): ScoutProf
         }
         return potenzialMitte;
       },
+      vereinslos: !vereine.has(player.id),
       achsen: Object.fromEntries(Object.entries(spannen.achsen).map(([achse, s]) => [achse, mitte(s)!])),
       disziplinen: Object.fromEntries(Object.entries(spannen.disziplinen).map(([id, s]) => [id, mitte(s)!])),
       get mw() {
@@ -244,7 +243,7 @@ const irgendeins = <T,>(liste: readonly T[] | undefined, pruefe: (x: T) => boole
 export function passtInsProfil(feld: ScoutProfilFeld, profil: ScoutProfilSuche, player: Player): boolean {
   if (profil.klassen && profil.klassen.length > 0 && !profil.klassen.includes(player.className)) return false;
   const e = feld.eindruck(player);
-  if (!irgendeins(profil.alter, (id) => { const band = SCOUT_PROFIL_ALTER.find((b) => b.id === id); return !!band && e.alter != null && e.alter >= band.von && e.alter <= band.bis; })) return false;
+  if (!passtStamm({ alter: e.alter, geschlecht: player.gender, rasse: player.race, vereinslos: e.vereinslos }, profil)) return false;
   if (profil.mwVon != null && e.mw < profil.mwVon) return false;
   if (profil.mwBis != null && e.mw > profil.mwBis) return false;
   if (profil.gehaltBis != null && e.gehalt > profil.gehaltBis) return false;

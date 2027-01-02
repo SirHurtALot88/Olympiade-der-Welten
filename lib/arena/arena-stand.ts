@@ -27,6 +27,7 @@ import { arenaStartAusTabelle } from "@/lib/arena/arena-start-tabelle";
 import { arenaSpreizungFuer } from "@/lib/resolve/arena-spreizung";
 import { arenaStartTabelleFuer } from "@/lib/resolve/arena-start";
 import { fanEinnahmenFaktorFuer } from "@/lib/resolve/einnahmen-fans";
+import { topstarFansAktivFuer } from "@/lib/resolve/topstar-fans";
 import {
   DAUERKARTEN_ANTEIL,
   EINS_PLAETZE,
@@ -59,6 +60,7 @@ import {
   sternGewicht,
   startStadionPlaetze,
   startStadionSchritte,
+  topstarZuschlag,
   wendeFanGruendeAn,
 } from "@/lib/arena/fan-modell";
 import {
@@ -69,6 +71,7 @@ import {
   type ArenaHeimspiel,
   type ArenaPlaetze,
   type ArenaTeamStand,
+  type ArenaTopstarStand,
   type DauerkartenStufe,
 } from "@/lib/arena/arena-typen";
 
@@ -276,6 +279,21 @@ export function kaderDifferenz(gameState: GameState, teamId: string, alt: Record
   return { kader, gruende };
 }
 
+/** Die Stammfans: Fanbasis ohne den Topstar-Zuschlag (ohne Regel gleich der Fanbasis). Grundlage von Saisonstart, Anker, Gruenden und KI-Trend. */
+export function ohneTopstar(stand: Pick<ArenaTeamStand, "fanbasis" | "topstar">): number {
+  return stand.fanbasis / (1 + (stand.topstar?.bonus ?? 0));
+}
+
+/** Wer den Zuschlag bewegt hat, fuer die Zeile des Spieltags. */
+function topstarGrundLabel(alt: ArenaTopstarStand | undefined, neu: ArenaTopstarStand | undefined): string {
+  const vorher = new Set((alt?.stars ?? []).map((s) => s.id));
+  const nachher = new Set((neu?.stars ?? []).map((s) => s.id));
+  const dazu = (neu?.stars ?? []).filter((s) => !vorher.has(s.id)).map((s) => s.n);
+  const weg = (alt?.stars ?? []).filter((s) => !nachher.has(s.id)).map((s) => s.n);
+  const teile = [dazu.length ? `Topstar ${dazu.join(", ")}` : "", weg.length ? `Topstar ${weg.join(", ")} weg` : ""].filter(Boolean);
+  return teile.join(", ") || "Topstars im Kader";
+}
+
 export type SaisonendeErfolg = { rangAnteil: number | null; titel: boolean; aufgestiegen: boolean; abgestiegen: boolean };
 
 /** Der Stand der Fans fuer die naechste Saison: Plaetze, Fanbasis und Stimmung ruecken nach, die Saison-Listen beginnen neu. */
@@ -301,29 +319,33 @@ export function arenaStandFuerSaisonwechsel(
       s -= 10;
   }
   // FAN-MODELL ORGANISCH (23.11.): der grosse Schritt am Saisonende (Platz, Platz gegen Erwartung, Titel, Auf- und Abstieg), in der Saison-Schranke.
-  const fanStart = alt.fanStart ?? alt.fanbasis;
+  const stammfans = ohneTopstar(alt);
+  const fanStart = alt.fanStart ?? stammfans;
   const rangAnteil = erfolg?.rangAnteil ?? (endRang ? anteilVonRang(endRang.rang, endRang.n) : null);
   const gruende = fanGruendeSaisonende({
-    fanbasis: alt.fanbasis,
+    fanbasis: stammfans,
     rangAnteil,
     erwartungAnteil: alt.erwartung ?? null,
     titel: erfolg?.titel ?? endRang?.rang === 1,
     aufgestiegen: erfolg?.aufgestiegen ?? false,
     abgestiegen: erfolg?.abgestiegen ?? false,
   });
-  const w = wendeFanGruendeAn(alt.fanbasis, fanStart, gruende);
-  const fanbasis = Math.round(w.fanbasis);
+  const w = wendeFanGruendeAn(stammfans, fanStart, gruende);
+  const stamm = Math.round(w.fanbasis);
+  // Der Topstar-Zuschlag wandert mit in die neue Saison und steht dort als eigener Posten der Bilanz.
+  const bonus = alt.topstar?.bonus ?? 0;
+  const fanbasis = Math.round(stamm * (1 + bonus));
   return {
     ...alt,
     seasonId: naechsteSaisonId,
     fanbasis,
-    fanStart: fanbasis,
-    fanAnker: Math.round(ankerNachSaison(alt.fanAnker ?? fanStart, fanbasis)),
+    fanStart: stamm,
+    fanAnker: Math.round(ankerNachSaison(alt.fanAnker ?? fanStart, stamm)),
     fanBilanzVorsaison: fanBilanzAddiere(alt.fanBilanz, w.gruende),
-    fanBilanz: [],
+    fanBilanz: fanbasis === stamm ? [] : [{ id: "topstar", label: "Topstars im Kader", delta: fanbasis - stamm }],
     fanLetzte: { tag: 0, seasonId: naechsteSaisonId, delta: Math.round(fanbasis - alt.fanbasis), gruende: w.gruende.map((g) => ({ ...g, delta: Math.round(g.delta * 10) / 10 })) },
-    fanVerlauf: [fanbasis],
-    fanTrendVorsaison: fanStart > 0 ? (fanbasis - fanStart) / fanStart : 0,
+    fanVerlauf: [stamm],
+    fanTrendVorsaison: fanStart > 0 ? (stamm - fanStart) / fanStart : 0,
     erwartung: undefined,
     stimmung: Math.min(100, Math.max(0, 50 + 0.5 * (s - 50))),
     serie: 0,
@@ -686,13 +708,19 @@ export function bereiteArenaBuchung(gameState: GameState, matchdayId: string, in
     const neueSaison = stand.erwartung === undefined;
     const erwartung = stand.erwartung ?? kaderStaerken(gameState).get(teamId) ?? 0.5;
     const diff = kaderDifferenz(gameState, teamId, stand.kader, neueSaison, stand.massstab);
-    const fanStart = stand.fanStart ?? stand.fanbasis;
+    // TOPSTAR-ZUSCHLAG (Regel `topstarFans`): Saisonstart, Anker und Fan-Gruende rechnen mit den Stammfans OHNE Zuschlag; der Zuschlag kommt obendrauf
+    // und ist ein eigener Posten (Aenderung des Zuschlags in Fans). Beim Abgang eines Stars oder beim Rueckweg verschwindet er so exakt.
+    const stammfans = ohneTopstar(stand);
+    const topstar = topstarFansAktivFuer(gameState, matchdayId) ? topstarZuschlag(diff.kader) : undefined;
+    const fanStart = stand.fanStart ?? stammfans;
     const gruende = [
-      ...fanGruendeSpieltag({ fanbasis: stand.fanbasis, anker: stand.fanAnker ?? stand.fanbasis, deltaPunkte: fixture ? delta : null, erwartetePunkte: erwartetePunkteJeSpieltag(erwartung), serie, schwundFaktor: fanSchwundFaktor(gameState, teamId) }),
+      ...fanGruendeSpieltag({ fanbasis: stammfans, anker: stand.fanAnker ?? stammfans, deltaPunkte: fixture ? delta : null, erwartetePunkte: erwartetePunkteJeSpieltag(erwartung), serie, schwundFaktor: fanSchwundFaktor(gameState, teamId) }),
       ...diff.gruende,
     ];
-    const fan = wendeFanGruendeAn(stand.fanbasis, fanStart, gruende);
-    const fanbasis = fan.fanbasis;
+    const fan = wendeFanGruendeAn(stammfans, fanStart, gruende);
+    const fanbasis = fan.fanbasis * (1 + (topstar?.bonus ?? 0));
+    const zuschlagDelta = fanbasis - fan.fanbasis - (stand.fanbasis - stammfans);
+    const gebucht = Math.abs(zuschlagDelta) < 1e-9 ? fan.gruende : [{ id: "topstar", label: topstarGrundLabel(stand.topstar, topstar), delta: zuschlagDelta }, ...fan.gruende];
     const verlauf = [...(stand.fanVerlauf ?? [Math.round(stand.fanbasis)])];
     while (verlauf.length < index) verlauf.push(verlauf[verlauf.length - 1] ?? Math.round(stand.fanbasis));
     verlauf[index] = Math.round(fanbasis);
@@ -702,11 +730,12 @@ export function bereiteArenaBuchung(gameState: GameState, matchdayId: string, in
       serie,
       fanbasis,
       fanStart,
-      fanAnker: stand.fanAnker ?? stand.fanbasis,
+      fanAnker: stand.fanAnker ?? stammfans,
+      topstar,
       erwartung,
       kader: diff.kader,
-      fanBilanz: fanBilanzAddiere(stand.fanBilanz, fan.gruende),
-      fanLetzte: { tag: index, seasonId, delta: fanbasis - stand.fanbasis, gruende: fan.gruende.map((g) => ({ ...g, delta: Math.round(g.delta * 10) / 10 })).filter((g) => Math.abs(g.delta) >= 0.5) },
+      fanBilanz: fanBilanzAddiere(stand.fanBilanz, gebucht),
+      fanLetzte: { tag: index, seasonId, delta: fanbasis - stand.fanbasis, gruende: gebucht.map((g) => ({ ...g, delta: Math.round(g.delta * 10) / 10 })).filter((g) => Math.abs(g.delta) >= 0.5) },
       fanVerlauf: verlauf,
       punkte: punkteJetzt,
       stand: index,

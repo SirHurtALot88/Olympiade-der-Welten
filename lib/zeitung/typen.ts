@@ -4,7 +4,8 @@
  */
 
 /** Ein Textstueck: Klartext oder ein anklickbarer Spieler- bzw. Klubname. */
-export type Stueck = string | { art: "spieler" | "klub"; id: string; name: string };
+export type Stueck = string | { art: "spieler" | "klub"; id: string; name: string; /** Klubkuerzel hinter einem Spielernamen. */ kuerzel?: string; /** Karte beim Drueberfahren (nur Geschichten). */ info?: NamenInfo };
+export type NamenInfo = { klasse: string | null; verein: string | null; bild: string | null; initialen: string };
 export type Text = Stueck[];
 
 /** Sieben Plaetze der Seite (Abschnitt 9.1): Aufmacher, Tabelle, Mitte, Geruechte, Welt, Kasten, Kurz notiert. H = volle Breite (Draft-Ausgabe). */
@@ -22,8 +23,8 @@ export type Inhalt = {
   titel: Text;
   text: Text[];
   unter?: Text;
-  /** Wer ist das? Die Kurzzeile aus der Spielergeschichte, nur im Aufmacher über einen Spieler. */
-  lore?: string;
+  /** Wer ist das? Aus der Spielergeschichte, mit anklickbaren Namen; gedruckt nur im grossen Aufmacher. */
+  lore?: Text;
   zitat?: { text: string; von: Text };
   bild?: Bild;
   knopf?: Knopf;
@@ -40,7 +41,22 @@ export type Inhalt = {
   warum?: WarumKasten;
   /** Kasten unter der Tabelle („Aus Liga 2“). */
   kasten?: { titel: string; text: Text; bild?: Bild };
+  /** Warum gerade diese Partie bzw. Meldung: eine Zeile unter der Ueberschrift. */
+  grund?: Text;
+  /** Zwei Wappen mit Ergebnis (Spiel des Tages). */
+  duell?: { a: WegKlub; b: WegKlub; stand: string };
+  /** Von-nach-Kasten eines Wechsels. */
+  weg?: { von: WegKlub; zu: WegKlub; preis: string };
+  /** Balkenvergleich (teuerste Wechsel). */
+  balken?: { titel: string; zeilen: Array<{ name: Text; wert: string; anteil: number; jetzt?: boolean }> };
+  /** Zusaetzliche Angaben fuer den Textschreiber (nur Server, nicht Anzeige). */
+  fakten?: Fakt[];
 };
+
+export type WegKlub = { id: string; name: string; logo: string | null; zusatz?: string };
+
+/** Ein belegter Satzbaustein ohne Satz: `feld` = was, `wert` = die Zahl bzw. der Name. Nur oeffentliche Werte. */
+export type Fakt = { feld: string; wert: string };
 
 export type WarumKastenZeile = {
   name: string;
@@ -85,7 +101,40 @@ export type AusgabeArt = "draft" | "normal" | "halbzeit" | "saisonende";
 /** Eine eingefrorene Ausgabe im Spielstand (`seasonState.zeitungsArchiv`): so bleibt sie, wie sie erschienen ist. */
 export type ZeitungsArchivEintrag = { seasonId: string; nr: number; meldungen: Meldung[] };
 
+/** Die festen Innenseiten (02.01.): alles aus gebuchten Zahlen zum Spieltag der Ausgabe, ohne eingefrorenen Inhalt. */
+export type BlattSpieler = { id: string; name: string; kuerzel?: string; bild: Bild };
+export type BlattKlub = { id: string; name: string; logo: string | null };
+export type Blatt = {
+  tabellen: Array<{ liga: number | null; zeilen: Array<BlattKlub & { rang: number; punkte: number; sprung: number }> }>;
+  ergebnisse: Array<{ liga: number | null; paarungen: Array<{ a: BlattKlub; b: BlattKlub; stand: string }> }>;
+  beste: Array<BlattSpieler & { klub: BlattKlub; pp: number }>;
+  markt: {
+    anzahl: number;
+    summe: number;
+    ausland: number;
+    zeilen: Array<{ spieler: BlattSpieler; von: BlattKlub | null; zu: BlattKlub & { land: string | null }; tag: number; betrag: number; neu: boolean }>;
+    abgeber: Array<BlattKlub & { summe: number }>;
+    gebaut: Text[];
+  };
+  welt: {
+    ligen: Array<{ land: string; zeilen: Array<BlattKlub & { punkte: number; rang: number; sprung: number }> }>;
+    besten: Array<BlattSpieler & { pp: number }>;
+    /** `spieler`: die zehn teuersten Wechsel dorthin (Abloese), fuer das Hover. */
+    ziele: Array<{ land: string; anzahl: number; spieler: Array<{ id: string; name: string; abloese: number }> }>;
+  };
+  menschen: {
+    verletzte: number;
+    /** `dauer`: Restdauer als fertiger Text, Spanne wie im Postfach („12 bis 20 Spieltage“). */
+    laengste: Array<{ spieler: BlattSpieler; klub: BlattKlub; dauer: string }>;
+    trainer: Text | null;
+  };
+  morgen: { titel: Text; text: Text[]; disziplinen: string } | null;
+  /** Nach einem Transferfenster: was wirklich gewechselt hat. */
+  extrablatt: { zeilen: Blatt["markt"]["zeilen"]; gewinner: Array<BlattKlub & { summe: number }>; verlierer: Array<BlattKlub & { summe: number }>; rekord: Text | null } | null;
+};
+
 export type Ausgabe = {
+  blatt?: Blatt;
   art: AusgabeArt;
   /** Spieltag, nach dem die Halbzeit-Sonderausgabe erscheint. */
   halbzeit: number;

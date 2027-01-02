@@ -168,6 +168,11 @@ describe("alter Eintrag „Verletzter Spieler“: rot nur, wenn der Verletzte in
   it("ohne Einsatzliste hält die Karte nicht auf (die fehlende Liste meldet sich selbst)", () => {
     expect(alt(aelter())?.severity).toBe("info");
   });
+  it("die Kennung bleibt über die Spieltage gleich, gelesen bleibt damit gelesen (02.01.)", () => {
+    const spaeter = aelter();
+    spaeter.matchdayState = { ...spaeter.matchdayState, matchdayId: "s-md-4" };
+    expect(alt(spaeter)?.itemId).toBe(alt(aelter())?.itemId);
+  });
   it("Verletzter in der Einsatzliste: kritisch; Einsatzliste ohne ihn: Info", () => {
     const mit = aelter();
     mit.seasonState.lineupDrafts = [entwurf("p-verletzt")] as never;

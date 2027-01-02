@@ -32,6 +32,7 @@ import { vermittlerAktiv } from "@/lib/market/spielervermittler";
 import { betragC, de } from "./tm-format";
 import { AbschiedZeile, boardBilanzZahlen, KaderraengeWennErGeht, useVerkaufsKontext, VerkaufsSpielerSpalte } from "./verkaufs-kontext";
 import "./transfermarkt-modern.css";
+import { SpielerLink } from "@/components/foundation/broadcast";
 
 /**
  * VERKAUFS-EINSCHÄTZUNG (neu gebaut 07.12., Stil des Verkaufsfensters; Quelle der Aufgabe: Liste 29.11. „Verkaufs-Einschätzung noch im
@@ -122,7 +123,7 @@ export function VerkaufsEinschaetzungFenster({
         <div className="dlg ve-fenster" ref={rahmenRef} onClick={(e) => e.stopPropagation()}>
           <div className="dk">
             <em>Verkaufs-Einschätzung</em>
-            <h2>{subject.playerName}</h2>
+            <h2><SpielerLink id={subject.playerId} als="span">{subject.playerName}</SpielerLink></h2>
             <span className="sp" />
             <div className="schritte"><span className="an">Nur ansehen · nichts wird gebucht</span></div>
             <button type="button" className="zu" onClick={onClose} aria-label="Schließen" title="Schließen (Esc)">×</button>

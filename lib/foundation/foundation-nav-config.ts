@@ -12,7 +12,8 @@ export type FoundationNavItem = {
   id: FoundationViewId;
   label: string;
   tooltip: string;
-  icon?: string;
+  /** Eine kurze Zeile im aufgeklappten Bereich, wenn es keine aktuelle Zahl gibt. */
+  kurz: string;
   /**
    * Kleine Kennzeichnung hinter dem Label (z. B. "Test"). Nur Anzeige in der Sidebar — das Label
    * selbst bleibt unverändert, weil Breadcrumb und Inbox-Zielnamen es als Ansichtsnamen lesen.
@@ -21,8 +22,10 @@ export type FoundationNavItem = {
 };
 
 export type FoundationNavGroup = {
-  id: "matchday" | "team" | "club" | "market" | "league" | "system";
+  id: "today" | "matchday" | "squad" | "market" | "club" | "league" | "system";
   label: string;
+  /** Die Frage, die der Bereich beantwortet; Überschrift im aufgeklappten Feld. */
+  frage: string;
   items: FoundationNavItem[];
 };
 
@@ -32,106 +35,116 @@ export type FoundationNavGroup = {
  */
 export const NUR_ENTWICKLER_ANSICHTEN: ReadonlySet<string> = new Set(["generator", "battleArena", "seasonPreview"]);
 
+/**
+ * „Vorstand“ ist der Office-Reiter der Startseite und keine eigene Ansicht; die Adresse `?view=hq` führt ohnehin dorthin.
+ * Die Leiste öffnet für diesen Punkt das Office (`onOpenOffice`).
+ */
+export const VORSTAND_PUNKT: FoundationViewId = "hq";
+
+// Menü in sechs Bereichen (Chris, 2.1.): Heute, Spieltag, Mannschaft, Markt, Verein, Liga, dazu das Zahnrad „Hilfe“.
 export const FOUNDATION_NAV_GROUPS: FoundationNavGroup[] = [
+  {
+    id: "today",
+    label: "Heute",
+    frage: "Was ist los, was muss ich tun?",
+    items: [
+      { id: "homeV2", label: "Start", kurz: "Dein Überblick", tooltip: "Manager-Dashboard mit KPIs, Top-Spielern und Flow." },
+      { id: "inboxV2", label: "Postfach", kurz: "Briefe und Aufgaben", tooltip: "Offene Aufgaben & Warnungen für dein Team." },
+      // Der Arenabote (22.12.): die Liga-Zeitung zum gerade gewerteten Spieltag.
+      { id: "zeitung", label: "Arenabote", kurz: "Die Zeitung der Liga", tooltip: "Der Arenabote: die Liga-Zeitung nach jedem Spieltag." },
+    ],
+  },
   {
     id: "matchday",
     label: "Spieltag",
+    frage: "Wie gewinne ich das nächste Spiel?",
     items: [
-      { id: "homeV2", label: "Start", tooltip: "Manager-Dashboard mit KPIs, Top-Spielern und Flow.", icon: "⌂" },
-      { id: "inboxV2", label: "Inbox", tooltip: "Offene Aufgaben & Warnungen für dein Team.", icon: "✉" },
-      // Spielplan zur Spieltagsfolge (21.11.): erst sehen, was wann läuft, dann aufstellen, spielen, auswerten.
+      { id: "lineup", label: "Taktik", kurz: "Aufstellung und Formkarten", tooltip: "Spieler setzen, Formkarten, Form-Bilanz und Team-Taktik — Focus Mode." },
+      { id: "matchdayArena", label: "Arena", kurz: "Die Spiele ansehen", tooltip: "Spieltag live: Disziplinen mit echten Save-Werten (Wert/Fatigue/Form) durchspielen." },
+      { id: "nachDemSpieltag", label: "Ergebnis", kurz: "Wertung und die Besten", tooltip: "Nach dem Spieltag: die Besten, Form und Moral, Tageswertung." },
       {
         id: "diszis",
         label: "Spielplan",
+        kurz: "Wann läuft was",
         tooltip: "Saison-Spielplan: welche Disziplinen an welchem Spieltag laufen — farbcodiert nach Achse.",
-        icon: "≣",
       },
-      // Saisonstand nach dem Spielplan (18.12.): erst was wann läuft, dann wo man steht.
-      { id: "seasonV2", label: "Saisonstand", tooltip: "Tabelle, Cards und Teamstärken.", icon: "▤" },
-      // Der Arenabote (22.12.): die Liga-Zeitung zum gerade gewerteten Spieltag, nach der Tabelle zu lesen.
-      { id: "zeitung", label: "Zeitung", tooltip: "Der Arenabote: die Liga-Zeitung nach jedem Spieltag.", icon: "▧" },
-      { id: "lineup", label: "Taktik", tooltip: "Spieler setzen, Formkarten, Form-Bilanz und Team-Taktik — Focus Mode.", icon: "▣" },
-      { id: "matchdayArena", label: "Arena", tooltip: "Spieltag live: Disziplinen mit echten Save-Werten (Wert/Fatigue/Form) durchspielen.", icon: "◉" },
     ],
   },
   {
-    id: "team",
-    label: "Team",
+    id: "squad",
+    label: "Mannschaft",
+    frage: "Wie mache ich meine Leute besser?",
     items: [
-      { id: "teams", label: "Team", tooltip: "Kader, Depth Chart, Verträge und Teamdetails.", icon: "◈" },
-      { id: "players", label: "Spieler", tooltip: "Spieler suchen und Profil öffnen.", icon: "◎" },
-      { id: "trainingCompact", label: "Training", tooltip: "Trainingssteuerung pro Spieler.", icon: "↑" },
-      // Ausrüstung (22.11., Phase 1a): Lager, Truhen, Ruhm. Eigene Seite im neuen Stil, Mockup zwischen-den-spieltagen-22-11.html.
-      { id: "ausruestung", label: "Ausrüstung", tooltip: "Lager, Truhen und Ruhm: Beute aus Punkten, Gegenstände mit Affixen.", icon: "⚒" },
-    ],
-  },
-  // Verein (18.12.): alles, womit man den Klub als Unternehmen führt. Der Punkt „Office“ ist kein
-  // Nav-Eintrag mit eigener Ansicht (er öffnet den Office-Reiter im Home) und wird von der Sidebar
-  // über `onOpenOffice` als erster Punkt dieser Gruppe gezeichnet.
-  {
-    id: "club",
-    label: "Verein",
-    items: [
-      { id: "trainingV2", label: "Gebäude", tooltip: "Facilities, Upgrade und Wirkung.", icon: "▦" },
-      { id: "marketing", label: "Marketing", tooltip: "Wer wirbt, warum, und wie viel davon bleibt beim Team: dein Kader und deine Fans.", icon: "☆" },
-      { id: "prize", label: "Sponsoren", tooltip: "Sponsor-Vertrag wählen und Saisonfinanzen prüfen.", icon: "$" },
-      { id: "finances", label: "Finanzen", tooltip: "Einnahmen, Ausgaben und GuV deines Teams.", icon: "€" },
-      ...(CREDITS_TAB_ENABLED
-        ? [{ id: "credits", label: "Kredite", tooltip: "Kreditrahmen, laufende Kredite und Angebote.", icon: "₤" } as FoundationNavItem]
-        : []),
+      { id: "teams", label: "Kader", kurz: "Auch Verträge und Depth Chart", tooltip: "Kader, Depth Chart, Verträge und Teamdetails." },
+      { id: "trainingCompact", label: "Training", kurz: "Plan und Belastung", tooltip: "Trainingssteuerung pro Spieler." },
+      // Ausrüstung (22.11., Phase 1a): Lager, Truhen, Ruhm.
+      { id: "ausruestung", label: "Ausrüstung", kurz: "Lager, Truhen und Ruhm", tooltip: "Lager, Truhen und Ruhm: Beute aus Punkten, Gegenstände mit Affixen." },
     ],
   },
   {
     id: "market",
     label: "Markt",
+    frage: "Wen hole ich, wen gebe ich ab?",
     items: [
-      { id: "marketV2", label: "Transfermarkt", tooltip: "Kaufen, verkaufen und verhandeln.", icon: "⇄" },
+      { id: "marketV2", label: "Transfermarkt", kurz: "Kaufen und verkaufen", tooltip: "Kaufen, verkaufen und verhandeln." },
+      { id: "scoutingCenterV2", label: "Scouting", kurz: "Aufträge und Merkliste", tooltip: "Reports, Watchlist und Empfehlungen." },
       // Klub-Akte (27.12., KM1): wie die Manager zu uns stehen und was bei ihnen hängen geblieben ist.
-      { id: "klubAkte", label: "Klub-Akte", tooltip: "Wie die anderen Klubs zu euch stehen und woran sich ihre Manager erinnern.", icon: "♟" },
-      { id: "scoutingCenterV2", label: "Scouting", tooltip: "Reports, Watchlist und Empfehlungen.", icon: "◐" },
+      { id: "klubAkte", label: "Klubs", kurz: "Wie die anderen zu euch stehen", tooltip: "Wie die anderen Klubs zu euch stehen und woran sich ihre Manager erinnern." },
+    ],
+  },
+  {
+    id: "club",
+    label: "Verein",
+    frage: "Wie steht es um Geld und Vorstand?",
+    items: [
+      { id: VORSTAND_PUNKT, label: "Vorstand", kurz: "Gespräch, Budget, Kabine", tooltip: "Office: Vorstand, Gespräch, Budget, Prämien, Bilanz und Kabine." },
+      { id: "finances", label: "Finanzen", kurz: "Kasse, Konto und Kredite", tooltip: "Einnahmen, Ausgaben und GuV deines Teams." },
+      { id: "prize", label: "Sponsoren", kurz: "Vertrag und Ziele", tooltip: "Sponsor-Vertrag wählen und Saisonfinanzen prüfen." },
+      { id: "marketing", label: "Fans und Marketing", kurz: "Wer wirbt und was es bringt", tooltip: "Wer wirbt, warum, und wie viel davon bleibt beim Team: dein Kader und deine Fans." },
+      { id: "trainingV2", label: "Gebäude", kurz: "Ausbauen und Wirkung", tooltip: "Facilities, Upgrade und Wirkung." },
+      ...(CREDITS_TAB_ENABLED
+        ? [{ id: "credits", label: "Kredite", kurz: "Kreditrahmen", tooltip: "Kreditrahmen, laufende Kredite und Angebote." } as FoundationNavItem]
+        : []),
     ],
   },
   {
     id: "league",
-    label: "Liga & Statistik",
+    label: "Liga",
+    frage: "Wo stehen wir, wer ist gut?",
     items: [
-      // Weltkarte (23.12., Chris): die Welt der Olympiade zum Anklicken, Orte, Gebiete und wer von wo kommt.
-      { id: "weltkarte", label: "Weltkarte", tooltip: "Die Welt der Olympiade: Orte, Reiche, Gilden und wo die Völker zu Hause sind.", icon: "◍" },
-      { id: "ranks", label: "Ränge", tooltip: "Team- und Disziplinränge.", icon: "▥" },
-      { id: "leagueLeaders", label: "Bestenliste", tooltip: "Die Besten der Liga je Kategorie plus Rekorde, Trophäenschrank und legendäre Spieler.", icon: "★" },
-      {
-        id: "seasonArchive",
-        label: "Historie",
-        tooltip: "Gedächtnis der Liga: Saison-Archiv, Transfers und Ewige Tabelle.",
-        icon: "↺",
-      },
+      { id: "seasonV2", label: "Tabelle", kurz: "Saisonstand und Teamstärken", tooltip: "Tabelle, Cards und Teamstärken." },
+      { id: "players", label: "Spieler", kurz: "Suchen und vergleichen", tooltip: "Spieler suchen und Profil öffnen." },
+      // Ränge bleiben ein eigener Punkt, bis sie in Tabelle und Spieler aufgehen (Menü-Konzept, Scheibe 3b).
+      { id: "ranks", label: "Ränge", kurz: "Kaderstärke je Disziplin", tooltip: "Team- und Disziplinränge." },
+      { id: "leagueLeaders", label: "Bestenliste", kurz: "Die Besten, Awards, Rekorde", tooltip: "Die Besten der Liga je Kategorie plus Rekorde, Trophäenschrank und legendäre Spieler." },
+      { id: "seasonArchive", label: "Historie", kurz: "Alte Saisons und Fotos", tooltip: "Gedächtnis der Liga: Saison-Archiv, Transfers und Ewige Tabelle." },
+      // Weltkarte (23.12., Chris).
+      { id: "weltkarte", label: "Weltkarte", kurz: "Orte, Reiche, Völker", tooltip: "Die Welt der Olympiade: Orte, Reiche, Gilden und wo die Völker zu Hause sind." },
     ],
   },
-  // Ganz unten (18.12.): Auskunft und Werkzeuge. Das Konzept (docs/BUGFIXING_AGENT.md, "Der Changelog")
-  // verlangt den Changelog als UNTERSTEN Reiter. Die Battle Arena ist ein Testwerkzeug und steht
-  // deshalb hier, nicht mehr neben der echten Arena.
+  // Das Zahnrad: Auskunft und Werkzeuge. Die Battle Arena ist ein Testwerkzeug und steht nur über ihre Adresse.
   {
     id: "system",
-    label: "Hilfe & System",
+    label: "Hilfe",
+    frage: "Nachschlagen und einstellen",
     items: [
-      { id: "encyclopedia", label: "Lexikon", tooltip: "Spielbegriffe und Regeln.", icon: "?" },
+      { id: "encyclopedia", label: "Lexikon", kurz: "Begriffe und Regeln", tooltip: "Spielbegriffe und Regeln." },
+      { id: "teamSettings", label: "Einstellungen", kurz: "Mitspieler, Regeln, Spielstände", tooltip: "Team-Konfiguration und Speicherstände." },
       {
         id: "changelog",
-        label: "Changelog",
+        label: "Neuigkeiten",
+        kurz: "Was sich geändert hat",
         tooltip: "Was zuletzt gefixt oder geändert wurde — mit PR-Nummer als Beleg.",
-        icon: "✓",
       },
-      { id: "generator", label: "Generator", tooltip: "Spieler generieren.", icon: "+" },
-      { id: "teamSettings", label: "Einstellungen", tooltip: "Team-Konfiguration und Speicherstände.", icon: "⚙" },
-      // Entwurf des Battle Mode (Fable-UI/UX 14.11., Vorschlag 13): ein Testwerkzeug (Formate/Varianten
-      // ausprobieren), kenntlich gemacht. Er liest und schreibt keinen Spielstand.
+      { id: "generator", label: "Generator", kurz: "Spieler generieren", tooltip: "Spieler generieren." },
+      // Entwurf des Battle Mode (Fable-UI/UX 14.11., Vorschlag 13): ein Testwerkzeug, kenntlich gemacht. Liest und schreibt keinen Spielstand.
       {
         id: "battleArena",
         label: "Battle Arena",
+        kurz: "Testwerkzeug",
         badge: "Test",
         tooltip:
           "Testwerkzeug, kein Spieltag: Entwurf für den Battle Mode — Aufstellung mit Reihen und Befehlen, dazu ein laufender 6-gegen-6-Kampf. Liest und schreibt keinen Spielstand. Den echten Spieltag spielst du unter „Arena“.",
-        icon: "⚔",
       },
     ],
   },
@@ -149,6 +162,9 @@ export function isFoundationNavViewActive(activeView: FoundationViewId, itemId: 
     return true;
   }
   if (itemId === "inboxV2" && activeView === "inbox") return true;
+  if (itemId === "trainingV2" && activeView === "facilitiesOverviewV2") return true;
+  if (itemId === "finances" && activeView === "credits") return true;
+  if (itemId === "trainingCompact" && activeView === "training") return true;
   if (itemId === "lineup" && (activeView === "lineup" || activeView === "lineupV2")) return true;
   if (itemId === "players" && (activeView === "players" || activeView === "playerProfile")) return true;
   if (itemId === "teams" && (activeView === "teams" || activeView === "teamProfile")) return true;

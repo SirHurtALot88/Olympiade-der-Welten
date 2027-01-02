@@ -32,7 +32,7 @@ import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { formatNlMoney, formatNlCoins } from "@/components/foundation/new-look/nl-format";
 import { KiMittelrundeHinweis } from "@/components/foundation/KiMittelrundeHinweis";
 import { VeloPendingRanking } from "@/components/foundation/velo-ui";
-import { useEffect, useMemo, useState, useSyncExternalStore, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { useLigaDraftTor } from "@/app/foundation/draft-modern/draft-tor";
 import { merkeBrettAufMerkliste } from "@/app/foundation/draft-modern/brett-merkliste";
 import { lesBudgetVereinbarung, teamsOhneVereinbarung } from "@/lib/finance/vorstand-budget-gespraech";
@@ -51,6 +51,7 @@ import { wochenKopfDaten, WOCHEN_PHASE_NAME } from "@/lib/foundation/saison-woch
 import { kalenderFuer } from "@/lib/season/saison-kalender";
 import { offenerSaisonstartSchritt, type SaisonstartSchritt, type SaisonstartWahl } from "@/lib/foundation/saisonstart-wahlen";
 import { fordereSeitenReiterAn, hoereAufSeitenReiter } from "@/lib/foundation/seiten-reiter-anfrage";
+import { HISTORIE_REITER, TAKTIK_REITER, scoutingReiterFuer } from "@/lib/foundation/suche-ziele";
 import { sponsorWahlVorSpieltagEinsOffen } from "@/lib/foundation/game-flow-controller";
 import { sponsorNachDraftFuer } from "@/lib/resolve/sponsor-nach-draft";
 import { SCHRITT_NAME, anderesOffenesTeam, eigeneOffenText, startOffen, wartetAufText, type StartSchrittOffen } from "@/app/foundation/draft-modern/start-offen";
@@ -66,9 +67,12 @@ import type { ForderungsAnzeige } from "@/lib/morale/forderungs-anzeige";
 import { abonniereArenaTakt, getArenaTakt } from "@/lib/foundation/arena-takt-store";
 import { abonniereBestenKopf, getBestenKopf } from "@/lib/foundation/nach-dem-spieltag/besten-kopf-store";
 import { useStartKalender } from "@/app/foundation/start-kalender/use-start-kalender";
+import WasAnsteht from "@/app/foundation/start-kalender/WasAnsteht";
+import { baueWasAnsteht } from "@/lib/foundation/was-ansteht";
 import { AssistentinEinblendung } from "@/app/foundation/assistentin/AssistentinEinblendung";
 import { OHNE_ASSISTENTIN } from "@/lib/assistent/einblendung";
 import { ansageOffen } from "@/lib/ansage/ansage";
+import { herausforderungOffen } from "@/lib/herausforderung/herausforderung";
 import { useAnsageSchluss } from "@/app/foundation/start-kalender/use-ansage-schluss";
 import { setzePostfachFokus } from "@/lib/foundation/postfach-fokus-store";
 import { abonniereEinsatzlisteAbgabe, getEinsatzlisteAbgabe } from "@/lib/foundation/einsatzliste-abgabe-store";
@@ -81,6 +85,7 @@ import {
 import { getTeamAnnualLoanInstallment, getTeamOutstandingDebt } from "@/lib/finance/loan-service";
 import { groupGameEncyclopediaEntriesByCategory } from "@/lib/ui/game-encyclopedia";
 import { getFoundationBreadcrumb } from "@/lib/foundation/foundation-breadcrumb";
+import { baueMenueKurzinfo } from "@/lib/foundation/menue-kurzinfo";
 import { RanksRankCell } from "@/components/foundation/RanksRankCell";
 import { RivalTag } from "@/components/foundation/RivalTag";
 import { getActiveTeamRivalTeamIds } from "@/lib/rivalries/team-rivalries";
@@ -92,6 +97,8 @@ import { findOwnRoomParticipant } from "@/lib/room/online-room-model";
 import RaumSpieltagVorbei from "@/app/foundation/discipline-stage/RaumSpieltagVorbei";
 import { zeigtDieBesten } from "@/lib/foundation/nach-dem-spieltag/besten-modell";
 import { canFoundationNavigateBack, foundationNavigateBack } from "@/lib/foundation/foundation-navigation-history";
+import { SPIELER_PROFIL_EREIGNIS, TEAM_SEITE_EREIGNIS } from "@/lib/foundation/profil-ruf";
+import { merkeSprung, SPRUNG_EREIGNIS, type SprungZiel } from "@/lib/foundation/sprung";
 import {
   FACILITY_CATALOG,
   FoundationShell,
@@ -590,6 +597,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   markiereInboxGelesen,
   speichereKartenMerker,
   speichereAnsage,
+  speichereHerausforderung,
   weiterImKalender,
   gameInboxItems,
   navigateToPrizeFinanceViewFromRouting,
@@ -983,6 +991,38 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   // SAISONSTART-WAHLEN (25.12.): Fenster je Sammelschritt (über „Weiter“) und Halt vor der Arena, solange vor Spieltag 1 etwas offen ist.
   const [saisonstartFenster, setSaisonstartFenster] = useState<SaisonstartSchritt | null>(null);
   useEffect(() => hoereAufSeitenReiter("saisonstart", setSaisonstartFenster), []);
+  // SpielerLink/TeamLink (02.01.): ein Ohr für alle Seiten, darum braucht keine Seite eigene onOpen-Props.
+  const profilRufRef = useRef({ openPlayerDrawerById, openTeamProfileById });
+  profilRufRef.current = { openPlayerDrawerById, openTeamProfileById };
+  useEffect(() => {
+    const spieler = (e: Event) => void profilRufRef.current.openPlayerDrawerById((e as CustomEvent<{ playerId: string }>).detail.playerId);
+    const team = (e: Event) => profilRufRef.current.openTeamProfileById((e as CustomEvent<{ teamId: string }>).detail.teamId);
+    window.addEventListener(SPIELER_PROFIL_EREIGNIS, spieler);
+    window.addEventListener(TEAM_SEITE_EREIGNIS, team);
+    return () => {
+      window.removeEventListener(SPIELER_PROFIL_EREIGNIS, spieler);
+      window.removeEventListener(TEAM_SEITE_EREIGNIS, team);
+    };
+  }, []);
+  // Sprung-Karte (02.01.): ein Ohr für alle Klicks auf Zahlen. Gleiches Profil: nur der Reiter wechselt, mit eigenem
+  // History-Eintrag, damit „Zurück“ wieder zur Ausgangsstelle führt.
+  const sprungRef = useRef<(ziel: SprungZiel) => void>(() => {});
+  sprungRef.current = (ziel) => {
+    merkeSprung(ziel);
+    if (ziel.art === "training") {
+      setFoundationView("trainingCompact", setActiveView, { push: true });
+    } else if ((activeView as string) === "playerProfile" && playerProfileData?.playerId === ziel.playerId) {
+      setPlayerProfileTab(ziel.reiter);
+      syncFoundationViewInUrl("playerProfile", ziel.reiter, ziel.playerId, { push: true });
+    } else {
+      void props.openPlayerProfileById?.(ziel.playerId, null, { tab: ziel.reiter, push: true });
+    }
+  };
+  useEffect(() => {
+    const sprung = (e: Event) => sprungRef.current((e as CustomEvent<SprungZiel>).detail);
+    window.addEventListener(SPRUNG_EREIGNIS, sprung);
+    return () => window.removeEventListener(SPRUNG_EREIGNIS, sprung);
+  }, []);
   const arenaHaltSchritt = !roomContext && kannVerwaltenAktivesTeam ? offenerSaisonstartSchritt(gameState, activeManagerTeamId) : null;
   const saisonstartSelbstWaehlen = (art: SaisonstartWahl) => {
     setSaisonstartFenster(null);
@@ -1106,7 +1146,23 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   const wochenKopfRoh = useSyncExternalStore(abonniereWochenKopf, getWochenKopf, () => null);
   const wochenKopf = zeigtWochenSeite ? wochenKopfRoh : null;
   // Startseite mit Kalender (P8, nur neue Spiele): eigenes Team, Reiter „Start“. Sonst bleibt `HomeModern`.
+  // „Was ansteht“ oben auf beiden Startseiten (Chris, 02.01.): ein Sprung je Anliegen.
+  const wasAnsteht = useMemo(
+    () => (activeView === "homeV2" && homeV2Tab === "overview" && kannVerwaltenAktivesTeam ? baueWasAnsteht(gameState, activeManagerTeamId, gameInboxItems) : null),
+    [activeView, homeV2Tab, kannVerwaltenAktivesTeam, gameState, activeManagerTeamId, gameInboxItems],
+  );
+  const wasAnstehtZeile = wasAnsteht ? (
+    <WasAnsteht
+      eintraege={wasAnsteht}
+      onZiel={(ziel) => {
+        if (ziel.art === "spieler") return openPlayerDrawerById(ziel.playerId);
+        if (ziel.art === "brief") setzePostfachFokus(ziel.item.itemId);
+        setFoundationView((ziel.art === "brief" ? "inboxV2" : ziel.ansicht) as FoundationView, setActiveView, { push: true });
+      }}
+    />
+  ) : null;
   const startKalender = useStartKalender({
+    oben: wasAnstehtZeile,
     offen: imBrowser && !zeigtWochenSeite && activeView === "homeV2" && homeV2Tab === "overview" && kannVerwaltenAktivesTeam && selectedTeam?.teamId === activeManagerTeamId,
     gameState,
     teamId: activeManagerTeamId ?? null,
@@ -1119,6 +1175,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
     weiter: weiterImKalender,
     speichereMerker: (teamId, merker) => void speichereKartenMerker(teamId, merker),
     speichereAnsage,
+    speichereHerausforderung,
     wege: {
       onTrainingModus: (playerId, modus, marke) => setPlayerTrainingMode(playerId, modus, marke),
       onStatus: (item, status, marke) => antworteInboxStatus(item, status, marke),
@@ -1143,7 +1200,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   useAnsageSchluss({
     arenaOffen,
     schluessel: activeSaveId && activeManagerTeamId && kannVerwaltenAktivesTeam && gameState.matchdayState?.matchdayId ? `${activeSaveId}:${activeManagerTeamId}` : null,
-    offen: Boolean(activeManagerTeamId) && ansageOffen(gameState, activeManagerTeamId ?? ""),
+    offen: Boolean(activeManagerTeamId) && (ansageOffen(gameState, activeManagerTeamId ?? "") || herausforderungOffen(gameState, activeManagerTeamId ?? "")),
     schliesse: () => void (activeManagerTeamId && speichereAnsage(activeManagerTeamId, null)),
   });
   // Wochen ohne Spiel (Preseason, Winterpause, Postseason): jede Seite zeigt im Kopf die Woche, nicht den alten Spieltag.
@@ -1164,13 +1221,13 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
     ligaDraftTor.aktiv
       ? { group: "Markt", view: "Draft" }
       : activeView === "trainingCompact" && trainingLook === "modern" && breadcrumbBasis
-      ? { group: "Team · Training und Gebäude", view: "Entwicklung" }
+      ? { group: "Mannschaft · Training und Gebäude", view: "Entwicklung" }
       : // Fremdes Team (Überblick, F1): der Seitentitel heißt „Teamprofil“, nicht nur „Team“.
         activeView === "teamProfile" && breadcrumbBasis && !teamProfileCanManage
         ? { ...breadcrumbBasis, view: "Teamprofil" }
         : // Office (22.12.): eigene Überschrift, die sechs Kacheln darunter sind die Reiter.
           officeKopf && breadcrumbBasis
-          ? { group: "Verein", view: "Office" }
+          ? { group: "Verein", view: "Vorstand" }
           : breadcrumbBasis;
   // Regieband (18.11.): goldene Kopfzeile (Gruppe, bei Teamseiten das Team) über dem Seitentitel.
   const newLookBreadcrumb = newLookBreadcrumbData ? (
@@ -1560,6 +1617,17 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
         activeView={activeView as FoundationViewId}
         attentionByViewId={foundationNavAttention}
         zahlByViewId={inboxSchienenZahl > 0 ? { inboxV2: inboxSchienenZahl } : undefined}
+        onOpenStart={() => {
+          navigateHomeTab("overview");
+          setFoundationView("homeV2", setActiveView, { push: true });
+        }}
+        officeAktiv={activeView === "homeV2" && homeV2Tab === "office"}
+        menueKurzinfo={() => {
+          const kasse = kopfzeilenKasse({ gameState, selectedTeamId: selectedTeam?.teamId, activeOwnerId: effectiveActiveOwnerId, ausStandRow: selectedStandingRow?.cash ?? null });
+          const teamId = eigenesKopfzeilenTeamId(gameState, selectedTeam?.teamId, effectiveActiveOwnerId);
+          return baueMenueKurzinfo({ gameState, teamId, ungelesen: inboxSchienenZahl, kasseLabel: kasse != null ? formatNlCoins(kasse) : null });
+        }}
+        menueTastenAus={ligaDraftTor.aktiv}
         seasonLabel={canonicalSeasonLabel}
         matchdayDisplayLabel={currentMatchdayDisplayLabel}
         currentMatchday={gameState.season.currentMatchday}
@@ -1762,6 +1830,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
               ).map((tab) => ({ id: tab.id, label: tab.label }))}
               activeId={playerProfileTab === "report" && !scoutBerichtReiterFuer(gameState, activeManagerTeamId, playerProfileData?.playerId) ? "overview" : playerProfileTab}
               onSelect={(id) => {
+                merkeSprung(null);
                 setPlayerProfileTab(id as PlayerProfileTabId);
                 if (playerProfileData) {
                   syncFoundationViewInUrl("playerProfile", id, playerProfileData.playerId);
@@ -1772,13 +1841,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
             // Historie (Mockup 18.11.): drei Reiter im Regieband statt zwei Schienenpunkten unter Markt und Team.
             <FoundationSubNav
               className="foundation-shell-subnav"
-              items={[
-                { id: "archiv", label: "Saison-Archiv" },
-                { id: "transfers", label: "Transfers" },
-                { id: "ewig", label: "Team-Historie" },
-                { id: "rekorde", label: "Rekorde & Legenden" },
-                { id: "fotos", label: "Erinnerungsfotos" },
-              ]}
+              items={HISTORIE_REITER.map(({ id, label }) => ({ id, label }))}
               activeId={activeView === "erinnerungsfotos" ? "fotos" : activeView === "seasonArchive" ? "archiv" : activeView === "allTimeTable" ? "ewig" : activeView === "recordsLegends" ? "rekorde" : "transfers"}
               onSelect={(id) =>
                 setFoundationView(
@@ -1791,10 +1854,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
           ) : activeView === "lineup" || activeView === "lineupV2" ? (
             <FoundationSubNav
               className="foundation-shell-subnav"
-              items={[
-                { id: "lineup", label: "Taktik" },
-                { id: "formBilanz", label: "Form-Bilanz" },
-              ]}
+              items={TAKTIK_REITER}
               activeId={lineupDraftBoardView}
               onSelect={(id) => {
                 const nextView = id === "formBilanz" ? "formBilanz" : "lineup";
@@ -1816,20 +1876,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
             <FoundationSubNav
               tasten
               className="foundation-shell-subnav"
-              // Neue Spiele mit Scout-Kraft (22.12.): der Scout-Plan ersetzt Übersicht, Aufträge und Report.
-              items={
-                scoutKraftAktivFuer(gameState)
-                  ? [
-                      { id: "overview", label: "Scout-Plan" },
-                      { id: "merkliste", label: "Merkliste" },
-                    ]
-                  : [
-                      { id: "overview", label: "Übersicht" },
-                      ...(scoutAuftraegeAktivFuer(gameState) ? [{ id: "auftraege", label: "Aufträge" }] : []),
-                      { id: "reports", label: "Scouting Report" },
-                      { id: "merkliste", label: "Merkliste" },
-                    ]
-              }
+              items={scoutingReiterFuer(gameState)}
               activeId={scoutKraftAktivFuer(gameState) && scoutingCenterTab !== "merkliste" ? "overview" : scoutingCenterTab}
               onSelect={(id) => {
                 setScoutingCenterTab(id as typeof scoutingCenterTab);
@@ -2101,9 +2148,9 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
             }
           }}
         >
-          <section className="foundation-command-palette" role="dialog" aria-modal="true" aria-label="Foundation Schnellzugriff">
+          <section className="foundation-command-palette" role="dialog" aria-modal="true" aria-label="Suche">
             <div className="foundation-command-search">
-              <span className="foundation-command-kicker">Schnellzugriff</span>
+              <span className="foundation-command-kicker">Suche</span>
               <input
                 ref={commandSearchInputRef}
                 className="input"
@@ -2116,7 +2163,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                     runFoundationCommand(visibleFoundationCommandItems[0]);
                   }
                 }}
-                placeholder="Ansicht, Team, Spieler, Aktion oder Begriff suchen"
+                placeholder="Seite, Reiter, Spieler, Klub oder Begriff suchen"
               />
             </div>
             <div className="foundation-command-list">
@@ -2127,7 +2174,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                   type="button"
                   onClick={() => runFoundationCommand(command)}
                 >
-                  <span className="foundation-command-section">{command.section}</span>
+                  <span className="foundation-command-section">{command.schild ?? command.section}</span>
                   <span className="foundation-command-copy">
                     <strong>{command.label}</strong>
                     <small>{command.detail}</small>
@@ -2137,7 +2184,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
               {visibleFoundationCommandItems.length === 0 ? (
                 <div className="foundation-command-empty">
                   <strong>Kein Treffer</strong>
-                  <span>Suchbegriff kuerzen oder direkt einen Tab nutzen.</span>
+                  <span>Suchbegriff kürzen oder über das Menü gehen.</span>
                 </div>
               ) : null}
             </div>
@@ -2608,6 +2655,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
               })(),
               onContinue: triggerGlobalNext,
               startKalender: startKalender?.seite,
+              oben: wasAnstehtZeile,
               // Alle Home-Schnellsprünge pushen einen History-Eintrag (wie die
               // Sidebar), damit „Zurück" von der Zielseite verlässlich wieder auf
               // Home führt statt auf den zuvor aktiven Tab.
@@ -2744,6 +2792,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                 data={playerProfileData}
                 activeTab={playerProfileTab}
                 onTabChange={(tab) => {
+                  merkeSprung(null);
                   setPlayerProfileTab(tab);
                   syncFoundationViewInUrl("playerProfile", tab, playerProfileData.playerId);
                 }}
@@ -2874,6 +2923,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
               />
             ) : activeView === "teamProfile" && teamProfileData ? (
               <TeamProfileClient
+                key={teamProfileData.teamId}
                 data={teamProfileData}
                 onClose={closeTeamProfile}
                 onOpenPlayer={(playerId, activePlayerId) => void openPlayerDrawerById(playerId, activePlayerId)}

@@ -17,6 +17,8 @@
  *
  * Reine Funktionen, kein React. Aufgerufen von `buildTeamTasks` in `game-inbox-service.ts`.
  */
+import { gebuchteSpieltage } from "@/lib/schatten/auslands-moral";
+import { mittelSpieltagNummer } from "@/lib/market/transfer-mitte-fenster";
 import { klubWerte, kurzmeldung } from "@/lib/text/kurzmeldung";
 import { ZUSAGE_GEPLATZT_KENNUNG } from "@/lib/market/kauf-zusage";
 import { kaderAmWechselAktiv, kaderBewegungenFuer, kaderWechselHinweis } from "@/lib/market/erwarteter-kader";
@@ -380,6 +382,8 @@ export function buildAuslandsAngebotMeldungen(input: NeueMeldungenInput): GameIn
         playerId: angebot.playerId,
         angebotId: angebot.id,
         angebotStatus: angebot.status,
+        // Rote Briefe (`inbox-rot.ts`): nach diesem Abschluss ist das Verkaufsfenster zu, das Angebot verfaellt.
+        ...(angebot.status === "offen" && (mittelSpieltagNummer(input.gameState) ?? Infinity) <= gebuchteSpieltage(input.gameState) ? { fristJetzt: true } : {}),
         ...daten,
         kaderWarnung: warnung,
         // GEGENFORDERUNG (einmal je Angebot): das Postfach schlaegt 15 % mehr vor; danach steht hier, was verlangt wurde.
@@ -483,15 +487,16 @@ export function buildSaisonKreditWarnung(input: NeueMeldungenInput): GameInboxIt
   if (!saisonKreditFaellig(gameState, team.teamId, prognose)) return [];
   const vorschlag = saisonKreditVorschlag(gameState, team.teamId, prognose);
   if (!vorschlag) return [];
-  const fehlt = (Math.round(-vorschlag.tief * 10) / 10).toFixed(1).replace(".", ",");
+  const c = (v: number) => `${v < 0 ? "−" : ""}${Math.abs(v).toFixed(1).replace(".", ",")} C`;
+  const ende = prognose.ende == null ? "" : `, danach ${prognose.ende >= 0 ? "steigt sie auf" : "steht sie bei"} ${c(prognose.ende)}`;
   return [
     {
       ...basis(input),
       itemId: `saison_kredit:${input.saveId}:${gameState.season.id}:${team.teamId}:${saisonKrediteDerSaison(gameState, team.teamId).length}`,
       category: "finance",
       severity: "warning",
-      title: "Deine Kasse reicht nicht bis Saisonende",
-      description: `Laut Prognose fehlen bis zu ${fehlt} C. Ein Kredit über ${vorschlag.betrag} C (${vorschlag.laufzeit} Saisons) deckt das auf einmal. Es wird nichts automatisch aufgenommen.`,
+      title: "Deine Kasse rutscht vor Saisonende ins Minus",
+      description: `Bis zur Schlussabrechnung rutscht die Kasse bis auf ${c(vorschlag.tief)}${ende}. Ein Kredit über ${vorschlag.betrag} C (${vorschlag.laufzeit} Saisons) deckt das auf einmal. Es wird nichts automatisch aufgenommen.`,
       ctaLabel: "Zu den Finanzen",
       targetView: "finances",
       targetParams: { team: team.teamId },

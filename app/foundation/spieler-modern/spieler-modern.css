@@ -5,7 +5,8 @@
  * Schrift nur ueber die Tokens: RaniraSeason (--bc-haus) fuer Ueberschriften und Namen, Barlow Condensed (--bc-zahl) fuer Zahlen und Labels.
  */
 .spm {
-  --spu: clamp(12px, min(0.78vw, 1.36vh), 30px);
+  /* ohne die Breite der Menüleiste (`--rw`), sonst wird rechts abgeschnitten */
+  --spu: clamp(12px, min(calc((100vw - var(--rw, 0px)) * 0.0078), 1.36vh), 30px);
   --spm-a0: #e8695c;
   --spm-a1: #5fcf8f;
   --spm-a2: #62a6ec;
@@ -338,3 +339,5 @@
 /* Zweizeilige Spanne: das Kästchen wächst mit, sonst schneidet der gestrichelte Rahmen die Zahlen an. */
 .spm .wk:has(.spm-sp2) { height: auto; padding-block: 0.12em; }
 .spm .spm-sp2 { display: flex; flex-direction: column; align-items: center; line-height: 1.02; font-size: 0.86em; }
+/* Bild-Link ins Profil (02.01.): der Link hat keinen eigenen Kasten, das Bild liegt wie vorher. */
+.bc-name.durch-link { display: contents !important; }

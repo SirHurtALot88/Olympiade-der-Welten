@@ -1,5 +1,8 @@
 "use client";
+import { haeltSpieltagAuf } from "@/lib/foundation/inbox-postfach";
+import { istFremderSpieler, istHaltenderBrief, istRoterBrief, markiereRoteBriefe } from "@/lib/foundation/inbox-rot";
 import { istAuslandKlubId } from "@/lib/market/ausland-direktkauf";
+import { saisonMedaillenPunkte } from "@/lib/foundation/medaillen-punkte-saison";
 import { uebernimmServerVersion } from "@/lib/foundation/server-version";
 import { merkeKlubAkteWahl } from "@/lib/foundation/klub-akte-ruf";
 import { angebotGrundText } from "@/lib/market/angebot-lesen";
@@ -273,6 +276,7 @@ import { buildFoundationNavAttention } from "@/lib/foundation/foundation-nav-att
 import { inboxBesitzerFuerTeam, setzeInboxGelesen } from "@/lib/foundation/inbox-gelesen";
 import { setzeKartenMerker } from "@/lib/foundation/start-kalender/merker";
 import { schliesseAnsage, setzeAnsage, type AnsageWahl } from "@/lib/ansage/ansage";
+import { schliesseHerausforderung, setzeHerausforderungAntwort } from "@/lib/herausforderung/herausforderung";
 import { feierBesitzerFuerTeam, setzeFeierGesehen } from "@/lib/feier/feier-gesehen";
 import { useFeierAutoOeffnen } from "@/lib/feier/use-feier-auto-oeffnen";
 import { setzeTutorialStand, tutorialBesitzerFuerTeam, type TutorialAktion } from "@/lib/tutorial/tutorial-stand";
@@ -420,6 +424,8 @@ import { useFoundationCrossTabGameFlow } from "@/lib/foundation/tabs/use-foundat
 import { useFoundationCrossTabSeasonPrize } from "@/lib/foundation/tabs/use-foundation-cross-tab-season-prize";
 import { useFoundationCrossTabTeamControl } from "@/lib/foundation/tabs/use-foundation-cross-tab-team-control";
 import { useFoundationCrossTabCommandPalette } from "@/lib/foundation/tabs/use-foundation-cross-tab-command-palette";
+import { wuenscheReiter } from "@/lib/foundation/reiter-wunsch";
+import type { SucheOeffnen } from "@/lib/foundation/suche-ziele";
 import { useFoundationCrossTabFlowCoach } from "@/lib/foundation/tabs/use-foundation-cross-tab-flow-coach";
 import { useFoundationCrossTabScreenPrimaryAction } from "@/lib/foundation/tabs/use-foundation-cross-tab-screen-primary-action";
 import { useFoundationCrossTabFoundationActivities } from "@/lib/foundation/tabs/use-foundation-cross-tab-foundation-activities";
@@ -864,6 +870,7 @@ import {
 import { traitAnzeige } from "@/lib/traits/trait-anzeige";
 import { laufzeitAuswahlText, naechsteSaisonNummer, vertragsEndSaisonFuerSpieler } from "@/lib/contracts/vertragsende";
 import { stelleSeitenScrollWiederHer } from "@/lib/foundation/seiten-stand";
+import { bewacheSpielRand, istWachEintrag, useSeitenName } from "@/lib/foundation/zurueck-ziel";
 
 
 const TeamProfileClient = dynamic(() => import("@/app/foundation/team-profile/TeamProfileClient"), {
@@ -2294,7 +2301,7 @@ export function useFoundationShellRouterBodyScope({
     }
     const matchdayId = gameState.matchdayState.matchdayId;
     const aenderung = (stand: GameState) => {
-      if (!wahl) return schliesseAnsage(stand, teamId, matchdayId);
+      if (!wahl) return schliesseHerausforderung(schliesseAnsage(stand, teamId, matchdayId), teamId, matchdayId);
       const ergebnis = setzeAnsage(stand, { teamId, matchdayId, wahl, saveId: activeSaveId });
       return ergebnis.ok ? ergebnis.gameState : stand;
     };
@@ -2322,6 +2329,46 @@ export function useFoundationShellRouterBodyScope({
             if (!wahl) merkeListenUnveraendert(activeSaveId, current.saveVersion, saveVersion);
             return { ...current, saveVersion };
           });
+        }
+        return true;
+      } catch (error) {
+        console.error(error);
+        meldung = "Das hat nicht geklappt.";
+        return false;
+      }
+    });
+    return meldung;
+  }
+
+  /** „Rücken stärken“ / „Bremsen“ bei einer Herausforderung (lib/herausforderung): erst lokal, dann der Server. */
+  async function speichereHerausforderung(teamId: string, antwort: "staerken" | "bremsen" | null): Promise<string | null> {
+    if (readMeta.readOnly || readMeta.source === "prisma") {
+      return null;
+    }
+    const matchdayId = gameState.matchdayState.matchdayId;
+    const aenderung = (stand: GameState) => {
+      const ergebnis = setzeHerausforderungAntwort(stand, { teamId, matchdayId, antwort });
+      return ergebnis.ok ? ergebnis.gameState : stand;
+    };
+    setGameState(aenderung);
+    let meldung: string | null = null;
+    await speichereGezielt(aenderung, async () => {
+      try {
+        const response = await fetch("/api/herausforderung", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(withRoomBody({ saveId: activeSaveId, teamId, matchdayId, antwort })),
+        });
+        const payload = await response.json().catch(() => ({}));
+        if (await handleStaleRoomSaveWrite(payload)) {
+          return true;
+        }
+        if (!response.ok || !payload.ok) {
+          meldung = payload.meldung ?? "Das hat nicht geklappt.";
+          return false;
+        }
+        if (payload.saveVersion != null) {
+          setGameState((current) => ({ ...current, saveVersion: uebernimmServerVersion(current.saveVersion, payload.saveVersion) }));
         }
         return true;
       } catch (error) {
@@ -3642,6 +3689,13 @@ export function useFoundationShellRouterBodyScope({
     }
     if (state.view === "teamProfile" && state.team) {
       setTeamProfileTeamId(state.team);
+    }
+    if (state.view === "homeV2" || state.view === "hq") {
+      setHomeV2Tab(state.tab === "office" || state.view === "hq" ? "office" : "overview");
+    }
+    if (state.view === "scoutingCenterV2") {
+      const tab = state.tab;
+      setScoutingCenterTab(tab === "reports" || tab === "recommended" || tab === "merkliste" || tab === "auftraege" ? tab : "overview");
     }
     if (state.panel === "briefing" && state.view !== "playerProfile" && !shouldSuppressSeasonBriefingReopen() && !saisonVorschauNochNicht) {
       // History-Restore: der View aus dem History-Eintrag gewinnt, nicht Home.
@@ -5322,10 +5376,8 @@ export function useFoundationShellRouterBodyScope({
       return null;
     }
     // EREIGNISSE (22.12.): auch der Abschluss-Knopf der Arena schaltet erst weiter, wenn die eigenen Pflicht-Briefe abgehandelt sind.
-    const pflichtBrief = offenePflichtBriefeEigen[0];
-    if (pflichtBrief) {
-      setFoundationActionFeedback({ tone: "warning", title: "Weiter gesperrt", detail: "Erst den Pflicht-Brief im Postfach abhandeln." });
-      oeffnePflichtBrief(pflichtBrief);
+    if (oeffneHaltendenBrief()) {
+      setFoundationActionFeedback({ tone: "warning", title: "Weiter gesperrt", detail: "Erst den roten Brief im Postfach beantworten." });
       return null;
     }
     const beendeterSpieltagId = gameState.matchdayState.matchdayId;
@@ -5707,6 +5759,8 @@ export function useFoundationShellRouterBodyScope({
   useEffect(() => {
     function handlePopState() {
       setRoomContext(readFoundationRoomContextFromLocation());
+      // Wache am Rand des Spiels: `bewacheSpielRand` schickt sofort wieder vor.
+      if (istWachEintrag()) return;
       stelleSeitenScrollWiederHer();
       const fromHistory = readFoundationHistoryState();
       if (fromHistory) {
@@ -5719,6 +5773,8 @@ export function useFoundationShellRouterBodyScope({
     window.addEventListener("popstate", handlePopState);
     return () => window.removeEventListener("popstate", handlePopState);
   }, []);
+
+  useEffect(() => bewacheSpielRand(), []);
 
   useFoundationKeyboardNavigation({
     onBack: () => {
@@ -8298,9 +8354,9 @@ export function useFoundationShellRouterBodyScope({
   const offenePflichtBriefeEigen =
     readMeta.readOnly || readMeta.source === "prisma"
       ? []
-      : offenePflichtBriefe(gameState, gameState.teams.filter((team) => canManageTeamId(team.teamId)).map((team) => team.teamId)).sort(
-          (a, b) => Number(b.teamId === activeManagerTeamId) - Number(a.teamId === activeManagerTeamId),
-        );
+      : offenePflichtBriefe(gameState, gameState.teams.filter((team) => canManageTeamId(team.teamId)).map((team) => team.teamId))
+          .filter((brief) => !istFremderSpieler(gameState, brief.teamId, brief.spielerId))
+          .sort((a, b) => Number(b.teamId === activeManagerTeamId) - Number(a.teamId === activeManagerTeamId));
   const oeffnePflichtBrief = (brief: (typeof offenePflichtBriefeEigen)[number]) => {
     if (brief.teamId !== activeManagerTeamId) {
       setActiveManagerTeam(brief.teamId, "manual_select");
@@ -8309,12 +8365,44 @@ export function useFoundationShellRouterBodyScope({
     setFoundationView("inboxV2", setActiveView);
     setShowGameFlowPanel(false);
   };
-  const pflichtAnzahl = offenePflichtBriefeEigen.length;
+  // ROTE BRIEFE (02.01.): Frist endet mit diesem Spieltag. Sie halten „Weiter“ wie ein Pflicht-Brief auf und öffnen sich im Postfach.
+  const haltendeBriefeEigen =
+    readMeta.readOnly || readMeta.source === "prisma"
+      ? []
+      : gameInboxItems.filter((item) => istHaltenderBrief(item) && item.teamId != null && canManageTeamId(item.teamId));
+  const oeffneHaltendenBrief = (): boolean => {
+    if (offenePflichtBriefeEigen[0]) {
+      oeffnePflichtBrief(offenePflichtBriefeEigen[0]);
+      return true;
+    }
+    // Arena und Taktik bauen die Meldungen nicht mit (Tempo): dann erst beim Druecken rechnen.
+    const halter =
+      haltendeBriefeEigen[0] ??
+      (gameInboxItems.length > 0 || readMeta.readOnly || readMeta.source === "prisma"
+        ? undefined
+        : markiereRoteBriefe(
+            buildGameInboxItems({ gameState, saveId: activeSaveId, activeTeamId: activeManagerTeamId, activeOwnerId: effectiveActiveOwnerId, hostMode: false, gameFlowState }),
+            gameState,
+          ).find((item) => istHaltenderBrief(item) && item.teamId != null && canManageTeamId(item.teamId)));
+    if (halter) {
+      oeffnePostfachBeiMeldung(halter);
+      return true;
+    }
+    return false;
+  };
+  const pflichtAnzahl = offenePflichtBriefeEigen.length + haltendeBriefeEigen.length;
+  // Dieselbe Zaehlung wie die Kachel „Hält auf“ im Postfach (02.01.): alle haltenden Briefe, die Aufstellung eigens genannt.
+  const haelt = gameInboxItems.filter((item) => item.status === "open" && item.teamId === activeManagerTeamId && haeltSpieltagAuf(item));
+  const haltendeBriefIds = new Set([
+    ...offenePflichtBriefeEigen.map((brief) => `ereignis:${brief.id}`),
+    ...haltendeBriefeEigen.map((item) => item.itemId),
+    ...haelt.filter((item) => item.source !== "lineup_drafts").map((item) => item.itemId),
+  ]);
   const { globalNextDisabled, globalNextLabel, globalNextTitle, globalNextStatusClass } = pflichtAnzahl
     ? {
         globalNextDisabled: false,
-        globalNextLabel: `Gesperrt · ${pflichtAnzahl} Pflicht-Brief${pflichtAnzahl === 1 ? "" : "e"}`,
-        globalNextTitle: "Leertaste springt zum Pflicht-Brief",
+        globalNextLabel: `Gesperrt · ${haltendeBriefIds.size} Brief${haltendeBriefIds.size === 1 ? "" : "e"}${haelt.some((item) => item.source === "lineup_drafts") ? " und die Aufstellung" : ""}`,
+        globalNextTitle: "Leertaste springt zum Brief",
         globalNextStatusClass: "is-blocked",
       }
     : weiterLeisteOhneBriefe;
@@ -8406,10 +8494,12 @@ export function useFoundationShellRouterBodyScope({
   const triggerGlobalNext = async (opt?: { nurDringend?: boolean }) => {
     // `onClick` reicht auch Maus-Ereignisse herein: nur der ausdrückliche Schalter zählt.
     const inboxZuerst = opt?.nurDringend === true ? inboxDringend(primaryInboxItem) : primaryInboxItem;
-    if (offenePflichtBriefeEigen[0]) {
-      oeffnePflichtBrief(offenePflichtBriefeEigen[0]);
+    // Nach Ergebnis und Podium fuehrt „Weiter“ zuerst auf die Startseite (Chris, 02.01.), auch wenn dort Briefe offen sind.
+    if (activeView === "nachDemSpieltag") {
+      landeAufHome();
       return;
     }
+    if (oeffneHaltendenBrief()) return;
     // Chris, 24.12.: nach dem Draft schließen sich die Transfers von selbst. Spielstände, die schon am offenen Schritt stehen, lösen ihn
     // beim nächsten „Weiter“ mit, auch wenn der Knopf gerade woanders hinführt („Taktik öffnen“). Spätere Saisons bleiben beim Klick.
     const offenNachDraft = gameFlowState.steps.find(
@@ -8543,6 +8633,29 @@ export function useFoundationShellRouterBodyScope({
     scrollToFoundationTarget("foundation-encyclopedia");
   };
 
+  /** Ein Treffer der Suche: Seite öffnen wie im Menü, dann den Reiter (`suche-ziele.ts`). */
+  const oeffneSuchZiel = (ziel: SucheOeffnen) => {
+    if (ziel.art === "seite") {
+      openFoundationViewCommand(ziel.view);
+    } else if (ziel.art === "taktik") {
+      openFoundationViewCommand("lineup");
+      const reiter = ziel.reiter === "formBilanz" ? "formBilanz" : "lineup";
+      setLineupDraftBoardView(reiter);
+      syncFoundationViewInUrl("lineup", reiter === "formBilanz" ? "formbilanz" : "lineup");
+    } else if (ziel.art === "scouting") {
+      openFoundationViewCommand("scoutingCenterV2");
+      setScoutingCenterTab(ziel.reiter as typeof scoutingCenterTab);
+      syncFoundationViewInUrl("scoutingCenterV2", ziel.reiter);
+    } else {
+      openFoundationViewCommand("teams");
+      setSelectedTeamDetailTab(ziel.reiter as typeof selectedTeamDetailTab);
+      syncFoundationViewInUrl("teams", ziel.reiter);
+    }
+    if (ziel.art === "seite" || ziel.art === "scouting") {
+      for (const [schluessel, wert] of ziel.wuensche ?? []) wuenscheReiter(schluessel, wert);
+    }
+  };
+
   const { foundationCommandItems, visibleFoundationCommandItems } = useFoundationCrossTabCommandPalette({
     activeView,
     activeManagerTeamId,
@@ -8551,17 +8664,13 @@ export function useFoundationShellRouterBodyScope({
     globalNextLabel,
     globalNextStatusClass,
     gameFlowActionStepCta: gameFlowActionStep.cta,
-    isTransferMarketViewActive,
     primaryInboxItem,
     selectedEncyclopediaEntryId,
     triggerGlobalNext,
-    openFoundationViewCommand,
+    oeffneSuchZiel,
     openTeamDrawerById,
     openPlayerDrawerById,
     openEncyclopediaEntry,
-    inboxCategoryFilter,
-    setInboxCategoryFilter,
-    setActiveView,
   });
   const { activeFlowCoach, foundationFlowLoopStages, activeFlowLoopIndex } = useFoundationCrossTabFlowCoach({
     activeView,
@@ -8624,9 +8733,11 @@ export function useFoundationShellRouterBodyScope({
       detail: item.description,
       // Ein schreibgeschützter Spielstand kann „gelesen“ nicht buchen: dort darf eine Pflicht-Meldung die Leertaste nicht festhalten.
       severity: istOffeneAusfallPflicht(item) && (readMeta.readOnly || readMeta.source === "prisma") ? "info" : schwereFuerWeiter(item),
-      sprung: () => (istOffeneAusfallPflicht(item) ? oeffnePostfachBeiMeldung(item) : navigateToInboxItem(item)),
-      pflicht: istLesePflicht(item),
-    })).filter((eintrag) => !(eintrag.id.startsWith("ereignis:") && eintrag.severity === "critical")),
+      sprung: () => (istOffeneAusfallPflicht(item) || istRoterBrief(item) ? oeffnePostfachBeiMeldung(item) : navigateToInboxItem(item)),
+      // Ein haltender roter Brief hat Vorrang vor dem Schritt des Ablaufs: „Weiter“ fuehrt direkt zu ihm.
+      pflicht: istLesePflicht(item) || istHaltenderBrief(item),
+      rot: istRoterBrief(item),
+    })).filter((eintrag) => eintrag.rot || !(eintrag.id.startsWith("ereignis:") && eintrag.severity === "critical")),
     ],
   });
 
@@ -8972,7 +9083,6 @@ export function useFoundationShellRouterBodyScope({
       { id: "race", label: "Rasse", dataKey: "race", defaultWidth: 120, minWidth: 96 },
       { id: "pps", label: "PPs", dataKey: "pps", defaultWidth: 96, minWidth: 78 },
       { id: "ovr", label: "OVR", dataKey: "ovr", defaultWidth: 96, minWidth: 78 },
-      { id: "mvs", label: "MVS", dataKey: "mvs", defaultWidth: 96, minWidth: 78 },
       { id: "mw", label: "MW", dataKey: "mw", defaultWidth: 120, minWidth: 100 },
       { id: "salary", label: "Gehalt", dataKey: "salary", defaultWidth: 120, minWidth: 100 },
       { id: "contract", label: "Vertrag", dataKey: "contract", defaultWidth: 96, minWidth: 80 },
@@ -12045,6 +12155,7 @@ export function useFoundationShellRouterBodyScope({
         .map((row, index) => ({ ...row, rank: index + 1 }));
     }
 
+    const medaillenPunkte = saisonMedaillenPunkte(gameState);
     const rosterByPlayerId = new Map(gameState.rosters.map((roster) => [roster.playerId, roster] as const));
 
     return gameState.players
@@ -12077,6 +12188,7 @@ export function useFoundationShellRouterBodyScope({
           ovr: rating?.ovrNormalized ?? null,
           ovrRank: rating?.ovrRank ?? null,
           mvs: rating?.mvs ?? null,
+          medaillenPunkte: medaillenPunkte.get(player.id) ?? null,
           marketValue,
           bracket: getTransfermarktBracket(marketValue),
           ppPow:
@@ -13009,7 +13121,6 @@ export function useFoundationShellRouterBodyScope({
     const watchReasons = watchPick
       ? [
           watchPick.item.ovr != null ? `OVR ${formatWholeNumber(watchPick.item.ovr)}` : null,
-          watchPick.item.mvs != null ? `MVS ${formatPpsValue(watchPick.item.mvs)}` : null,
           watchPick.item.marketValue != null ? formatTransfermarktCurrency(watchPick.item.marketValue) : null,
         ].filter((entry): entry is string => Boolean(entry)).slice(0, 3)
       : ["Kandidaten merken"];
@@ -14394,6 +14505,7 @@ export function useFoundationShellRouterBodyScope({
     antworteKiKreditAnfrage,
     speichereKartenMerker,
     speichereAnsage,
+    speichereHerausforderung,
     weiterImKalender,
     antworteEreignisBrief,
     antworteAuslandsAngebot,

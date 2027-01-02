@@ -3,8 +3,8 @@
  *
  * KEINE zweite Teamseite: dieses Modul füllt dieselben Modelle wie für unsere fremden Teams (`team-ueberblick-modell.ts`, `team-reiter-modell.ts`),
  * gerechnet auf einer SICHT, in der die Klubs als Teams mit Kader erscheinen (`baueAuslandSicht`). Reine Anzeige, die Sicht wird NIE gespeichert.
- * Was es für Auslandsklubs nicht gibt (Einnahmen und Ausgaben, Kassenverlauf, PP je Disziplin, MVS, Arena, Sponsor, Wechsel unter Auslandsklubs),
- * bleibt leer und wird von der Seite weggelassen. Nebel wie bei unseren fremden Teams.
+ * Finanzen und Wechsel unter Auslandsklubs kommen aus der Mitschrift `auslands-chronik.ts` (ab dem ersten Fenster nach dem Einbau). Was es nicht gibt
+ * (PP je Disziplin, MVS, Arena, Sponsor), bleibt leer und wird von der Seite weggelassen. Nebel wie bei unseren fremden Teams.
  */
 import type { GameState, TransferHistoryEntry } from "@/lib/data/olyDataTypes";
 import { getPlayerPortraitMediaModel } from "@/lib/data/mediaAssets";
@@ -13,11 +13,13 @@ import { buildPlayerRatingContractMap } from "@/lib/foundation/player-rating-con
 import { buildTeamDisciplineRankRowsFromGameState } from "@/lib/foundation/team-discipline-rank-engine";
 import type { TeamDetailDrawerData, TeamDetailDrawerPlayerCard } from "@/lib/foundation/team-detail-drawer-types";
 import type { TeamManagementSnapshotRow } from "@/lib/foundation/team-management-overview";
-import { baueKaderDisziplinen, baueTransferListe, type TeamFinanzen, type TeamKaderDisziplinen } from "@/lib/foundation/team-reiter-modell";
+import { baueTransferListe, type TeamFinanzen } from "@/lib/foundation/team-reiter-modell";
 import { baueTeamUeberblick, type TeamUeberblickModell } from "@/lib/foundation/team-ueberblick-modell";
 import { buildOrderedFoundationDisciplines } from "@/lib/foundation/tabs/teams-ui-helpers";
 import { baueTransferChronik } from "@/lib/foundation/transfer-chronik";
 import { wechselKlubs } from "@/lib/foundation/wechsel-wege";
+import { mittelSpieltagNummer } from "@/lib/market/transfer-mitte-fenster";
+import { CHRONIK_FELDER } from "@/lib/schatten/auslands-chronik";
 import { baueAuslandSicht, istAuslandKlubId } from "@/lib/market/ausland-direktkauf";
 import { kaderwertAnzeigeFuer } from "@/lib/foundation/kader-wert-anzeige";
 import { ligaDesKlubs } from "@/lib/schatten/ausland-liga";
@@ -63,11 +65,11 @@ export function baueAuslandTeamSeite(input: {
   // Wechsel aus Sicht des Klubs: Käufer und Verkäufer eingesetzt, und der Betrag ist die Ablöse (der gebuchte Netto-Wert gilt nur der Gegenseite).
   ligaSicht = {
     ...ligaSicht,
-    transferHistory: (gameState.transferHistory ?? []).map((t): TransferHistoryEntry => {
+    transferHistory: [...auslandsHistorie(gameState, klubId), ...(gameState.transferHistory ?? []).map((t): TransferHistoryEntry => {
       const k = wechselKlubs(gameState, t);
       if (k.vonId !== klubId && k.anId !== klubId) return t;
       return { ...t, fromTeamId: k.vonId, toTeamId: k.anId, netCashImpact: null, buyoutCost: null, vermittlerGebuehr: null, vorabBezahlt: null };
-    }),
+    })],
   };
 
   // Bewertungen wie im Spielerprofil eines Auslandsspielers: unsere Welt plus genau dieser Klub.
@@ -172,6 +174,86 @@ export function baueAuslandTeamSeite(input: {
   };
 }
 
+/** Die mitgeschriebenen Wechsel des Klubs (`auslands-chronik.ts`) in der Form der Transfer-Historie; nur zum Anzeigen. */
+function auslandsHistorie(gameState: GameState, klubId: string): TransferHistoryEntry[] {
+  const chronik = gameState.schattenWelt?.chronik;
+  const ich = SCHATTEN_STAMM.findIndex((s) => s.id === klubId);
+  if (!chronik || ich < 0) return [];
+  const mitte = mittelSpieltagNummer(gameState) ?? 10;
+  const vertrag = new Map(gameState.schattenWelt!.teams.flatMap((t) => t.spieler.map((v) => [v.p, v] as const)));
+  return chronik.wechsel.flatMap(([saison, wann, playerId, von, an, abloese, mw], i): TransferHistoryEntry[] => {
+    if (von !== ich && an !== ich) return [];
+    const v = vertrag.get(playerId);
+    return [
+      {
+        id: `ausland-chronik-${saison}-${wann}-${i}`,
+        playerId,
+        seasonId: `season-${saison}`,
+        seasonLabel: `Saison ${saison}`,
+        // Mit Spieltagsnummer, sonst gälte ein Wechsel der Saison 1 als Kaderaufbau vor dem Start.
+        matchdayId: `matchday-${wann === 0 ? mitte : gameState.season.matchdayIds?.length || 20}`,
+        phase: wann === 1 ? "season_end" : null,
+        source: "ausland_chronik",
+        // Ohne Käufer und ohne Geld ist der Vertrag ausgelaufen oder aufgelöst.
+        transferType: an < 0 && abloese <= 0 ? "contract_exit" : an === ich ? "buy" : "sell",
+        fromTeamId: von >= 0 ? SCHATTEN_STAMM[von]!.id : null,
+        toTeamId: an >= 0 ? SCHATTEN_STAMM[an]!.id : null,
+        fee: abloese,
+        salary: v?.g ?? 0,
+        marketValue: mw,
+        remainingContractLength: v ? Math.max(0, v.e - saison) : 0,
+        // Nur zum Ordnen: das Fenster zum Saisonende liegt nach dem zur Mitte.
+        happenedAt: `${2000 + saison}-${wann === 0 ? "06" : "12"}-01T00:00:00.000Z`,
+      },
+    ];
+  });
+}
+
+export type AuslandFinanzSaison = {
+  saison: number;
+  kaderwert: number;
+  gehaelter: number;
+  kasse: number;
+  einnahmen: number;
+  gehaltGezahlt: number;
+  /** Ablösen der Saison aus den Wechseln (Zugänge bzw. Abgänge); `null`, wenn für die Saison noch keine Wechsel zwischen Auslandsklubs mitgeschrieben sind. */
+  abloeseEin: number | null;
+  abloeseAus: number | null;
+};
+
+export type AuslandFinanzen = {
+  /** Abgeschlossene Saisons, älteste zuerst (exakt, wie bei unseren fremden Teams). */
+  saisons: AuslandFinanzSaison[];
+  /** Teuerste Verträge, Gehalt nur so genau wie im Kader (Stufe, solange nicht gescoutet). */
+  gehaelter: Array<{ playerId: string; activePlayerId: string; name: string; portraitUrl: string | null; portraitInitials: string; text: string; bis: number }>;
+};
+
+const zahlenIn = (text: string) => (text.match(/\d+(?:\.\d{3})*(?:,\d+)?/g) ?? []).map((z) => Number(z.replace(/\./g, "").replace(",", ".")));
+
+export function baueAuslandFinanzen(seite: AuslandTeamSeite): AuslandFinanzen {
+  const chronik = seite.sicht.schattenWelt?.chronik;
+  const ich = SCHATTEN_STAMM.findIndex((s) => s.id === seite.klubId);
+  const saisons = (chronik?.saisons ?? [])
+    .map((z): AuslandFinanzSaison => {
+      const [kaderwert = 0, gehaelter = 0, kasse = 0, einnahmen = 0, gehaltGezahlt = 0] = z.w.slice(ich * CHRONIK_FELDER, (ich + 1) * CHRONIK_FELDER);
+      const wechsel = (seite.sicht.transferHistory ?? []).filter((t) => t.seasonId === `season-${z.saison}` && (t.toTeamId === seite.klubId || t.fromTeamId === seite.klubId));
+      const summe = (zu: boolean) => wechsel.filter((t) => (zu ? t.toTeamId === seite.klubId : t.fromTeamId === seite.klubId)).reduce((a, t) => a + t.fee, 0);
+      return { saison: z.saison, kaderwert, gehaelter, kasse, einnahmen, gehaltGezahlt, abloeseEin: summe(false), abloeseAus: summe(true) };
+    })
+    .sort((a, b) => a.saison - b.saison);
+  const kader = seite.modell.kader
+    .flatMap((z) => {
+      const werte = zahlenIn(z.gehaltText ?? "");
+      return werte.length ? [{ z, bis: Math.max(...werte), ab: Math.min(...werte) }] : [];
+    })
+    // Nach der sichtbaren Stufe geordnet, nie nach dem wahren Gehalt.
+    .sort((a, b) => b.ab - a.ab || a.z.name.localeCompare(b.z.name));
+  return {
+    saisons,
+    gehaelter: kader.map(({ z, bis }) => ({ playerId: z.playerId, activePlayerId: z.activePlayerId, name: z.name, portraitUrl: z.portraitUrl, portraitInitials: z.portraitInitials, text: z.gehaltText!, bis })),
+  };
+}
+
 function fruehereSaisons(gameState: GameState, klubId: string): Array<{ saison: number; platz: number }> {
   const w = gameState.schattenWelt?.wertung;
   if (!w) return [];
@@ -184,22 +266,11 @@ function fruehereSaisons(gameState: GameState, klubId: string): Array<{ saison: 
     .sort((a, b) => a.saison - b.saison);
 }
 
-export function baueAuslandKader(seite: AuslandTeamSeite, viewerOwnerId: string | null): TeamKaderDisziplinen {
-  return baueKaderDisziplinen({
-    gameState: seite.sicht,
-    data: seite.data,
-    standRows: [],
-    viewerOwnerId,
-    disziplinen: [],
-    kader: seite.modell.kader,
-    ovrSicht: seite.modell.ovrSicht,
-    ligaName: seite.ligaName,
-  });
-}
-
 /** Nur die Transfers: Einnahmen, Ausgaben, Kassenverlauf, Arena und Sponsor gibt es für Auslandsklubs nicht. */
 export function baueAuslandTransfers(seite: AuslandTeamSeite): Pick<TeamFinanzen, "transfers" | "saldoJeSaison" | "saldoGesamt" | "kaderwert" | "kaderwertSpanne"> {
   const chronik = baueTransferChronik(seite.sicht, seite.klubId, false).filter((s) => s.seasonId !== null);
   const { transfers, saldoJeSaison, saldoGesamt } = baueTransferListe(seite.sicht, chronik);
-  return { transfers, saldoJeSaison, saldoGesamt, kaderwert: seite.modell.kaderwert, kaderwertSpanne: null };
+  // Wer ohne Geld den Klub wechselt, war vertragslos oder freigestellt: kein „Kauf“ und kein „Verkauf“.
+  const benannt = transfers.map((t) => (t.id.startsWith("ausland-chronik-") && t.betrag === 0 && (t.art === "Kauf" || t.art === "Verkauf") ? { ...t, art: "Ablösefrei" as const } : t));
+  return { transfers: benannt, saldoJeSaison, saldoGesamt, kaderwert: seite.modell.kaderwert, kaderwertSpanne: null };
 }

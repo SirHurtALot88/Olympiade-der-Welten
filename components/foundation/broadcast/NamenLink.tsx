@@ -46,10 +46,11 @@ export function NamenLink({
         onOpen();
       }
     };
+    // `bdi` statt `span`: Seiten-CSS wie `.zeile > span` darf den Link nicht mitstylen (sonst verschiebt er das Layout).
     return (
-      <span role="link" tabIndex={0} className={className ? `bc-name ${className}` : "bc-name"} title={titel} onClick={beiKlick} onKeyDown={beiSpanTaste} data-testid={testId}>
+      <bdi role="link" tabIndex={0} className={className ? `bc-name ${className}` : "bc-name"} title={titel} onClick={beiKlick} onKeyDown={beiSpanTaste} data-testid={testId}>
         {children}
-      </span>
+      </bdi>
     );
   }
   return (

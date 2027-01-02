@@ -39,6 +39,11 @@ export function buildKlubGespraechMeldungen(input: Eingabe): GameInboxItem[] {
       items.push(basis(`vorkauf:${recht.id}:${angebotId}`, `Vorkaufsrecht: jemand bietet für ${name}`, `${teamName(gameState, recht.geberTeamId)} haben ein Gebot für ${name}. Diese Woche kannst du mitbieten.`));
     }
   }
+  // Schützenhilfe: wer sein Wort gibt, soll es am Spieltag nicht vergessen.
+  for (const a of laufendeAbmachungen(gameState, team.teamId)) {
+    if (a.art !== "schuetzenhilfe" || a.geberTeamId !== team.teamId || a.matchdayId !== gameState.matchdayState.matchdayId) continue;
+    items.push({ ...basis(`schuetzenhilfe:${a.id}`, `Schützenhilfe heute: ${teamName(gameState, a.rivaleTeamId ?? "")}`, `Du hast ${teamName(gameState, a.nehmerTeamId)} versprochen, deine beste freie Formkarte gegen ${teamName(gameState, a.rivaleTeamId ?? "")} zu legen. Sonst ist dein Wort gebrochen.`, a.nehmerTeamId), severity: "warning" });
+  }
   klubHandelVon(gameState).wortbruch.forEach((w, i) => {
     if (w.seasonNr !== saisonNr(gameState) || (w.beiTeamId !== team.teamId && w.teamId !== team.teamId)) return;
     items.push(basis(`bruch:${w.seasonNr}:${i}`, w.teamId === team.teamId ? "Du hast dein Wort gebrochen" : `${teamName(gameState, w.teamId)} haben ihr Wort gebrochen`, w.satz));

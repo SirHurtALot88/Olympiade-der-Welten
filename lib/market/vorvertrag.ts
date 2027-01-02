@@ -15,6 +15,7 @@ import { bewerteVertraegeFuerKi, applyContractRenewalAction, previewContractRene
 import { IN_SAISON_MINDEST_LAUFZEIT, gesamtSpieltage, gespielteSpieltage } from "@/lib/contracts/verlaengerung-in-saison";
 import { handgeldBuchung, handgeldFuerKauf } from "@/lib/contracts/handgeld-spielstand";
 import { aufschlagBetrag, handgeldBonusFuer } from "@/lib/market/handgeld-aufschlag";
+import { angebotsRegelAktivFuer } from "@/lib/resolve/angebots-regel";
 import { handgeldAufschlagAktivFuer } from "@/lib/resolve/handgeld-aufschlag";
 import { klubPlanRegelAktivFuer } from "@/lib/resolve/klub-plan";
 import { kassenPrognose } from "@/lib/finance/saison-kredit";
@@ -62,6 +63,8 @@ export type VorvertragWunsch = {
   /** EXTRA-HANDGELD (22.12.): gibt es den Regler hier, und welchen Anteil des Jahresgehalts verlangt er ohnehin als Handgeld? */
   aufschlagMoeglich: boolean;
   handgeldAnteil: number;
+  /** Stempel `angebotsRegel`: womit das Extra umgerechnet wird; `null` = alte Zahlen. */
+  handgeldWert?: { vorneSchwer: boolean } | null;
 };
 
 export type VorvertragErgebnis =
@@ -123,6 +126,7 @@ export function vorvertragWunsch(gameState: GameState, saveId: string, teamId: s
     handgeld: info?.betrag ?? 0,
     aufschlagMoeglich: handgeldAufschlagAktivFuer(gameState),
     handgeldAnteil: info?.anteil ?? 0,
+    handgeldWert: angebotsRegelAktivFuer(gameState) ? { vorneSchwer: v.contractPreference?.shapePreference === "front_loaded" } : null,
   };
 }
 
@@ -228,7 +232,7 @@ export function legeVorvertragAn(
     ...(input.nachgelegt ? { nachgelegt: true } : {}),
     referenzGehalt,
     // Das Extra-Handgeld zählt auch im Vergleich der Angebote wie etwas mehr Gehalt.
-    punkte: vorvertragPunkte(v.acceptanceScore ?? VORVERTRAG.auslandWechselwille, gehalt * (1 + handgeldBonusFuer(aufschlag, gehalt)), referenzGehalt),
+    punkte: vorvertragPunkte(v.acceptanceScore ?? VORVERTRAG.auslandWechselwille, gehalt * (1 + handgeldBonusFuer(aufschlag, gehalt, v.handgeldLaufzeit)), referenzGehalt),
     abschluesse: altes?.abschluesse ?? 0,
     erstelltSpieltag: altes?.erstelltSpieltag ?? gespielteSpieltage(basis),
     status: "offen",

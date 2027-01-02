@@ -77,15 +77,21 @@ export type VertragsPunkteAnsicht = {
     prozentOhne: number;
     /** Betrag je Einsatz beim gebotenen Gehalt (setzt die Vorschau). */
     jeEinsatz?: number;
+    /** Das gebotene Saisongehalt, zu dem `jeEinsatz` gehört (für Ersparnis gegen Kosten). */
+    gehalt?: number;
+    /** Stempel `angebotsRegel`: `einsaetze` sind die garantierten Einsätze je Saison der gewählten Rolle. */
+    neu?: boolean;
   } | null;
   erfolg?: ErfolgsAnsicht | null;
   /** Gehaltsfaktor von Rolle und Klauseln (1 = wie ohne), ohne Erfolgsgehalt; zusammen siehe `gesamtPunkteFaktor`. */
   faktor: number;
+  /** Untergrenze des Faktors (Stempel `angebotsRegel`: die Prämie darf mehr nachlassen). */
+  faktorMin?: number;
 };
 
 /** Der Faktor auf seine Forderung: Rolle/Klauseln in ihren Grenzen, mal Erfolgsgehalt. */
 export function gesamtPunkteFaktor(ansicht: VertragsPunkteAnsicht | null | undefined): number {
-  return Math.min(1.6, Math.max(0.85, ansicht?.faktor ?? 1)) * (ansicht?.erfolg?.faktor ?? 1);
+  return Math.min(1.6, Math.max(ansicht?.faktorMin ?? 0.85, ansicht?.faktor ?? 1)) * (ansicht?.erfolg?.faktor ?? 1);
 }
 
 /** Gleiche Zusagen = gleiche Kennung. Aendert sie sich, beginnt die Verhandlung sachlich neu (kein „Rückzieher“). */

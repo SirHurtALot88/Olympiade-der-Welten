@@ -2,6 +2,7 @@
  * V3: benannte Verletzungen. Liste (Spannen je Schwere, Abdeckung jeder Dauer, Markierungen), Buchung (Name am Ereignis) und Anzeige (eine Quelle für Name, Ursache, Restdauer;
  * eine reine Einsatzverletzung wird nirgends als „× 50 %“ gezeigt).
  */
+import { spanneText } from "@/lib/verletzung/verletzungs-spanne";
 import { describe, expect, it } from "vitest";
 import type { GameState, LineupDraft, Player, RosterEntry, SeasonDisciplineScheduleEntry, Team } from "@/lib/data/olyDataTypes";
 import { applyFatigueAndInjuryAfterMatchday, ermittleArenaVerletzungsstand, getPlayerAvailabilityView } from "@/lib/fatigue/fatigue-injury-service";
@@ -181,9 +182,11 @@ describe("Buchung und Anzeige", () => {
     expect(angabe?.diagnose).toBe(event.diagnose);
     expect(angabe?.ursache).toBe("einsatz");
     expect(angabe?.ursacheText).toMatch(/^Einsatz: (Football|Zeitfahren)$/);
-    // Nach dem gebuchten Spieltag zählt der Rest die kommenden Spieltage, also die volle Dauer.
-    expect(angabe?.restSpieltage).toBe(event.unavailableForMatchdays);
-    expect(angabe?.kurz).toBe(`${event.diagnose} · noch ${event.unavailableForMatchdays} Spieltage`);
+    // Die gebuchte Dauer steht nie da, nur eine Spanne, die sie enthält (kurze Verletzungen genau).
+    const dauer = event.unavailableForMatchdays!;
+    expect(angabe!.spanne!.min).toBeLessThanOrEqual(dauer);
+    expect(angabe!.spanne!.max).toBeGreaterThanOrEqual(dauer);
+    expect(angabe?.kurz).toBe(`${event.diagnose} · noch ${spanneText(angabe!.spanne!)}`);
   });
 
   it("die rote Meldung nennt Name, Schwere und Ursache", () => {

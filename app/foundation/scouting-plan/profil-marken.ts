@@ -1,4 +1,6 @@
 /** Die Wörter der Suchkriterien: dieselben in den Suchprofilen (Auswahl) und in der Mappe (Marken je Profil-Reiter). */
+import { VERTRAG_STUFEN } from "@/lib/market/spieler-filter";
+import { GESCHLECHTER } from "@/lib/market/transfermarkt-weitere-filter";
 import type { ScoutAuftragAchse, ScoutProfilAlter, ScoutProfilArt, ScoutProfilSuche } from "@/lib/data/olyDataTypes";
 
 export const ALTER: Array<[ScoutProfilAlter, string]> = [["u21", "U21"], ["21-23", "21–23"], ["24-27", "24–27"], ["28-31", "28–31"], ["ue32", "Ü32"]];
@@ -18,6 +20,9 @@ export function profilMarken(profil: ScoutProfilSuche, disziplinen: ReadonlyArra
     ...namen(profil.bereiche, ACHSEN).map((a) => `Stark in ${a}`),
     ...(profil.disziplinen ?? []).map((id) => disziplinen.find((d) => d.id === id)?.name ?? id),
     ...(profil.klassen ?? []),
+    ...(profil.vertrag ? namen([profil.vertrag], [...VERTRAG_STUFEN]) : []),
+    ...GESCHLECHTER.filter((g) => profil.geschlecht?.includes(g.key)).map((g) => g.label),
+    ...(profil.rassen ?? []),
   ];
   if (mwVon != null && mwBis != null) marken.push(`Marktwert ${zahl(mwVon)}–${zahl(mwBis)} C`);
   else if (mwVon != null) marken.push(`Marktwert ab ${zahl(mwVon)} C`);

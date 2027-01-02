@@ -96,6 +96,8 @@ import { ppTagesankerFuer, weicheKappe } from "@/lib/resolve/pp-tagesanker";
 import { wertungsModusFuer, WERTUNGS_MODUS_TABELLE } from "@/lib/resolve/wertungs-modus";
 import { scoutFremdSichtFuer } from "@/lib/scouting/scout-fremd";
 import { nebelStufeFuer } from "@/lib/training/trainings-vorlieben-sicht";
+import { SpielerLink } from "@/components/foundation/broadcast";
+import "@/app/foundation/battle-arena/arena-links.css";
 
 /**
  * ARENA-HUD „SPIELERLEBNIS“ (28.11., Chris: „bau das, alles mit deinen Empfehlungen“; Mockup
@@ -453,7 +455,15 @@ function ZfEinzelheit({ zeile, zf, x, teamName }: { zeile: ZfRangZeile; zf: HudZ
   );
 }
 
-function Por({ src, cls, name }: { src: string | null; cls?: string; name?: string | null }) {
+function Por({ id, ...rest }: { id?: string | null; src: string | null; cls?: string; name?: string | null }) {
+  return (
+    <SpielerLink id={id} als="span" className="ba-bildlink">
+      <PorBild {...rest} />
+    </SpielerLink>
+  );
+}
+
+function PorBild({ src, cls, name }: { src: string | null; cls?: string; name?: string | null }) {
   const [kaputt, setKaputt] = useState<string | null>(null);
   if (!src || kaputt === src) return <span className={`por leerb ini ${cls ?? ""}`} aria-hidden="true"><i>{initialen(name)}</i></span>;
   // eslint-disable-next-line @next/next/no-img-element
@@ -1634,11 +1644,11 @@ export default function ArenaHudErlebnis({
           return (
             <div key={r.r} className={`pip ${kl}`} title={titel}>
               <small>{kopf}</small>
-              <Por src={pa?.portrait ?? null} name={r.heim ?? "–"} />
-              <span className="n">{vorname(r.heim ?? "–")}</span>
+              <Por id={pa?.playerId} src={pa?.portrait ?? null} name={r.heim ?? "–"} />
+              <span className="n"><SpielerLink id={pa?.playerId} als="span" className="ba-link">{vorname(r.heim ?? "–")}</SpielerLink></span>
               <span className="st t">{anteil != null ? `${anteil} % : ${100 - anteil} %` : "– : –"}</span>
-              <span className="n r">{vorname(r.gast ?? "–")}</span>
-              <Por src={pb?.portrait ?? null} name={r.gast ?? "–"} />
+              <span className="n r"><SpielerLink id={pb?.playerId} als="span" className="ba-link">{vorname(r.gast ?? "–")}</SpielerLink></span>
+              <Por id={pb?.playerId} src={pb?.portrait ?? null} name={r.gast ?? "–"} />
             </div>
           );
         })}
@@ -1660,11 +1670,11 @@ export default function ArenaHudErlebnis({
           return (
             <div key={d.brett} className={`pip ${kl}`} title={[`${d.a.join(" & ")} gegen ${d.b.join(" & ")}`, d.einheit && d.stand ? `${d.einheit}-Punkte (die Bühne zeigt die gehobenen kg der Größe)` : null].filter(Boolean).join(" · ")}>
               <small>{d.pause ? `${d.wort ?? "Duell"} ${i + 1} · Pause` : d.status === "live" ? (d.label ? (d.wort && !d.dran ? `${d.label}${plankeVorn}` : `${d.label} · läuft`) : "läuft") : d.status === "offen" ? (d.label ?? `${d.wort ?? "Duell"} ${i + 1}`) : sieg === "h" ? `${heim?.shortCode ?? "Heim"} gewinnt` : sieg === "g" ? `${gast?.shortCode ?? "Gast"} gewinnt` : "remis"}</small>
-              <Por src={pa?.portrait ?? null} name={pa?.n ?? d.a[0]} />
-              <span className="n">{vorname(d.a.join(" & "))}</span>
+              <Por id={pa?.playerId} src={pa?.portrait ?? null} name={pa?.n ?? d.a[0]} />
+              <span className="n"><SpielerLink id={d.a.length === 1 ? pa?.playerId : null} als="span" className="ba-link">{vorname(d.a.join(" & "))}</SpielerLink></span>
               <span className="st t">{d.status === "offen" ? "– : –" : d.stand ? duellStandText(d, " : ") : d.punkte != null ? (d.punkte > 0.5 ? "vorn" : d.punkte < 0.5 ? "hinten" : "gleich") : "–"}</span>
-              <span className="n r">{vorname(d.b.join(" & "))}</span>
-              <Por src={pb?.portrait ?? null} name={pb?.n ?? d.b[0]} />
+              <span className="n r"><SpielerLink id={d.b.length === 1 ? pb?.playerId : null} als="span" className="ba-link">{vorname(d.b.join(" & "))}</SpielerLink></span>
+              <Por id={pb?.playerId} src={pb?.portrait ?? null} name={pb?.n ?? d.b[0]} />
             </div>
           );
         })}
@@ -1681,11 +1691,11 @@ export default function ArenaHudErlebnis({
           return (
             <div key={i} className={`pip ${stand.done ? kl : "live"}`} title={`${d.a} gegen ${d.b}${stand.chassis === "bahn" ? " · Platzpunkte: je weiter vorn im Ziel, desto mehr. Die höhere Zahl gewinnt das Duell." : ""}`}>
               <small>{stand.done ? (kl === "h" ? `${heim?.shortCode ?? ""} gewinnt` : kl === "g" ? `${gast?.shortCode ?? ""} gewinnt` : "remis") : `Platz ${i + 1}`}</small>
-              <Por src={x?.portrait ?? null} name={d.a} />
-              <span className="n">{vorname(d.a)}</span>
+              <Por id={x?.playerId} src={x?.portrait ?? null} name={d.a} />
+              <span className="n"><SpielerLink id={x?.playerId} als="span" className="ba-link">{vorname(d.a)}</SpielerLink></span>
               <span className="st t">{duellStandText({ status: "live", stand: d.stand, punkte: d.punkte }, " : ")}</span>
-              <span className="n r">{vorname(d.b)}</span>
-              <Por src={y?.portrait ?? null} name={d.b} />
+              <span className="n r"><SpielerLink id={y?.playerId} als="span" className="ba-link">{vorname(d.b)}</SpielerLink></span>
+              <Por id={y?.playerId} src={y?.portrait ?? null} name={d.b} />
             </div>
           );
         })}
@@ -1795,13 +1805,13 @@ export default function ArenaHudErlebnis({
           rolle ? <span className="du rolle" style={{ ["--rf" as string]: rolle.farbe } as CSSProperties}>{rolle.name}</span> : null
         ) : x.duellLabel ? <span className="du">{x.duellLabel}</span> : null}
         <span className="pw">
-          <Por src={x.portrait} name={x.n} />
+          <Por id={x.playerId} src={x.portrait} name={x.n} />
           <span className="rnr t">{x.rang}</span>
           {x.zustand === "fire" ? <svg className="zst"><use href="#ohe-feuer" /></svg> : x.zustand === "kalt" ? <svg className="zst"><use href="#ohe-kalt" /></svg> : null}
           {k ? <KampfRolleSymbol roh={k.rolle} /> : null}
         </span>
         <span className="na">
-          <b>{x.n}</b>
+          <b><SpielerLink id={x.playerId} als="span" className="ba-link">{x.n}</SpielerLink></b>
           {k ? (
             <>
               {/* wie im Mockup EINE Zeile: vor dem ersten Ausschalten und Fallen Slot und Eignung, danach die Bilanz (spart die Hoehe fuer die Rollen-Legende) */}
@@ -1921,7 +1931,10 @@ export default function ArenaHudErlebnis({
   // ZEITFAHR-ANZEIGE SCHEIBEN 2 UND 3 (14.12.): Rennmoment-Einblender, Gesamttabelle (Tab, Regie, Endstand), Balken „gegen die Uhr“. Alle Zahlen liefert die Engine.
   const zfRegie = stand.zf?.regie ?? null;
   const zfEinb = zfMeldungAn ? null : zfEinbLive ?? zfEinbWarte;
-  const zfPortrait = (n: string, sd: number) => <Por src={spieler.find((y) => y.n === n && y.seite === sd)?.portrait ?? null} name={n} />;
+  const zfPortrait = (n: string, sd: number) => {
+    const y = spieler.find((x) => x.n === n && x.seite === sd);
+    return <Por id={y?.playerId} src={y?.portrait ?? null} name={n} />;
+  };
   const zfTabelleNode = (opt: { ende?: boolean; kette?: ReactNode; titel?: ReactNode; tab?: boolean }) =>
     stand.zf ? (
       <ZfGesamtTabelle
@@ -2168,13 +2181,13 @@ export default function ArenaHudErlebnis({
           <ZfMeldung e={zfEinb} portrait={zfPortrait(zfEinb.n, zfEinb.seite)} />
         ) : einb && einblender && !zfMeldungAn && !zfTafel && !stand.ohneEinblender ? (
           <div className="hud zfmeld" data-testid="arena-zf-einblender" data-art={einblender.zustand}>
-            <Por src={einb.portrait} name={einb.n} />
+            <Por id={einb.playerId} src={einb.portrait} name={einb.n} />
             <b>{einblender.zustand === "fire" ? `${einb.n} läuft heiß` : `${einb.n} läuft nicht`}</b>
           </div>
         ) : null
       ) : einb && einblender && !stand.ohneEinblender && !(typeof document !== "undefined" && document.getElementById("cv")?.dataset.duellTafel) ? (
         <div className={`hud einb auf ${einblender.zustand === "kalt" ? "kalt" : ""}`}>
-          <Por src={einb.portrait} name={einb.n} />
+          <Por id={einb.playerId} src={einb.portrait} name={einb.n} />
           <b>{stand.climbingFormat === "mauersturm" ? (einblender.zustand === "fire" ? "Stürmt die Mauer!" : "Kommt nicht hoch") : einblender.zustand === "fire" ? "On Fire!" : "Läuft nicht"}</b>
           <span>
             <b>
@@ -2251,10 +2264,10 @@ export default function ArenaHudErlebnis({
                     title={`${x.n}${x.klasse ? ` · ${x.klasse}` : ""} · ${x.gebucht ? "PP" : "Impact"} ${de1(x.impact)} (${x.fertig ? `${x.nebel && !x.nebel.exakt ? "≈" : ""}${vorzeichen1(x.delta)}` : `erwartet ${de1(x.erwartung)}`}) · Rang ${i + 1} im Team`}
                   >
                     <span className="pw">
-                      <Por src={x.portrait} name={x.n} />
+                      <Por id={x.playerId} src={x.portrait} name={x.n} />
                       <i>{i + 1}</i>
                     </span>
-                    <b className="nm">{kurzName(x.n, g.spieler.map((y) => y.n))}</b>
+                    <b className="nm"><SpielerLink id={x.playerId} als="span" className="ba-link">{kurzName(x.n, g.spieler.map((y) => y.n))}</SpielerLink></b>
                     <span className="zz">
                       <strong className="t">{de1(x.impact)}</strong>
                       {x.fertig ? (

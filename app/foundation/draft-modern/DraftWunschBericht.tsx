@@ -11,6 +11,7 @@ import type { DraftKontext } from "./draft-kontext";
 import { de, rundePick } from "./draft-format";
 import { saisonsText } from "@/lib/contracts/vertragsende";
 import { wunschZeilen, WUNSCH_HALT_TEXT, WUNSCH_SPERRE_TEXT } from "./wunsch-zeilen";
+import { TeamLink } from "@/components/foundation/broadcast";
 
 export function WunschLaeuftFenster({ k, fortschritt, onStopp }: { k: DraftKontext; fortschritt: KiFortschritt | null; onStopp: () => void }) {
   const mein = k.ansicht.mein!;
@@ -57,7 +58,7 @@ export function WunschBericht({ k, onZu }: { k: DraftKontext; onZu: () => void }
             <div key={z.playerId} className="wsl-b">
               <span className="tag w">weg</span>
               <b>{k.spielerName(z.playerId)}</b>
-              <small>an {k.teamName(z.eintrag.teamId)} · Pick {rundePick(z.eintrag, k.ansicht.anzeigeVersatz)}</small>
+              <small>an <TeamLink id={z.eintrag.teamId} als="span">{k.teamName(z.eintrag.teamId)}</TeamLink> · Pick {rundePick(z.eintrag, k.ansicht.anzeigeVersatz)}</small>
             </div>
           ))}
           {offen.map((z) => (

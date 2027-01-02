@@ -1,10 +1,12 @@
 import { mitRechenMerker } from "@/lib/foundation/rechen-merker";
+import { herausforderungPflicht } from "@/lib/herausforderung/herausforderung";
 import { listBookedMatchdaySides, repairFrozenAiDraftsWithBlockedPlayers } from "@/lib/ai/ai-frozen-draft-blocked-repair";
 import { entferneKaderFremdeEintraege } from "@/lib/lineups/aufstellung-kader-abgleich";
 import { kartenEffektMitRegel } from "@/lib/lineups/formkarten-wirkung";
 import { farbregelAusRegeln } from "@/lib/morale/form-moral-regeln";
 import type { FormkartenFarbregel } from "@/lib/lineups/formkarten-farbregel";
 import { baueKartenLage } from "@/lib/ai/ai-form-card-lage";
+import { legeSchuetzenhilfeKarte } from "@/lib/klub/klub-schuetzenhilfe";
 import { kiKartenPlanSchluesselAktiv, planeKartenStufen, planeSchluesselKarten } from "@/lib/ai/ai-form-card-key-games";
 import {
   buildAiFormCardSeasonPlan,
@@ -1550,6 +1552,12 @@ function legeKartenNachSchluesselspielen(
   return true;
 }
 
+/** Schützenhilfe (Klubgespräch): das Wort vom Gesprächstisch geht vor dem eigenen Kartenplan. */
+function legeVersprocheneKarte(context: LegacyLineupLoadedContext, modifiers: LineupDraftModifiers): void {
+  const teamId = context.teamId ?? context.team?.id;
+  if (context.gameState && teamId) legeSchuetzenhilfeKarte(context.gameState, teamId, context.matchdayId, context.formCards ?? [], modifiers);
+}
+
 export function buildAiLegacyLineupModifiers(
   context: LegacyLineupLoadedContext,
   plannedEntries: LegacyLineupEntryInput[] = context.existingDraft?.entries ?? context.entries ?? [],
@@ -1566,6 +1574,7 @@ export function buildAiLegacyLineupModifiers(
   const positiveCards = formCards.filter((card) => card.value > 0);
   // Schluesselspiele (25.12., `ai-form-card-key-games`): ersetzt die Kartenwahl darunter, wenn es einen Duell-Spielplan gibt.
   if (legeKartenNachSchluesselspielen(context, modifiers, plannedEntries, currentMatchdayIndex, totalMatchdays)) {
+    legeVersprocheneKarte(context, modifiers);
     applyAiTeamPowers(context, modifiers, plannedEntries);
     applyAiIntensity(context, modifiers, plannedEntries);
     return modifiers;
@@ -1869,6 +1878,7 @@ export function buildAiLegacyLineupModifiers(
   // KI-Team bekam damit garantierte Treffer, waehrend das menschliche Team (das kein Auswahlfeld
   // dafuer hat) auf den blinden Spieltags-Wurf angewiesen war. Die Mutatoren sind eine Eigenschaft
   // der Disziplin und fuer alle 32 Teams dieselben; die Wertung nimmt jetzt den Wurf.
+  legeVersprocheneKarte(context, modifiers);
   return modifiers;
 }
 
@@ -1961,6 +1971,23 @@ export function buildAiLegacyLineupPreviewWithModifiers(
   }
 
   return { preview, modifiers, modifierPlanningMs: planned.ms };
+}
+
+/**
+ * KI-Klub in einer Herausforderung (`lib/herausforderung`): läuft der Beteiligte in der normalen Aufstellung nicht in der
+ * Disziplin, wird er dort gesetzt und die KI füllt den Rest (derselbe Weg wie bei delegierten Teams).
+ */
+export function buildKiLineupPreview(context: LegacyLineupLoadedContext): { preview: AiLegacyLineupPreview; modifiers: LineupDraftModifiers; modifierPlanningMs: number } {
+  const normal = buildAiLegacyLineupPreviewWithModifiers(context, "sqlite");
+  const pflicht = herausforderungPflicht(context.gameState, context.team.id, context.matchday.id);
+  if (!pflicht || normal.preview.entries.some((e) => e.playerId === pflicht.playerId && e.disciplineId === pflicht.disciplineId)) return normal;
+  const ref = context.activePlayers.find((p) => p.playerId === pflicht.playerId);
+  const side = pflicht.disciplineId === context.contextMeta.d1DisciplineId ? "d1" : pflicht.disciplineId === context.contextMeta.d2DisciplineId ? "d2" : null;
+  const verletzt = findStaleAiLineupEntries({ entryPlayerIds: [pflicht.playerId], rosterPlayers: context.rosterPlayers ?? [] }).some((f) => f.reason === "player_unavailable");
+  if (!ref || !side || verletzt) return normal;
+  const gesetzt: LegacyLineupEntryInput = { disciplineId: pflicht.disciplineId, disciplineSide: side, slotIndex: 0, playerId: pflicht.playerId, activePlayerId: ref.id };
+  const mit = buildDelegatedLineupPreview({ ...context, existingDraft: { ...context.existingDraft, entries: [gesetzt], modifiers: undefined } as unknown as LegacyLineupLoadedContext["existingDraft"] });
+  return mit.preview.status === "blocked" ? normal : mit;
 }
 
 /**
@@ -2639,7 +2666,7 @@ export function applyAiLegacyLineupBatchLocally(
               .map((finding) => finding.playerId),
           ),
         })
-      : buildAiLegacyLineupPreviewWithModifiers(contextResult.context, "sqlite");
+      : buildKiLineupPreview(contextResult.context);
     // Der Formkarten-Zug steckt jetzt IN der Vorschau (er geht der Kapitaenswahl voraus). Damit
     // die Aufschluesselung weiter zwei getrennte Groessen zeigt, meldet die Vorschau ihre eigene
     // Modifier-Zeit zurueck und wird hier wieder herausgerechnet.

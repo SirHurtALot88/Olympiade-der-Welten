@@ -180,7 +180,7 @@ describe("Bug-Meldung — die Seite", () => {
   it("uebersetzt die Ansicht in den Namen, der im Spiel an der Navigation steht", async () => {
     const { saveBugReport } = await importService();
     expect(saveBugReport({ view: "matchdayArena" }).record.page.label).toBe("Spieltag · Arena");
-    expect(saveBugReport({ view: "trainingCompact" }).record.page.label).toBe("Team · Training");
+    expect(saveBugReport({ view: "trainingCompact" }).record.page.label).toBe("Mannschaft · Training");
   });
 
   /**
@@ -191,7 +191,7 @@ describe("Bug-Meldung — die Seite", () => {
   it("findet das Label auch bei Alias-Schreibweisen der Ansicht", async () => {
     const { saveBugReport } = await importService();
     const canonical = saveBugReport({ view: "seasonV2" }).record.page.label;
-    expect(canonical).toBe("Spieltag · Saisonstand");
+    expect(canonical).toBe("Liga · Tabelle");
     expect(saveBugReport({ view: "season-v2" }).record.page.label).toBe(canonical);
     expect(saveBugReport({ view: "season" }).record.page.label).toBe(canonical);
   });

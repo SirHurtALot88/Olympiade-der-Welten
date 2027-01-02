@@ -83,7 +83,6 @@ describe("Portrait-Karten ohne Vertragskram (T2, game statt excel)", () => {
     const presets = quelle("lib/foundation/player-portrait-stat-presets.ts");
     expect(presets).toContain("OVR — Gesamtstärke (Overall)");
     expect(presets).toContain("PPs — Performance-Punkte dieser Saison, füllen sich ab Spieltag 1");
-    expect(presets).toContain("MVS — Marktwert-Score");
   });
 });
 
