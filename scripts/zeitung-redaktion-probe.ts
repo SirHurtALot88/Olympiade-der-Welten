@@ -19,7 +19,7 @@ const alsText = (m: Meldung) => `**${klartext(m.titel)}**\n${m.text.map(klartext
 
 async function main() {
   const [ziel, anzahlText] = process.argv.slice(2).filter((a) => !a.startsWith("--"));
-  const ohneApi = process.argv.includes("--ohne-api") || !process.env.ANTHROPIC_API_KEY;
+  const ohneApi = process.argv.includes("--ohne-api") || !(process.env.OLY_CLAUDE_KEY || process.env.ANTHROPIC_API_KEY);
   if (!ziel || !process.env.OLY_APP_SQLITE_PATH) throw new Error("Zielordner und OLY_APP_SQLITE_PATH (Kopie) angeben.");
   fs.mkdirSync(ziel, { recursive: true });
   process.env.OLY_ZEITUNG_CLAUDE = "an";

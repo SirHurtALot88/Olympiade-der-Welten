@@ -456,6 +456,7 @@ services:
       OLY_KI_DRAFT_CLAUDE_NICHT_FUER: ${OLY_KI_DRAFT_CLAUDE_NICHT_FUER:-}
       # Schluessel NUR aus deploy/hetzner/.env, nie im Repo. Ohne Schluessel waehlt immer die Code-KI.
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      OLY_CLAUDE_KEY: ${OLY_CLAUDE_KEY:-}
       # Monatsdeckel in Dollar (Standard 100), Zeitlimit je Anfrage in ms (Standard 4000), Modell (Standard claude-sonnet-5-5).
       OLY_KI_DRAFT_CLAUDE_DECKEL_USD: ${OLY_KI_DRAFT_CLAUDE_DECKEL_USD:-}
       OLY_KI_DRAFT_CLAUDE_ZEIT_MS: ${OLY_KI_DRAFT_CLAUDE_ZEIT_MS:-}
@@ -464,7 +465,7 @@ services:
       OLY_KI_DRAFT_CLAUDE_TEAMS: ${OLY_KI_DRAFT_CLAUDE_TEAMS:-}
       OLY_KI_DRAFT_CLAUDE_SCHWELLE: ${OLY_KI_DRAFT_CLAUDE_SCHWELLE:-}
       # Arenabote von Claude (lib/zeitung/redaktion.ts, docs/regeln/zeitung.md): "an" = Sonnet schreibt Ueberschriften und Texte der juengsten
-      # Ausgabe (braucht ANTHROPIC_API_KEY; Monatsdeckel und Ersteller-Sperre wie der Claude-Draft). Leer = AUS, die Vorlagen stehen.
+      # Ausgabe (braucht OLY_CLAUDE_KEY oder ANTHROPIC_API_KEY; Monatsdeckel und Ersteller-Sperre wie der Claude-Draft). Leer = AUS, die Vorlagen stehen.
       OLY_ZEITUNG_CLAUDE: ${OLY_ZEITUNG_CLAUDE:-}
       OLY_ZEITUNG_CLAUDE_MODELL: ${OLY_ZEITUNG_CLAUDE_MODELL:-}
       # ki-draft-story (lib/resolve/ki-draft-story.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.

@@ -1,14 +1,14 @@
 /**
  * DIE REDAKTION (02.01.): Claude (Sonnet) schreibt Ueberschriften und Texte des Arenaboten. Doku `docs/regeln/zeitung.md`.
  *
- *  - Reine Anzeige, kein Regel-Stempel. SCHALTER `OLY_ZEITUNG_CLAUDE=an` (Standard AUS), Schluessel nur `ANTHROPIC_API_KEY`.
+ *  - Reine Anzeige, kein Regel-Stempel. SCHALTER `OLY_ZEITUNG_CLAUDE=an` (Standard AUS), Schluessel `OLY_CLAUDE_KEY` oder `ANTHROPIC_API_KEY`.
  *  - Einmal je Meldung: vor dem Aufruf wird die Zeile in `zeitung_texte` belegt. Was bezahlt wurde (auch verworfen oder
  *    Zeitlimit), wird nie neu angefragt; nach einem Fehler ohne Antwort (Schluessel, Guthaben, Netz) nach einer Pause wieder.
  *  - Nie warten: die Seite liefert sofort die Vorlagen, der Aufruf laeuft im Hintergrund.
  *  - Dieselbe Anbindung, derselbe Monatsdeckel und dieselbe Ersteller-Sperre wie der Claude-Draft (`lib/draft/claude-draft.ts`).
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
-import { claudeDraftErstellerGesperrt, frageClaudeMitZeitlimit } from "@/lib/draft/claude-draft";
+import { claudeDraftErstellerGesperrt, frageClaudeMitZeitlimit, schluessel as serverSchluessel } from "@/lib/draft/claude-draft";
 import { bucheAufruf, deckelErreicht, kostenUsd } from "@/lib/draft/claude-draft-budget";
 import type { PersistenceService } from "@/lib/persistence/types";
 import { getDatabase } from "@/lib/persistence/sqlite";
@@ -24,7 +24,7 @@ const zeitMs = () => Number(process.env.OLY_ZEITUNG_CLAUDE_ZEIT_MS) || 120_000;
 /** Nach einem Fehler ohne Antwort (nichts bezahlt) so lange nicht mehr versuchen. */
 export const PAUSE_NACH_FEHLER_MS = 10 * 60_000;
 
-export const redaktionAn = () => (process.env.OLY_ZEITUNG_CLAUDE ?? "").trim().toLowerCase() === "an" && Boolean((process.env.ANTHROPIC_API_KEY ?? "").trim());
+export const redaktionAn = () => (process.env.OLY_ZEITUNG_CLAUDE ?? "").trim().toLowerCase() === "an" && Boolean(serverSchluessel());
 
 type Ziel = { saveId: string; seasonId: string; nr: number };
 type Zeile = { schluessel: string; status: string; payload_json: string | null };

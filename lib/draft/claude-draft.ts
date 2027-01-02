@@ -18,7 +18,7 @@
  *     Fehler, Deckel: sofort die heutige Code-KI (gewichtete Wahl unter den Top 3), nie ein Warten.
  *  3. ZEITLIMIT je Anfrage (Standard 4000 ms, `OLY_KI_DRAFT_CLAUDE_ZEIT_MS`), Monatsdeckel (`claude-draft-budget.ts`).
  *
- * Schlüssel nur aus der Server-Umgebung `ANTHROPIC_API_KEY`; er wird nie ausgegeben oder gespeichert.
+ * Schlüssel nur aus der Server-Umgebung `OLY_CLAUDE_KEY` bzw. `ANTHROPIC_API_KEY`; er wird nie ausgegeben oder gespeichert.
  */
 import type { GameState, LigaDraftZustand } from "@/lib/data/olyDataTypes";
 import type { PersistenceService } from "@/lib/persistence/types";
@@ -57,7 +57,8 @@ const zeitMs = () => {
   const wert = Number(process.env.OLY_KI_DRAFT_CLAUDE_ZEIT_MS);
   return Number.isFinite(wert) && wert > 0 ? wert : CLAUDE_DRAFT_ZEIT_MS_STANDARD;
 };
-const schluessel = () => (process.env.ANTHROPIC_API_KEY ?? "").trim();
+/** Der Server-Schluessel, unter beiden Namen, die im Projekt vorkommen. Wird nie ausgegeben. */
+export const schluessel = () => (process.env.OLY_CLAUDE_KEY || process.env.ANTHROPIC_API_KEY || "").trim();
 
 export type ClaudeDraftStatus = "an" | "stempel_aus" | "kein_schluessel" | "deckel" | "ersteller_gesperrt";
 

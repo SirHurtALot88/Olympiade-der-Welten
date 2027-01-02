@@ -30,6 +30,7 @@ beforeEach(() => {
   aufrufe = 0;
   vi.stubEnv("OLY_ZEITUNG_CLAUDE", "an");
   vi.stubEnv("ANTHROPIC_API_KEY", "test");
+  vi.stubEnv("OLY_CLAUDE_KEY", "");
   vi.stubEnv("OLY_KI_DRAFT_CLAUDE_VERBRAUCH_DATEI", `/tmp/oly-zeitung-verbrauch-${process.pid}.json`);
   getDatabase().prepare("INSERT OR IGNORE INTO saves (save_id, name, status, created_at, updated_at) VALUES (?, 'x', 'active', 'x', 'x')").run("probe");
 });
