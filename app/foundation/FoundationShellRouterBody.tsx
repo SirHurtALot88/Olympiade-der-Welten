@@ -1797,7 +1797,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
               }}
             />
             ) : null
-          ) : activeView === "homeV2" && !officeKopf ? (
+          ) : activeView === "homeV2" && !officeKopf && !ligaDraftTor.aktiv ? (
             <FoundationSubNav
               className="foundation-shell-subnav"
               items={[
@@ -1805,11 +1805,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                 { id: "office", label: "Office" },
               ]}
               activeId={homeV2Tab}
-              onSelect={(id) => {
-                // Im Draft ersetzen diese Reiter den Knopf „← Office“ (Chris, 02.01.: nie zweimal dasselbe).
-                if (ligaDraftTor.aktiv) ligaDraftTor.schliessen();
-                navigateHomeTab(id === "office" ? "office" : "overview");
-              }}
+              onSelect={(id) => navigateHomeTab(id === "office" ? "office" : "overview")}
             />
           ) : /* S5/S5 (Audit Spieltag): die Sidebar-Kopie "Datenansicht"/"Manager"
                  kontrollierte hier nichts — `viewMode`/`onViewModeChange` wurden

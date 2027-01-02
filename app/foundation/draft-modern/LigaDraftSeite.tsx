@@ -880,6 +880,8 @@ export default function LigaDraftSeite({
             {reiter.filter(([id]) => id !== "live").map(([id, label]) => (
               <BcReiter key={id} aktiv={ans === id} titel={label} testId={`draft-reiter-${id}`} onClick={() => setAns(id)} />
             ))}
+            {/* Eine Reiter-Zeile (Chris, 02.01.): Office steht hier, nicht zusätzlich oben. Der Draft pausiert solange. */}
+            {onZumOffice && ansicht.status !== "fertig" ? <BcReiter aktiv={false} titel="Office" testId="draft-zum-office" onClick={onZumOffice} /> : null}
             {draftKacheln.map((kachel) => (
               <BcReiterKachel key={kachel.id} titel={kachel.label} wert={kachel.gross} wertNote={kachel.klein} hover={kachel.tipp ?? kachel.titel} testId={kachel.testId} />
             ))}
