@@ -113,6 +113,24 @@ describe("S38 Ich kenne da jemanden", () => {
   });
 });
 
+describe("Tipp beim Neuzugang (Teil „bekannte“)", () => {
+  const mitNeu = (bekannte: string[]) => {
+    const gs = spielstand();
+    gs.seasonState.bekannte = { verein: {}, neu: [{ spielerId: "p1", teamId: "M", seasonId: "s1", spieltag: 2, bekannte }] };
+    return gs;
+  };
+
+  it("der Neuzugang redet auch ausserhalb der Fenster, aber nur über die Mitgebrachten, und nur einmal", () => {
+    const b = EREIGNIS_VORLAGEN.S38.baue(ctx(mitNeu(["f1"]), 3))!;
+    expect(b.partnerId).toBe("f1");
+    expect(b.tipp!.neuzugang).toBe(true);
+    expect(EREIGNIS_VORLAGEN.S38.baue(ctx(mitNeu(["x1"]), 3))).toBeNull();
+    const gs = mitNeu(["f1"]);
+    const zugestellt = stelleBriefZu(gs, ctx(gs, 3), "S38", "tipp", gs.teams[0]!)!;
+    expect(EREIGNIS_VORLAGEN.S38.baue(ctx(zugestellt, 4))).toBeNull();
+  });
+});
+
 describe("Familie (Teil „familie“)", () => {
   const paar = familienPaare().find((x) => x.band === "eltern-kind")!;
 

@@ -14,6 +14,8 @@
  * sie auch auf Einsatzliste und Transfermarkt); die Spielerakte lädt `loreAnlass` nach und reicht es als `loreGrund` herein.
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { auslandKlubName } from "@/lib/market/ausland-direktkauf";
+import { zusammenVorspann } from "@/lib/beziehungen/bekannte";
 import { FAMILIE_FARBE, familienWort, familieVon } from "@/lib/beziehungen/familie";
 import {
   BEZIEHUNG_STUFE_FARBE,
@@ -63,6 +65,8 @@ export type BeziehungsZeile = {
   gegenFarbe: string | null;
   /** Ein Satz, der nur auf Tatsachen aus dem Stand beruht. */
   anlass: string;
+  /** Woher man sich kennt („Zwei Saisons zusammen bei …“); `null` ohne echte Daten. */
+  zusammen: { vorspann: string; klubId: string; klubName: string } | null;
 };
 
 export type BeziehungenAnzeige = {
@@ -98,12 +102,18 @@ export function leistenPosition(stufe: BeziehungsStufe): number {
   }
 }
 
-function spielerTabelle(gameState: Pick<GameState, "players" | "rosters" | "teams">): Map<string, SpielerKurz> {
+function spielerTabelle(gameState: Pick<GameState, "players" | "rosters" | "teams" | "schattenWelt">): Map<string, SpielerKurz> {
   const teamName = new Map<string, string>();
   for (const team of gameState.teams ?? []) teamName.set(team.teamId, team.name);
   const teamVon = new Map<string, string>();
   for (const eintrag of gameState.rosters ?? []) teamVon.set(eintrag.playerId, eintrag.teamId);
   const tabelle = new Map<string, SpielerKurz>();
+  // Auslandsklubs: Name aus dem Stand „zusammen“ bzw. dem Stamm, damit dort niemand als vertragslos erscheint.
+  for (const klub of gameState.schattenWelt?.teams ?? []) {
+    const name = auslandKlubName(klub.id);
+    if (name) teamName.set(klub.id, name);
+    for (const v of klub.spieler) if (!teamVon.has(v.p)) teamVon.set(v.p, klub.id);
+  }
   for (const p of gameState.players ?? []) {
     const teamId = teamVon.get(p.id) ?? null;
     tabelle.set(p.id, { id: p.id, name: p.name, portraitUrl: p.portraitUrl ?? null, teamId, teamName: teamId ? teamName.get(teamId) ?? null : null });
@@ -121,11 +131,11 @@ export function storyAnlass(a: string, b: string, loreGrund: LoreGrund | undefin
   return text ? (/[.!?…“"]$/.test(text) ? text : `${text}.`) : null;
 }
 
-function anlassText(stand: SpielerBeziehungenStand, von: string, zu: string, imEigenenTeam: boolean, stufe: BeziehungsStufe, loreGrund: LoreGrund | undefined): string {
+function anlassText(stand: SpielerBeziehungenStand, von: string, zu: string, imEigenenTeam: boolean, stufe: BeziehungsStufe, loreGrund: LoreGrund | undefined, woher: boolean): string {
   const teile: string[] = [];
   const story = storyAnlass(von, zu, loreGrund);
   if (story) teile.push(story);
-  else if (loreGrund !== "laedt") teile.push(stufe === "bekannter" || stufe === "freund" || stufe === "bund" ? "Aus gemeinsamen Begegnungen in den Spielen gewachsen." : "Aus Zusammenstößen in den Spielen entstanden.");
+  else if (loreGrund !== "laedt" && !woher) teile.push(stufe === "bekannter" || stufe === "freund" || stufe === "bund" ? "Aus gemeinsamen Begegnungen in den Spielen gewachsen." : "Aus Zusammenstößen in den Spielen entstanden.");
   const e = eintragVon(stand, von, zu);
   // Die negative Narbe steht nicht im Satz (sie hinge an fast jeder schlechten Beziehung): `narbe` trägt sie, die Oberfläche erklärt sie beim Darüberfahren.
   if (e && e.narbe > 0 && !story) teile.push("Eine tiefe Verbindung bleibt auch über die Saisons.");
@@ -143,6 +153,7 @@ function baueZeile(stand: SpielerBeziehungenStand, tabelle: Map<string, SpielerK
   const gegenWert = gegen ? Math.round((gegen.laufend + gegen.narbe) * 100) / 100 : null;
   const gegenStufe = gegenWert != null && Math.abs(gegenWert) >= 10 ? stufeFuerWert(gegenWert) : null;
   const familie = familienWort(von, zu);
+  const z = eintragVon(stand, von, zu)?.zusammen;
   return {
     spielerId: zu,
     name: ziel.name,
@@ -160,13 +171,14 @@ function baueZeile(stand: SpielerBeziehungenStand, tabelle: Map<string, SpielerK
     imEigenenTeam,
     gegenStufeName: gegenStufe && !familie ? BEZIEHUNG_STUFE_NAME[gegenStufe] : null,
     gegenFarbe: gegenStufe && !familie ? BEZIEHUNG_STUFE_FARBE[gegenStufe] : null,
-    anlass: anlassText(stand, von, zu, imEigenenTeam, stufe, loreGrund),
+    anlass: anlassText(stand, von, zu, imEigenenTeam, stufe, loreGrund, z != null),
+    zusammen: z ? { vorspann: zusammenVorspann(z.saisons), klubId: z.klubId, klubName: z.klubName } : null,
   };
 }
 
 /** Die Zeilen der Spielerakte. `null`, wenn es keinen Stand gibt (Regel aus): dann zeigt die Oberflaeche nichts. */
 export function beziehungenAnzeigeFuer(
-  gameState: Pick<GameState, "seasonState" | "players" | "rosters" | "teams"> | null | undefined,
+  gameState: Pick<GameState, "seasonState" | "players" | "rosters" | "teams" | "schattenWelt"> | null | undefined,
   spielerId: string,
   optionen: { nebel?: boolean; maxJeSeite?: number; alleEingehend?: boolean; loreGrund?: LoreGrund } = {},
 ): BeziehungenAnzeige | null {
@@ -244,7 +256,7 @@ export type ZusammenhaltAnzeige = {
  * Je Paar zaehlt die staerkere der beiden Richtungen. `null` ohne Stand. Nie Zwang: reine Information.
  */
 export function zusammenhaltFuer(
-  gameState: Pick<GameState, "seasonState" | "players" | "rosters" | "teams"> | null | undefined,
+  gameState: Pick<GameState, "seasonState" | "players" | "rosters" | "teams" | "schattenWelt"> | null | undefined,
   spielerIds: readonly string[],
 ): ZusammenhaltAnzeige | null {
   const stand = spielerBeziehungenVon(gameState);

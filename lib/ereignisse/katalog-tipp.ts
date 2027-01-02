@@ -6,8 +6,9 @@
  */
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import { bandZwischen, meinFamilienWort } from "@/lib/beziehungen/familie";
+import { zusammenSatz } from "@/lib/beziehungen/bekannte";
 import { loreAnlass } from "@/lib/beziehungen/lore-beziehungen";
-import { beziehungFuer, spielerBeziehungenVon } from "@/lib/beziehungen/spieler-beziehungen";
+import { beziehungFuer, eintragVon, spielerBeziehungenVon } from "@/lib/beziehungen/spieler-beziehungen";
 import { ereignisEintraege } from "@/lib/ereignisse/buch";
 import { WICHTIGKEIT_WORT, wichtigkeitVon } from "@/lib/ereignisse/charakter";
 import { hatZug, kader, moralVon, saat, type KaderSpieler } from "@/lib/ereignisse/helfer";
@@ -67,6 +68,12 @@ const gross = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export function tippAnlass(a: string, b: string): string | null {
   const roh = loreAnlass(a, b);
   return roh ? roh.replace(/^Aus der Vorgeschichte: /, "").replace(/^[^:]{0,60} und [^:]{0,60}: /, "") : null;
+}
+
+/** Vorgeschichte und, wenn bekannt, wo die beiden zusammen gespielt haben. */
+function tippGrund(gameState: GameState, a: string, b: string): string | null {
+  const zusammen = eintragVon(spielerBeziehungenVon(gameState), a, b)?.zusammen;
+  return [tippAnlass(a, b), zusammen ? zusammenSatz(zusammen) : null].filter(Boolean).join(" ") || null;
 }
 
 const vorname = (name: string) => name.split(" ")[0]!.toLowerCase();
@@ -136,8 +143,8 @@ function bezahlbar(gameState: GameState, teamId: string, freund: Player, weg: We
   return tippPreis(mitTippWissen(gameState, teamId, freund.id, TIPP.wissen), teamId, freund).bis <= grenze;
 }
 
-/** Wer wen empfehlen kann: je Spieler hoechstens ein Vorschlag. */
-export function tippFaelle(ctx: EreignisKontext, liste: readonly Disziplin[]): Fall[] {
+/** Wer wen empfehlen kann: je Spieler hoechstens ein Vorschlag. `nur`: ein Neuzugang und die Kameraden, die er mitgebracht hat. */
+export function tippFaelle(ctx: EreignisKontext, liste: readonly Disziplin[], nur?: { spielerId: string; ids: readonly string[] }): Fall[] {
   const { gameState, teamId, spieltag } = ctx;
   const eigene = kader(gameState, teamId);
   const imKader = new Set(eigene.map((p) => p.id));
@@ -145,11 +152,12 @@ export function tippFaelle(ctx: EreignisKontext, liste: readonly Disziplin[]): F
   const spielerVon = new Map(gameState.players.map((x) => [x.id, x] as const));
   const grenze = frei(gameState, teamId);
   return eigene.flatMap((p) => {
+    if (nur && p.id !== nur.spielerId) return [];
     if (moralVon(gameState, p.id) < TIPP.wunschMoral) return [];
     const typ = tippTyp(p.player);
     const freunde = tippKontakte(gameState, p.id).filter((b) => !imKader.has(b.zu) && !genannt.has(b.zu));
     // Der Stille redet nur ueber seinen besten Freund.
-    const kandidaten = typ === "still" ? freunde.slice(0, 1) : freunde;
+    const kandidaten = (typ === "still" ? freunde.slice(0, 1) : freunde).filter((b) => !nur || nur.ids.includes(b.zu));
     const moegliche = kandidaten.flatMap((b) => {
       const freund = spielerVon.get(b.zu);
       if (!freund) return [];
@@ -207,14 +215,28 @@ const S38: EreignisVorlage = {
   charakter: [],
   baue: (ctx) => {
     const { gameState, teamId, spieltag } = ctx;
-    if (!tippAktiv(gameState, spieltag) || !fensterNah(gameState, spieltag)) return null;
+    if (!tippAktiv(gameState, spieltag)) return null;
     const meine = ereignisEintraege(gameState).filter((e) => e.katalogNr === "S38" && e.art === "brief" && e.teamId === teamId && e.seasonId === ctx.seasonId);
-    // Hoechstens zwei je Saison, einer je Fenster.
-    if (meine.length >= TIPP.jeSaison || meine.some((e) => (e.spieltag <= (gameState.season.matchdayIds?.length || 20) / 2 + 2) === (spieltag <= (gameState.season.matchdayIds?.length || 20) / 2 + 2))) return null;
+    if (meine.length >= TIPP.jeSaisonGesamt) return null;
+    // NEUZUGANG: wer gerade Kameraden mitgebracht hat, darf einmal ueber sie reden, auch ausserhalb der Fenster.
+    const frisch = (gameState.seasonState.bekannte?.neu ?? []).filter(
+      (n) => n.teamId === teamId && n.seasonId === ctx.seasonId && !meine.some((e) => e.spielerId === n.spielerId && e.tipp?.neuzugang),
+    );
+    // Hoechstens zwei Fenster-Tipps je Saison, einer je Fenster.
+    const halb = (gameState.season.matchdayIds?.length || 20) / 2 + 2;
+    const imFenster = meine.filter((e) => !e.tipp?.neuzugang);
+    const fensterOffen = fensterNah(gameState, spieltag) && imFenster.length < TIPP.jeSaison && !imFenster.some((e) => (e.spieltag <= halb) === (spieltag <= halb));
+    if (!frisch.length && !fensterOffen) return null;
     const liste = luecken(baueScoutKaderKontext(gameState, teamId));
     if (!liste.length) return null;
     const s = (id: string) => saat(`${ctx.saveId}|${ctx.seasonId}|${spieltag}|S38|${id}`);
-    const fall = tippFaelle(ctx, liste).sort((a, b) => s(a.p.id) - s(b.p.id))[0];
+    let fall: Fall | undefined;
+    for (const n of frisch) {
+      fall = tippFaelle(ctx, liste, { spielerId: n.spielerId, ids: n.bekannte })[0];
+      if (fall) break;
+    }
+    const neuzugang = fall != null;
+    if (!fall && fensterOffen) fall = tippFaelle(ctx, liste).sort((a, b) => s(a.p.id) - s(b.p.id))[0];
     if (!fall) return null;
     const { p, typ, freund, weg, hilfe, wert } = fall;
 
@@ -233,7 +255,8 @@ const S38: EreignisVorlage = {
       ausland,
       preis: weg.art === "auslauf" ? null : tippPreis(wissend, teamId, freund),
       bilanz: tippBilanz(gameState, teamId, p.id),
-      anlass: tippAnlass(p.id, freund.id),
+      anlass: tippGrund(gameState, p.id, freund.id),
+      ...(neuzugang ? { neuzugang: true } : {}),
       ...tippPp(gameState, freund.id),
       ...lage,
     };

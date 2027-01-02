@@ -64,6 +64,8 @@ export type SpielerTipp = TippAussicht & {
   preis: { von: number; bis: number } | null;
   /** Warum die beiden sich kennen (Vorgeschichte), `null` ohne. */
   anlass?: string | null;
+  /** true: der Tipp eines Neuzugangs (Teil `bekannte`), zaehlt nicht zu den zwei Fenster-Tipps. */
+  neuzugang?: boolean;
   /** Bisherige Bilanz des Tippgebers beim Zustellen. */
   bilanz?: { tipps: number; gut: number };
   /** Abrechnung nach fuenf Einsaetzen (`takt-tipp.ts`). */

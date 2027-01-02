@@ -58,7 +58,9 @@ export const BEZIEHUNG_STUFE_NAME: Record<BeziehungsStufe, string> = {
 /** Ein Eintrag: was A von B haelt. `begegnet` = in dieser Saison gab es ein Ereignis (steuert das Verblassen). */
 /** `seit` (Saison des ersten gemeinsamen Einsatzes) und `gemeinsam` (Zahl gemeinsamer Einsaetze) schreibt nur das Zusammenwachsen (`zusammenwachsen.ts`). */
 /** `gemeldet` = schon bekannte Stufen des Paars (Kabinen-Briefe M6 b), nur am Eintrag der kleineren Kennung; jede wird nur einmal erzaehlt. */
-export type SpielerBeziehungEintrag = { laufend: number; narbe: number; begegnet?: boolean; seit?: string; gemeinsam?: number; gemeldet?: PaarStufe[]; familie?: boolean };
+/** Woher man sich kennt: gemeinsame Saisons beim selben Klub (nur aus echten Daten, `bekannte.ts`). */
+export type Zusammen = { klubId: string; klubName: string; saisons: number };
+export type SpielerBeziehungEintrag = { laufend: number; narbe: number; begegnet?: boolean; seit?: string; gemeinsam?: number; gemeldet?: PaarStufe[]; familie?: boolean; zusammen?: Zusammen };
 export type PaarStufe = "freund" | "bund" | "rivale";
 
 /** Der Stand in `seasonState.spielerBeziehungen`: `von[a][b]` ist die Sicht von A auf B. */
@@ -182,11 +184,13 @@ export type BeziehungBuchung = {
   einsaetze?: number;
   /** Saison dieser Buchung; wird nur gemerkt, wenn es noch keine gibt. */
   seit?: string;
+  /** Ersetzt „woher man sich kennt“. */
+  zusammen?: Zusammen;
 };
 
 /** Was ein Eintrag ueber Buchungen und Saisons hinweg behaelt (ohne die Felder: nichts). */
-function ueberJahre(e: SpielerBeziehungEintrag): Pick<SpielerBeziehungEintrag, "seit" | "gemeinsam" | "gemeldet" | "familie"> {
-  return { ...(e.familie ? { familie: true } : {}), ...(e.seit ? { seit: e.seit } : {}), ...(e.gemeinsam ? { gemeinsam: e.gemeinsam } : {}), ...(e.gemeldet?.length ? { gemeldet: e.gemeldet } : {}) };
+function ueberJahre(e: SpielerBeziehungEintrag): Pick<SpielerBeziehungEintrag, "seit" | "gemeinsam" | "gemeldet" | "familie" | "zusammen"> {
+  return { ...(e.zusammen ? { zusammen: e.zusammen } : {}), ...(e.familie ? { familie: true } : {}), ...(e.seit ? { seit: e.seit } : {}), ...(e.gemeinsam ? { gemeinsam: e.gemeinsam } : {}), ...(e.gemeldet?.length ? { gemeldet: e.gemeldet } : {}) };
 }
 
 /** Bucht eine Aenderung auf die Sicht von `von` auf `zu` (gerichtet). Rein; ein Spieler hat nie eine Beziehung zu sich selbst. */
@@ -198,7 +202,7 @@ export function bucheBeziehung(stand: StandOderNichts, von: string, zu: string, 
   // Der Wert bleibt in -100..+100: der laufende Anteil darf nur so weit, wie neben der Narbe Platz ist.
   const laufend = rund(klemme(alt.laufend + (buchung.laufend ?? 0), -BEZIEHUNG_WERT_MAX - narbe, BEZIEHUNG_WERT_MAX - narbe));
   const gemeinsam = (alt.gemeinsam ?? 0) + (buchung.einsaetze ?? 0);
-  const eintrag: SpielerBeziehungEintrag = { ...ueberJahre({ ...alt, seit: alt.seit ?? buchung.seit, gemeinsam }), laufend, narbe };
+  const eintrag: SpielerBeziehungEintrag = { ...ueberJahre({ ...alt, seit: alt.seit ?? buchung.seit, gemeinsam, zusammen: buchung.zusammen ?? alt.zusammen }), laufend, narbe };
   if (buchung.begegnet !== false) eintrag.begegnet = true;
   else if (alt.begegnet) eintrag.begegnet = true;
   const zeile = kuerzeZeile({ ...(basis.von[von] ?? {}), [zu]: eintrag });

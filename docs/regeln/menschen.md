@@ -449,3 +449,13 @@ Chris, 2.1.: „direkte Verwandtschaft soll nicht einfach nur wie Freunde behand
 - Die Wörter (Profil, Briefe) sind reine Anzeige und gelten in jedem Spiel. „Zusammengewachsen“, „jetzt Rivalen“ und „Freund beim Gegner“ gibt es zwischen Verwandten nicht.
 
 **Nicht als Familie gewertet (bleiben Freunde, Chris kann nachtragen):** Gabriel als Vater von Adriana, Miranda und Trish (steht nirgends); Brunhild Faelar (keine Figur im Spiel); Verbände mit „Schwestern/Brüder“ im Namen (Walküren, Orden, Waffen, Clan, Flügel der Burg, Steinbrüder, Spinnen-, Echsen-, Sternen-, Sukkubus-, Hexenhut-, Mond-, Wind- und Blütenschwestern, Schwestern in Stacheln, Killian und Bonehead ausgenommen); Paare, die nur „als Paar jagen“ (Nira/Cheetahr, Shadowmask/Joshi, Rakash/Isla, Stalker/Harbinger, Nightfang/Madonna); einseitige oder bestrittene Verwandtschaft (Dracula/Dr Acula, Malrik/Brother Malrik, Bollum/Fungor, Pan/Asera, Kerrigan/Xal'thrix); Astarra/Devastator (mehrfach entlobt); Splinter/Leonardo, Merrin/Limm, Blaze Hornax/Doc Orion (Ziehkind nur angedeutet); Burnhammer/Lava Golem (Patenkind); Schwesterschiffe und Schwestermodelle.
+
+## Teil `bekannte` (Mitgebrachte Bekannte, 2.1.)
+
+Konzept „Die Welt lebt von allein“, Schritt 2 (Chris, 2.1.: „Ja, beides bauen“). Code `lib/beziehungen/bekannte.ts`, Schritt `lib/season/menschen/bekannte.ts`, Stand `seasonState.bekannte`. Alle Zahlen sind Vorschläge und ungemessen. Nur neue Spiele, nicht nachrüstbar, Rückweg `OLY_MENSCHEN_AUS=bekannte`.
+
+- **Wissen, wer wo war:** nach jedem Spieltag merkt sich das Spiel je Spieler Klub, erste und letzte gesehene Saison (unsere Ligen und Ausland). Leihspieler zählen zum Verleiher. Der erste Blick (Startdraft) ist nie ein Wechsel.
+- **Wechsel zu einem unserer Klubs** (Mensch und KI, aus jedem Klub): bis zu zwei alte Mannschaftskameraden werden beiderseits „Bekannter“ (Start 20 − 6/gemeinsame Saisons, nach Passung gewählt; wer sich reibt, bleibt draußen). Bestehende gute Beziehungen zählen nicht zu den zwei, bekommen aber denselben Vermerk. Die Grenze von acht Beziehungen gilt, die schwächste fällt heraus. Familie bleibt Familie.
+- **Woher:** am Eintrag steht `zusammen` (Klub, Saisons). Die Akte zeigt „Zwei Saisons zusammen bei …“ mit anklickbarem Klub; gezählt werden nur Saisons, in denen beide dort gesehen wurden.
+- **Tipp beim Neuzugang** (nur mit Teil `tipp`): drei Spieltage lang darf der Neue einmal über die Mitgebrachten reden, auch außerhalb der Transferfenster, mit denselben Bedingungen wie jeder Tipp. Er zählt nicht zu den zwei Fenster-Tipps; zusammen höchstens drei Tipps je Klub und Saison.
+- **Zeitpunkt:** ein Wechsel wird beim nächsten Spieltagsabschluss erkannt, der Tipp kommt einen Spieltag später.
