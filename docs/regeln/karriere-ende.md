@@ -62,6 +62,7 @@ Mit dem Teil kommt beim Saisonwechsel statt „Leben 2“ ein neuer Spieler (`li
 - **Ein Weg:** Eintrag mit `verletzung` im `karriereBuch` (ohne `ansage`, also öffentlich). Saisonende, Nachfolger, Akte und KI-Nachfolgesuche laufen wie bei jedem Karriereende. Ein Buch, das nur Verletzungen trägt, hat `vorDerMitte`; die Entscheidungen der Saisonmitte kommen trotzdem.
 - **Bis Saisonende:** nicht einsetzbar, nicht zu verkaufen, kaufen, verleihen oder verlängern (`istUnverkaeuflich`, `istSportinvalide`). Laufende Angebote, Vorverträge und Vormerkungen enden, gezahltes Geld geht zurück, offene Versprechen entfallen ohne Bruch. Ablöseraten laufen weiter. Das Kapitänsamt übernimmt wie bei jeder Verletzung der Vize.
 - **Bescheid:** Brief ins Postfach, rote Pflicht-Meldung, „Karriereende“ an jeder Verletzungs-Anzeige, Zeile in der Zeitung; Freunde im Kader verlieren sofort Moral (3 bzw. 6, ungemessen).
+- **Postfach (Chris, 01.01.):** „dort steht hält den spietlag auf aber ich kann es gar nicht bestätigen“. Die Karte zum Verletzten hält nur noch auf, wenn er in der Einsatzliste steht, hat „Verstanden“ und heißt bei Karriereende „Karriereende: Name“, ohne Rückkehr-Angaben.
 - Neue Spiele sofort, markierte Spiele ab Saisonwechsel; braucht `karriereEnde`. Aus: `OLY_MENSCHEN_AUS=karriere-verletzung`. Wächter `tests/karriere-verletzung.test.ts`.
 
 ## Assistent-Schritt „Karriereenden“ (Scheibe 2, 21.12.)

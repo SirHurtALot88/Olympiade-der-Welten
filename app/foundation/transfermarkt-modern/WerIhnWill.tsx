@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { useEscSchliesst } from "@/app/foundation/shared/klickregel";
 import { getTeamLogoBrowserUrl } from "@/lib/data/mediaAssets";
+import { auslandLogoUrl } from "@/lib/schatten/ausland-logo";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import type { InteresseAnsicht } from "@/lib/market/interesse-ansicht";
 import type { InteresseKlub } from "@/lib/market/interesse";
@@ -33,7 +34,7 @@ const STUFEN: Array<{ stufe: InteresseStufe; plaetze: number; titel: (pr: Pronom
 const vorzeichen = (wert: number) => `${wert > 0 ? "+ " : wert < 0 ? "− " : ""}${de(Math.abs(wert), Number.isInteger(wert) ? 0 : 1)} %`;
 
 function Logo({ klub, gameState }: { klub: InteresseKlub; gameState: GameState }) {
-  const url = klub.ausland ? null : getTeamLogoBrowserUrl(klub.teamId, gameState.teams.find((t) => t.teamId === klub.teamId)?.logoPath);
+  const url = klub.ausland ? auslandLogoUrl(klub.teamId) : getTeamLogoBrowserUrl(klub.teamId, gameState.teams.find((t) => t.teamId === klub.teamId)?.logoPath);
   const kuerzel = <i className="kein-logo" aria-hidden="true">{klub.name.split(/\s+/).filter((w) => !w.startsWith("(")).map((w) => w[0]).join("").slice(0, 3)}</i>;
   return <OptimizedMediaImage className="klub-logo" src={url} alt="" fallback={kuerzel} />;
 }

@@ -1,4 +1,5 @@
 "use client";
+import { istAuslandKlubId } from "@/lib/market/ausland-direktkauf";
 import { uebernimmServerVersion } from "@/lib/foundation/server-version";
 import { merkeKlubAkteWahl } from "@/lib/foundation/klub-akte-ruf";
 import { angebotGrundText } from "@/lib/market/angebot-lesen";
@@ -3558,7 +3559,8 @@ export function useFoundationShellRouterBodyScope({
   }
 
   function openTeamProfileById(teamId: string) {
-    if (!gameState.teams.some((team) => team.teamId === teamId)) {
+    // Auslandsklubs haben ihre eigene Teamseite (gleiche Ansicht, `AuslandTeamProfil`), sobald der Spielstand eine Auslandswelt hat.
+    if (!gameState.teams.some((team) => team.teamId === teamId) && !(istAuslandKlubId(teamId) && gameState.schattenWelt)) {
       return;
     }
 
@@ -5567,7 +5569,8 @@ export function useFoundationShellRouterBodyScope({
     }
 
     if (requestedView === "teamProfile") {
-      const teamId = parseFoundationTeamIdFromUrl(initialClientGameState.teams);
+      const ausDerUrl = getRawFoundationTeamParam();
+      const teamId = istAuslandKlubId(ausDerUrl) ? ausDerUrl : parseFoundationTeamIdFromUrl(initialClientGameState.teams);
       if (teamId) {
         setTeamProfileTeamId(teamId);
       }
@@ -14699,6 +14702,7 @@ export function useFoundationShellRouterBodyScope({
     teamObjectiveOverview,
     teamOwners,
     teamProfileData,
+    teamProfileTeamId,
     teamProfileCanManage,
     teamProfileControl,
     teamRosterFocusMode,

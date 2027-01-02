@@ -4,8 +4,8 @@
  * EINSATZLISTE MODERN (Welle 1, 17.11.) — der Broadcast-Stil für die echte Seite.
  *
  * Vorlage: public/mockups/einsatzliste-modern-17-11.html, Plan: docs/design/oly-seiten-modern-17-11.md.
- * Diese Ansicht nimmt dieselben Props wie `LineupNewLook` (die klassische bleibt daneben erreichbar,
- * `lib/lineups/einsatzliste-look.ts`) und erfindet keine Spiellogik: Platzwerte, Rollen, Kandidaten,
+ * Diese Ansicht ist die einzige Taktik-Seite (die klassische ist seit 01.01. ausgebaut,
+ * Chris 01.01.) und erfindet keine Spiellogik: Platzwerte, Rollen, Kandidaten,
  * Verletzungsrisiko, Formkarten, Captains, Validierung und Speichern kommen aus den Props, die der
  * Client ohnehin berechnet. Neu gerechnet wird nur Anzeige (Gold-Raute, Gegner-Schätzung, Waage) und
  * die Verteilung für „Beste Aufstellung"/„Lücken füllen" (`einsatzliste-modern-logik.ts`).
@@ -49,7 +49,6 @@ import {
   type Seite,
 } from "@/lib/lineups/einsatzliste-modern-logik";
 import { vorschlaegeJePlatz } from "@/lib/lineups/vorschlaege-je-platz";
-import { setzeEinsatzlisteLook } from "@/lib/lineups/einsatzliste-look";
 import { pausenMarkenFuer } from "@/lib/assistent/pausen-marke";
 import { einsatzVersprechenFuer, versprechenHover, versprechenSatz, type EinsatzVersprechen } from "@/lib/morale/einsatz-versprechen";
 import { berechneDisziRang, berechneGegnerRaenge, ordneVierergruppe, type DisziRang, type GegnerRangZeile } from "@/lib/lineups/einsatzliste-diszi-rang";
@@ -86,7 +85,7 @@ import { baueErschoepfungsAusblick, baueSlotBelastungsVorschau, erschoepfungNach
 import { BELASTUNGS_STUFEN_TEXT } from "@/lib/fatigue/belastung-regel";
 
 import type { WertungsModusAnzeige } from "@/lib/resolve/wertungs-modus";
-import type { LineupNewLookProps } from "@/app/foundation/legacy-lineup-lab/LineupNewLook";
+import type { EinsatzlisteProps } from "@/app/foundation/legacy-lineup-lab/einsatzliste-props";
 import { EinsatzlisteKartenHand, FORM_HEX } from "@/app/foundation/legacy-lineup-lab/EinsatzlisteKartenHand";
 import { EinsatzlisteGegnerTab } from "@/app/foundation/legacy-lineup-lab/EinsatzlisteGegnerTab";
 import { EinsatzlisteKopf, type KopfTeamFeld } from "@/app/foundation/legacy-lineup-lab/EinsatzlisteKopf";
@@ -120,7 +119,7 @@ import { leseSeitenWert } from "@/lib/foundation/seiten-stand";
 import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
 import { matrixStandFuer } from "@/lib/player-generator/matrix-stand";
 
-type Props = LineupNewLookProps;
+type Props = EinsatzlisteProps;
 type Karte = Props["rosterCardByActivePlayerId"] extends Map<string, infer C> ? C : never;
 type KandidatEintrag = Props["candidateGroups"][number]["entries"][number];
 
@@ -2588,12 +2587,8 @@ export default function EinsatzlisteModern(props: Props) {
               </button>
             </div>
             <div className="elm-kopf__reihe is-neben">
-              <button type="button" className="bc-btn bc-btn--klein" onClick={() => setSteuerungOffen(true)} data-bc-tip="Team, Spieltag, KI-Vorschläge und Sammelabgabe">
-                <BcIcon name="team" /> Team &amp; Spieltag
-              </button>
-              {onOpenNachDemSpieltag ? <button type="button" className="bc-btn bc-btn--klein" onClick={onOpenNachDemSpieltag} data-bc-tip="Form und Moral nach dem letzten Spieltag">Nach dem Spieltag</button> : null}
-              <button type="button" className="bc-btn bc-btn--klein" onClick={() => setzeEinsatzlisteLook("klassisch")} data-bc-tip="Zur bisherigen Taktik wechseln" aria-label="Klassische Ansicht">
-                Klassisch
+              <button type="button" className="bc-btn bc-btn--klein" onClick={() => setSteuerungOffen(true)} data-bc-tip="Team oder Spieltag wechseln, KI-Vorschlag, Sammelabgabe, Nach dem Spieltag">
+                <BcIcon name="team" /> Mehr
               </button>
             </div>
           </>
@@ -3084,8 +3079,11 @@ export default function EinsatzlisteModern(props: Props) {
         )}
       </div>
 
-      <BcSheet modal offen={steuerungOffen} onSchliessen={() => setSteuerungOffen(false)} titel="Team & Spieltag" data-testid="elm-steuerung">
-        <div className="elm-ctl">{steuerungOffen ? controlsSlot : null}</div>
+      <BcSheet modal offen={steuerungOffen} onSchliessen={() => setSteuerungOffen(false)} titel="Mehr" data-testid="elm-steuerung">
+        <div className="elm-ctl">
+          {onOpenNachDemSpieltag ? <button type="button" className="bc-btn bc-btn--klein" onClick={onOpenNachDemSpieltag} data-bc-tip="Form und Moral nach dem letzten Spieltag">Nach dem Spieltag ansehen</button> : null}
+          {steuerungOffen ? controlsSlot : null}
+        </div>
       </BcSheet>
 
       {toast ? <div className="elm-toast" role="status" data-testid="elm-toast">{toast}</div> : null}
