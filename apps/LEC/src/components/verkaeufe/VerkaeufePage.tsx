@@ -6,7 +6,7 @@ import { JahresVergleich, MaterialQuote, VerlaufDiagramm } from "./Diagramme";
 import { MonatBlick, monatName } from "./MonatBlick";
 import { ForecastVerbindung } from "./ForecastVerbindung";
 import { SchnellEintrag } from "./SchnellEintrag";
-import { standardMonat, type PlanAusschnitt } from "@/lib/verkaeufe/ueberblick";
+import { standardMonat, ZWISCHENSTAND_BIS_TAG, type PlanAusschnitt } from "@/lib/verkaeufe/ueberblick";
 import type { BestellSumme } from "@/lib/verkaeufe/ust";
 import { STUFEN_NAMEN, stufeFuer, type Stufe } from "@/lib/verkaeufe/farben";
 import type { AutoMarke } from "@/lib/verkaeufe/auto";
@@ -204,7 +204,7 @@ export function VerkaeufePage({ tabelle: start, heute, quoten, bestellungen, pla
               <div className="zeile"><span>EK Cardmarket</span><span className="ein"><ZelleEingabe roh={z.q} onSave={(w) => setze(z.monat, "q", w)} /></span></div>
               <div className="zeile"><span>Netto nach Kosten</span><b>{eur(r.e)}</b></div>
               <div className="zeile"><span>Gewinn</span><b className={r.u < 0 ? "neg" : undefined}>{eur(r.u)}</b></div>
-              <div className="zeile"><span>Mat-Quote</span><b>{pct(r.x)}</b></div>
+              <div className="zeile"><span>Mat-Quote</span><b>{z.monat === heute.slice(0, 7) && Number(heute.slice(8, 10)) - 1 < ZWISCHENSTAND_BIS_TAG ? "–" : pct(r.x)}</b></div>
             </div>
           );
         })}
@@ -233,7 +233,8 @@ export function VerkaeufePage({ tabelle: start, heute, quoten, bestellungen, pla
                       {spalten.map((s) => {
                         if (s.feld) return <td key={s.key} className={`ein${stufe(s.key, z, r) !== null ? ` st${stufe(s.key, z, r)}` : ""}${(s.feld === "b" || s.feld === "c") && marken[z.monat]?.[s.feld] ? " auto" : ""}`} title={(s.feld === "b" || s.feld === "c") && marken[z.monat]?.[s.feld] ? `automatisch von eBay, vorläufig, Stand bis ${marken[z.monat].standBis}` : undefined}><ZelleEingabe roh={z[s.feld]} onSave={(w) => setze(z.monat, s.feld as string, w)} /></td>;
                         const v = zahl(z, r, s.key);
-                        return <td key={s.key} className={v !== null && v < 0 ? "neg" : undefined}>{formatiere(s.key, v)}</td>;
+                        const teilMonat = z.monat === heute.slice(0, 7) && Number(heute.slice(8, 10)) - 1 < ZWISCHENSTAND_BIS_TAG && (s.key === "v" || s.key === "w" || s.key === "x");
+                        return <td key={s.key} className={v !== null && v < 0 && !teilMonat ? "neg" : undefined}>{teilMonat ? "–" : formatiere(s.key, v)}</td>;
                       })}
                     </tr>
                   ))}

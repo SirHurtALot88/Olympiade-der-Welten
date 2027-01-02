@@ -27,7 +27,7 @@ export function MonatBlick({ marke, t, monat, setMonat, heute, quoten, plan }: {
   return (
     <section className="vk-blick" aria-label="Monat auf einen Blick">
       <div className="vk-blick-kopf">
-        <h2>{monatName(monat)}{b.laufend && <span className="vk-tag">läuft noch, Tag {b.tageBisher} von {b.tageImMonat}</span>}{marke && (marke.b || marke.c) && <span className="vk-tag auto" title={marke.schaetzung ? `Enthält ${eur(marke.schaetzung)} geschätzte Shop-Gebühr, die eBay erst später bucht.` : undefined}>automatisch von eBay, vorläufig, Stand bis {marke.standBis.slice(8, 10)}.{marke.standBis.slice(5, 7)}.</span>}</h2>
+        <h2>{monatName(monat)}{b.laufend && <span className="vk-tag">läuft noch, Stand bis Tag {b.tageBisher} von {b.tageImMonat}</span>}{marke && (marke.b || marke.c) && <span className="vk-tag auto" title={marke.schaetzung ? `Enthält ${eur(marke.schaetzung)} geschätzte Shop-Gebühr, die eBay erst später bucht.` : undefined}>automatisch von eBay, vorläufig, Stand bis {marke.standBis.slice(8, 10)}.{marke.standBis.slice(5, 7)}.</span>}</h2>
         <label className="vk-wahl">Monat
           <select value={monat} onChange={(e) => setMonat(e.target.value)}>{monate.map((m) => <option key={m} value={m}>{monatName(m)}</option>)}</select>
         </label>
@@ -43,15 +43,15 @@ export function MonatBlick({ marke, t, monat, setMonat, heute, quoten, plan }: {
           </div>
         </div>
         <div className="vk-gross">
-          <div className="t">Bleibt übrig</div>
+          <div className="t">{b.zwischenstand ? "Bleibt übrig (Zwischenstand)" : "Bleibt übrig"}</div>
           <div className={`w${b.gewinn !== null && b.gewinn < 0 ? " neg" : ""}`}>{eur(b.gewinn)}</div>
-          <div className="vk-vgls"><span className="vk-vgl">Marge {pct(b.marge)} vom Umsatz nach Kosten</span></div>
+          <div className="vk-vgls"><span className="vk-vgl">{b.marge === null ? "Marge erst nach den ersten Tagen" : `Marge ${pct(b.marge)} vom Umsatz nach Kosten`}</span></div>
         </div>
         <div className="vk-gross">
           <div className="t">Einkauf Cardmarket</div>
           <div className="w">{eur(b.einkauf)}</div>
           <div className="vk-vgls">
-            <span className="vk-vgl">{pct(b.einkaufQuote)} vom Umsatz</span>
+            <span className="vk-vgl">{b.einkaufQuote === null ? "Quote erst nach den ersten Tagen" : `${pct(b.einkaufQuote)} vom Umsatz`}</span>
             {b.einkaufFrei !== null && <span className={`vk-ampel ${b.ampel ?? ""}`}>{b.einkaufFrei >= 0 ? `noch ${eur(b.einkaufFrei)} frei` : `${eur(-b.einkaufFrei)} über Plan`}</span>}
           </div>
         </div>
