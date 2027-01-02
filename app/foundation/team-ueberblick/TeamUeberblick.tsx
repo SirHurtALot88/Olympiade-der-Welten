@@ -22,7 +22,7 @@ import { SkalaSchild, WertKaestchen } from "@/components/foundation/broadcast/We
 import { getTeamLogoModel } from "@/lib/data/mediaAssets";
 import type { Team } from "@/lib/data/olyDataTypes";
 import type { HeuteGegenUns } from "@/lib/foundation/start-kalender/heute-gegen-uns";
-import { formatMvsKarte, formatPpKarte } from "@/lib/foundation/team-seite-karten";
+import { formatPpKarte } from "@/lib/foundation/team-seite-karten";
 import type { TeamAchse } from "@/lib/foundation/team-seite-modell";
 import type { TeamFinanzen, TeamKaderDisziplinen as KaderDisziplinenModell, TeamVerlauf } from "@/lib/foundation/team-reiter-modell";
 import {
@@ -138,7 +138,6 @@ export default function TeamUeberblick({ modell, reiter, onReiter, verlauf, kd, 
     name: { wert: (z: UeberblickKaderZeile) => z.name, standard: "auf" as const },
     ovr: { wert: (z: UeberblickKaderZeile) => z.ovrLiga ?? z.ovr },
     pp: { wert: (z: UeberblickKaderZeile) => z.pps },
-    mvs: { wert: (z: UeberblickKaderZeile) => z.mvs },
     dz: { wert: (z: UeberblickKaderZeile) => z.staerkste?.sortWert ?? null },
     mw: { wert: (z: UeberblickKaderZeile) => z.marktwert },
     vt: { wert: (z: UeberblickKaderZeile) => z.restSaisons, standard: "auf" as const },
@@ -313,7 +312,6 @@ export default function TeamUeberblick({ modell, reiter, onReiter, verlauf, kd, 
                 ? th("ovr", "Stärke", "Stärke aus deinem Scouting als Spanne, sortiert nach der Mitte")
                 : th("ovr", "OVR Liga", "OVR Liga: Gesamtwert gemessen an der eigenen Liga (bester Stammspieler = 100), Farbe = Stufe in der Liga.")}
               {th("pp", "PP", "Player Points der Saison")}
-              {th("mvs", "MVS", "Marktwert-Score")}
               {th("dz", "Stärkste Disziplin", "Beste Eignung des Spielers, im Scouting-Nebel nur als Bereich", true)}
               {th("mw", "MW", modell.verdeckt ? "Marktwert: fremde Spieler als Spanne aus deinem Scouting, sortiert nach dem unteren Wert" : "Marktwert, für alle Spieler exakt sichtbar")}
               <span className="tue-th r" title="Gehalt je Saison: fremde Spieler als 4er-Stufe, solange sie nicht gescoutet sind">
@@ -341,7 +339,6 @@ export default function TeamUeberblick({ modell, reiter, onReiter, verlauf, kd, 
                   <OvrWert ovr={z.ovr} ovrLiga={z.ovrLiga} sicht={modell.ovrSicht} text={z.ovrText} feld={modell.staerkeFeld} />
                 </span>
                 <span className="tue-zahl tue-pp">{formatPpKarte(z.pps)}</span>
-                <span className="tue-zahl">{formatMvsKarte(z.mvs)}</span>
                 <span className="tue-dzb">
                   {[z.staerkste, z.zweitStaerkste].map((d, i) =>
                     d ? (
@@ -412,7 +409,7 @@ export default function TeamUeberblick({ modell, reiter, onReiter, verlauf, kd, 
                       <b>{z.name}</b>
                       <small>{[z.className, z.race].filter(Boolean).join(" · ")}</small>
                       <span>
-                        PP <b className="bc-t">{formatPpKarte(z.pps)}</b> · MVS <b className="bc-t">{formatMvsKarte(z.mvs)}</b>
+                        PP <b className="bc-t">{formatPpKarte(z.pps)}</b>
                       </span>
                     </span>
                   </button>

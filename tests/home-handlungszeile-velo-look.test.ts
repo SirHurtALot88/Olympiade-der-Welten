@@ -46,9 +46,8 @@ describe("Handlungstext der Flow-Karte", () => {
     expect(SHELL).toContain("({ key: warning, label: formatHomeWarningLabel(warning) })");
   });
 
-  it("PPs/MVS werden bei 0/— erklärt statt versteckt", () => {
+  it("PPs werden bei 0/— erklärt statt versteckt", () => {
     expect(PRESETS).toContain("füllen sich ab Spieltag 1");
-    expect(PRESETS).toContain("noch keine Wertung, füllt sich ab Spieltag 1");
   });
 });
 

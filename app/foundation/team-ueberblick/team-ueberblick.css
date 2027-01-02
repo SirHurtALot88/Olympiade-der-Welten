@@ -204,7 +204,7 @@
   --ph: calc(2.1 * var(--tsu));
   position: relative;
   display: grid;
-  grid-template-columns: var(--ph) minmax(0, 1.5fr) calc(4.8 * var(--tsu)) calc(3.2 * var(--tsu)) calc(2.6 * var(--tsu)) minmax(0, 1.65fr) calc(3.3 * var(--tsu)) calc(4.2 * var(--tsu)) calc(8.4 * var(--tsu));
+  grid-template-columns: var(--ph) minmax(0, 1.5fr) calc(4.8 * var(--tsu)) calc(3.2 * var(--tsu)) minmax(0, 1.65fr) calc(3.3 * var(--tsu)) calc(4.2 * var(--tsu)) calc(8.4 * var(--tsu));
   gap: calc(0.5 * var(--tsu));
   align-items: center;
   flex: 1;
@@ -311,7 +311,7 @@ span.tue-th {
 }
 /* Spannen-Spiel: „16 bis 36“ steht in einer Zeile, die Vertragsspalte gibt die Breite ab. */
 .tue-tab--spannen .tue-kr {
-  grid-template-columns: var(--ph) minmax(0, 1.5fr) calc(6.2 * var(--tsu)) calc(3.2 * var(--tsu)) calc(2.6 * var(--tsu)) minmax(0, 1.65fr) calc(5 * var(--tsu)) calc(4 * var(--tsu)) calc(7.6 * var(--tsu));
+  grid-template-columns: var(--ph) minmax(0, 1.5fr) calc(6.2 * var(--tsu)) calc(3.2 * var(--tsu)) minmax(0, 1.65fr) calc(5 * var(--tsu)) calc(4 * var(--tsu)) calc(7.6 * var(--tsu));
 }
 .tue-tab--spannen .tue-zahl {
   white-space: nowrap;

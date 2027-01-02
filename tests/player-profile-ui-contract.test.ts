@@ -190,7 +190,7 @@ describe("Kurzprofil (Drawer mit kompakten Reitern)", () => {
     expect(KURZ).toContain("ohnePortrait");
     expect(KURZ_TABS).toContain("spielerkurzprofil-potenzialfaktor");
     expect(KURZ_TABS).toContain("spielerkurzprofil-bremse");
-    expect(KURZ_TABS).toContain("spielerkurzprofil-kachel-mvs");
+    expect(KURZ_TABS).toContain("spielerkurzprofil-kachel-pp");
   });
 });
 

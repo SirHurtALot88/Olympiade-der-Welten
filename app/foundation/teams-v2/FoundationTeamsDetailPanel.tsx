@@ -1242,8 +1242,8 @@ function FoundationTeamsDetailPanel({
                                           <strong>{saleBreakdown.saleFactor != null ? `${formatLocalePoints(saleBreakdown.saleFactor, 2)}x` : "—"}</strong>
                                           <small className="muted">
                                             {saleBreakdown.rankInBracket != null && saleBreakdown.bracketGroupSize > 0
-                                              ? `${saleBreakdown.rankInBracket}/${saleBreakdown.bracketGroupSize} MVS`
-                                              : "MVS offen"}
+                                              ? `Rang ${saleBreakdown.rankInBracket}/${saleBreakdown.bracketGroupSize}`
+                                              : "Rang offen"}
                                           </small>
                                         </div>
                                       </td>
@@ -1282,7 +1282,6 @@ function FoundationTeamsDetailPanel({
                                   }
                                   if (column.id === "contract") return <td key={column.id}>{entry.contractLength}</td>;
                                   if (column.id === "ovr") return <td key={column.id}>{renderMetricBar(playerOvr, { tone: "ovr", pool: leaguePlayerHeatPools.ovr, fallbackMax: 100, format: (value) => formatWholeNumber(value) })}</td>;
-                                  if (column.id === "mvs") return <td key={column.id}>{renderMetricBar(playerMvs, { tone: "mvs", pool: leaguePlayerHeatPools.mvs, fallbackMax: 40, format: (value) => formatPpsValue(value) })}</td>;
                                   if (column.id === "pps") {
                                     return (
                                       <td key={column.id}>
@@ -1695,9 +1694,8 @@ function FoundationTeamsDetailPanel({
                                           )}
                                         </div>
                                       </header>
-                                      {/* OVR, PPs und MVS als die drei Leitzahlen — OVR steht an
-                                          vielen Stellen im Spiel, PPs sind die erzielten Punkte,
-                                          MVS beantwortet die Gehaltsfrage. */}
+                                      {/* OVR und PPs als die Leitzahlen — OVR steht an
+                                          vielen Stellen im Spiel, PPs sind die erzielten Punkte. */}
                                       <div className="team-auslauf-perf" aria-label="Leistung">
                                         <span className="team-auslauf-stat">
                                           <small>OVR</small>
@@ -1708,13 +1706,6 @@ function FoundationTeamsDetailPanel({
                                           <strong>
                                             {ppsSeason != null ? formatLocalePoints(ppsSeason, 1) : "—"}
                                             {ratings?.ppsSeasonRank != null ? ` · #${formatWholeNumber(ratings.ppsSeasonRank)}` : ""}
-                                          </strong>
-                                        </span>
-                                        <span className="team-auslauf-stat">
-                                          <small>MVS</small>
-                                          <strong>
-                                            {ratings?.mvs != null ? formatLocalePoints(ratings.mvs, 1) : "—"}
-                                            {ratings?.mvsRank != null ? ` · #${formatWholeNumber(ratings.mvsRank)}` : ""}
                                           </strong>
                                         </span>
                                       </div>
@@ -2137,8 +2128,6 @@ function FoundationTeamsDetailPanel({
                                 return currentSalaryByRowId.get(row.rowId) ?? null;
                               case "ovr":
                                 return rosterRowByPlayerId.get(row.playerId)?.playerOvr ?? null;
-                              case "mvs":
-                                return rosterRowByPlayerId.get(row.playerId)?.playerMvs ?? null;
                               // Achsen-PPs (POW/SPE/MEN/SOC) — je Achse einzeln sortierbar
                               // über den Klick auf den jeweiligen Chip in der PPs-Zelle.
                               case "pps:pow":
@@ -2203,13 +2192,6 @@ function FoundationTeamsDetailPanel({
                             align: "right",
                             sortable: true,
                             tooltip: "Gesamtstärke (Overall).",
-                          },
-                          {
-                            key: "mvs",
-                            label: "MVS",
-                            align: "right",
-                            sortable: true,
-                            tooltip: "Marktwert-Score.",
                           },
                           /**
                            * GEMELDET: „Und mir fehlt noch eine Spalte für die Gesamt PPs die der
@@ -2386,10 +2368,6 @@ function FoundationTeamsDetailPanel({
                             case "ovr": {
                               const value = rosterRowByPlayerId.get(row.playerId)?.playerOvr ?? null;
                               return value != null ? formatWholeNumber(value) : "—";
-                            }
-                            case "mvs": {
-                              const value = rosterRowByPlayerId.get(row.playerId)?.playerMvs ?? null;
-                              return value != null ? formatPpsValue(value) : "—";
                             }
                             case "ppsTotal": {
                               const rosterRow = rosterRowByPlayerId.get(row.playerId) ?? null;

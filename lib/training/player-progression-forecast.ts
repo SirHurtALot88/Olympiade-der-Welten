@@ -744,7 +744,7 @@ export function buildPlayerProgressionForecast(input: {
     }),
     buildEvent({
       type: "mvs",
-      label: "MVS Performance",
+      label: "Saisonleistung",
       xpBeforeTraits: mvsXP,
       traitModifierPct,
       traitMultiplier,
@@ -914,7 +914,7 @@ export function buildPlayerProgressionForecast(input: {
       writes: "preview_only",
     },
 	    audit: {
-	      mvsPpsCoupling: `PPs-Bonus ist auf ${Math.round(PLAYER_PROGRESSION_XP_CONSTANTS.ppsBonusCapPctOfMvsXp * 100)}% der MVS-XP gedeckelt, mindestens ${PLAYER_PROGRESSION_XP_CONSTANTS.ppsBonusNoMvsCap} XP ohne MVS.`,
+	      mvsPpsCoupling: `PPs-Bonus ist auf ${Math.round(PLAYER_PROGRESSION_XP_CONSTANTS.ppsBonusCapPctOfMvsXp * 100)}% der Leistungs-XP gedeckelt, mindestens ${PLAYER_PROGRESSION_XP_CONSTANTS.ppsBonusNoMvsCap} XP ohne MVS.`,
 	      seasonEndOnly: true,
 	      productiveWrites: false,
 	      warnings: [

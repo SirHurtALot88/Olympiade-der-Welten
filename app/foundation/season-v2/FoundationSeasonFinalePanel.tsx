@@ -32,7 +32,7 @@ import { istTransferfensterGemeinsam } from "@/lib/market/transferfenster-gemein
 import { WECHSEL_SCHRITTE, WECHSEL_SPEICHER_KNAPP_TEXT } from "@/lib/season/wechsel-fortschritt";
 import { istWechselFensterOffen, transferWechselAktiv, wechselFensterNochZuOeffnen } from "@/lib/market/transfer-wechsel-fenster";
 import { abgaengeDerSaison, kaderLage, kaderMinimumSatz } from "@/lib/market/vorvertrag-abgaenge";
-import { buildSeasonReview } from "@/lib/season/season-review-service";
+import { buildSeasonReview, sichtbareAwards } from "@/lib/season/season-review-service";
 import { formkartenAbzugFuer, formkartenAbzugSatz } from "@/lib/season/formkarten-abzug-hinweis";
 import type { SeasonEndPayoutStatus } from "@/lib/season/season-end-sponsor-payout-status";
 import { kalenderFuer } from "@/lib/season/saison-kalender";
@@ -628,7 +628,7 @@ export default function FoundationSeasonFinalePanel(props: FoundationSeasonFinal
       {review.awards.length > 0 ? (
         <BcPanel titel="Auszeichnungen" className="nl-season-finale-awards" data-testid="season-finale-awards">
           <ul>
-            {review.awards.map((award) => (
+            {sichtbareAwards(review.awards).map((award) => (
               <li key={award.awardId} className={`nl-season-finale-award is-${award.category}`}>
                 <span className="nl-season-finale-award-label">{award.label}</span>
                 <strong>{award.winnerName}</strong>
