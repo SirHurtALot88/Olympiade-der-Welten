@@ -49,3 +49,13 @@ Verärgerung, wenn ein „Nicht bieten“ bekannt wird, Bündnis. Leihe, KI-Abma
 ## Code
 
 `lib/klub/klub-gespraech.ts` (Server), `klub-handel-{lesen,bewertung,abschluss,folgen}.ts`, `app/api/klub/gespraech/`, `app/foundation/verhandlung/KlubGespraech.tsx`.
+
+## Anzeige je Posten (S1, Chris 02.01.)
+
+Jeder Posten zeigt **ganze Punkte** (grob 1 Punkt = 1 C), eine Farbe (grün, gelb) und einen kurzen Grund; nie Nachkommastellen, sonst
+verrät der Bericht den Marktwert. **Posten ohne Nutzen** (0 Punkte) liegen eingeklappt. Keine neue Spielregel, wirkt sofort.
+
+- Einem **KI-Klub** nützen Bericht, Vorkaufsrecht und Nicht bieten nur, wenn er den Spieler will (ab „interessiert“). Ein Bericht
+  nützt auch, wenn der Spieler beim nächsten Gegner zum oberen Zehntel einer Disziplin dieses Spiels gehört; die KI liest solche
+  Gesprächs-Berichte jetzt in der Formkarten-Wahl. Was nichts nützt, zählt auch in der Waage 0.
+- Rechnung: `lib/klub/klub-gespraech-punkte.ts` (Anzeige), `lib/klub/klub-wille.ts` (will er ihn / Gegner-Spitze).

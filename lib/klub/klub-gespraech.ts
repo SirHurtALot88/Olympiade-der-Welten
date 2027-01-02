@@ -8,6 +8,8 @@ import { getTeamLogoBrowserUrl } from "@/lib/data/mediaAssets";
 import { gmPortraetPfad } from "@/lib/foundation/gm-aussehen";
 import { getTeamGeneralManager } from "@/lib/foundation/team-general-managers";
 import { bucheKlubTaten, istKiTeam, klubStufe, klubWert } from "@/lib/klub/klub-beziehung";
+import { postenPunkte, type PostenPunkte } from "@/lib/klub/klub-gespraech-punkte";
+import { gegnerSpitze, willSpieler } from "@/lib/klub/klub-wille";
 import { schliesseAb } from "@/lib/klub/klub-handel-abschluss";
 import { charakterNein, istZugabe, KLUB_KREDIT, kiBedarf, kiNimmtNicht, kreditMax, rechneKredit, stundungMoeglich, type KreditRechnung } from "@/lib/klub/klub-kredit";
 import {
@@ -54,7 +56,7 @@ const KANDIDATEN_MAX = 8;
 
 export type Vorschlag = { gebe: GespraechPosten[]; bekomme: GespraechPosten[] };
 
-export type Karte = { posten: GespraechPosten; schluessel: string; titel: string; unter: string; folge: string | null };
+export type Karte = { posten: GespraechPosten; schluessel: string; titel: string; unter: string; folge: string | null; wert?: PostenPunkte | null };
 
 export type GespraechAnsicht = {
   partner: { teamId: string; name: string; manager: string; bild: string | null; logo: string | null; stufe: string; mensch: boolean };
@@ -158,8 +160,8 @@ export function kandidaten(gameState: GameState, ich: string, gegen: string): { 
   const berichte = (geber: string, nehmer: string, spalte: "gebe" | "bekomme") =>
     alle
       .filter((id) => wissenProzent(gameState, geber, id) - wissenProzent(gameState, nehmer, id) >= Z.berichtAb && !(geber === ich ? meine : ihre).has(id) && !(nehmer === ich ? meine : ihre).has(id) && !berichtSchonGegeben(gameState, geber, nehmer, id))
-      .map((id) => ({ id, wert: berichtWert(gameState, geber, nehmer, id), mw: marktwertFuerId(gameState, id) }))
-      .sort((a, b) => b.wert - a.wert || b.mw - a.mw)
+      .map((id) => ({ id, wert: berichtWert(gameState, geber, nehmer, id), mw: marktwertFuerId(gameState, id), nutzt: willSpieler(gameState, nehmer, id) || gegnerSpitze(gameState, nehmer, id) != null }))
+      .sort((a, b) => Number(b.nutzt) - Number(a.nutzt) || b.wert - a.wert || b.mw - a.mw)
       .slice(0, KANDIDATEN_MAX)
       .map((x) => karte(gameState, ich, gegen, { art: "bericht", playerId: x.id }, spalte, `Wissen ${wissenProzent(gameState, geber, x.id)} %`));
 
@@ -176,7 +178,9 @@ export function kandidaten(gameState: GameState, ich: string, gegen: string): { 
   const ihreZiele = mensch ? [] : nachWert(gameState, alle.filter((id) => fremd(id) && interesseStufe(gameState, gegen, id) >= 2));
   for (const id of (zusagenVoll(gameState, ich, "nicht_bieten", Z.zusagenMax) ? [] : ihreZiele).filter((id) => !abgemacht("nicht_bieten", id)).slice(0, KANDIDATEN_MAX)) gebe.push(karte(gameState, ich, gegen, { art: "nicht_bieten", playerId: id }, "gebe"));
   const wunsch = new Set((gameState.seasonState.transferWishlist ?? []).filter((z) => z.teamId === ich).map((z) => z.playerId));
-  for (const id of nachWert(gameState, alle.filter((id) => fremd(id) && wunsch.has(id) && !abgemacht("nicht_bieten", id) && !zusagenVoll(gameState, gegen, "nicht_bieten", Z.zusagenMax))).slice(0, KANDIDATEN_MAX)) bekomme.push(karte(gameState, ich, gegen, { art: "nicht_bieten", playerId: id }, "bekomme"));
+  const meineZiele = nachWert(gameState, alle.filter((id) => fremd(id) && wunsch.has(id) && !abgemacht("nicht_bieten", id) && !zusagenVoll(gameState, gegen, "nicht_bieten", Z.zusagenMax)))
+    .sort((a, b) => interesseStufe(gameState, gegen, b) - interesseStufe(gameState, gegen, a));
+  for (const id of meineZiele.slice(0, KANDIDATEN_MAX)) bekomme.push(karte(gameState, ich, gegen, { art: "nicht_bieten", playerId: id }, "bekomme"));
 
   if (!abgemacht("nicht_abwerben") && !abwerbenVoll) bekomme.push(karte(gameState, ich, gegen, { art: "nicht_abwerben" }, "bekomme"));
 
@@ -404,8 +408,8 @@ export function gespraechAnsicht(gameState: GameState, ich: string, gegen: strin
       : zusagenVoll(gameState, gegen, "nicht_abwerben", Z.zusagenMax)
         ? "„Nicht abwerben“ geht nicht: dieser Klub hat schon zwei laufende Zusagen."
         : null,
-    gebe: k.gebe,
-    bekomme: k.bekomme,
+    gebe: k.gebe.map((z) => ({ ...z, wert: postenPunkte(gameState, ich, gegen, z.posten, "gebe") })),
+    bekomme: k.bekomme.map((z) => ({ ...z, wert: postenPunkte(gameState, ich, gegen, z.posten, "bekomme") })),
     geld: { gebeMax: geldMax(gameState, ich), bekommeMax: mensch ? geldMax(gameState, gegen) : kiFreiesGeld(gameState, gegen) },
     kredit: kreditAnsicht(gameState, ich, gegen, vorschlag),
     tickt: mensch

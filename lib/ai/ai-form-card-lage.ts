@@ -7,6 +7,7 @@ import { aufAbGrenzen } from "@/lib/season/auf-abstieg";
 import { ligaZuordnungDerSaison } from "@/lib/season/liga-raenge";
 import { getSpieltagsGegnerFuerTeam } from "@/lib/season/mini-dm-pod-schedule";
 import type { KartenCharakter, KartenLage, KartenLageSpiel } from "@/lib/ai/ai-form-card-key-games";
+import { klubHandelVon } from "@/lib/klub/klub-handel-lesen";
 import { charakterAusIdentitaet, managerCharakterFuer } from "@/lib/ai/manager-charakter";
 import { kiDuellAktivFuer } from "@/lib/resolve/ki-duell";
 
@@ -90,8 +91,14 @@ export function baueKartenLage(context: KartenLageKontext): KartenLage | null {
   const disciplineIds = [...new Set(plan.flatMap((e) => [e.discipline1?.disciplineId, e.discipline2?.disciplineId]).filter((d): d is string => Boolean(d)))];
   const bild = ligaBild(gameState, liga, teamIds, disciplineIds);
 
-  // Gescoutete Gegner: nur die eigenen Berichte.
-  const gesichtet = new Set((gameState.seasonState.scoutIntelByTeamId?.[teamId] ?? []).map((r) => r.playerId));
+  // Gescoutete Gegner: die eigenen Berichte, dazu die aus Klubgesprächen dieser Saison.
+  const gesichtet = new Set([
+    ...(gameState.seasonState.scoutIntelByTeamId?.[teamId] ?? []).map((r) => r.playerId),
+    ...(klubHandelVon(gameState).berichte ?? []).flatMap((s) => {
+      const [paar, playerId, seasonId] = s.split(":");
+      return paar?.endsWith(`>${teamId}`) && seasonId === gameState.season.id && playerId ? [playerId] : [];
+    }),
+  ]);
   const ausnahmen = new Set<string>();
   if (gesichtet.size > 0) {
     const spieler = new Map(gameState.players.map((p) => [p.id, p] as const));
