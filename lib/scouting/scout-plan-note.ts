@@ -221,7 +221,7 @@ export function scoutNoteZerlegung(r: ScoutNoteRahmen, s: ScoutNoteEingabe): Sco
 /** Der Satz zur Note: was er auf dem Platz bei uns ändert. */
 function grundSatz(s: ScoutNoteEingabe, t: ReturnType<typeof teile>): string {
   const alt = s.alter != null && s.alter >= 32 ? `, aber schon ${s.alter}` : "";
-  if (!t.verglichen) return `Stärker als ${Math.round(t.staerke * 100)} % aller Spieler${alt}.`;
+  if (!t.verglichen) return `Stärker als ${Math.min(99, Math.floor(t.staerke * 100))} % aller Spieler${alt}.`;
   if (!t.besser) return `Bringt uns auf dem Platz nichts Neues${alt}.`;
   const wo = t.besser === 1 ? "1 Disziplin" : `${t.besser} Disziplinen`;
   return `Verstärkt uns in ${wo}${t.klar ? `, in ${t.klar} davon klar` : ", aber nur knapp"}${alt}.`;
