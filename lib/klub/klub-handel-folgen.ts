@@ -25,6 +25,8 @@ import {
 import { kreditAnrufEntwurf, stundungAnrufEntwurf } from "@/lib/klub/klub-kredit";
 import { klubAbmachungenAktivFuer } from "@/lib/resolve/klub-abmachungen";
 import { klubGespraechAktivFuer } from "@/lib/resolve/klub-gespraech";
+import { klubPaketAktivFuer } from "@/lib/resolve/klub-paket";
+import { schuetzenhilfeZiele, wortGehalten } from "@/lib/klub/klub-schuetzenhilfe";
 import { kreditGespraechAktivFuer } from "@/lib/resolve/kredit-gespraech";
 
 export type LegeGebotAn = (gameState: GameState, input: { kaeuferTeamId: string; playerId: string; betrag: number; anbieterart: "ki" }) => { ok: true; gameState: GameState } | { ok: false };
@@ -71,6 +73,16 @@ function pflegeAbmachungen(gameState: GameState, legeAn: LegeGebotAn): GameState
   for (const start of klubHandelVon(stand).abmachungen) {
     let a = start;
     if (a.status !== "laeuft") continue;
+    if (a.art === "schuetzenhilfe") {
+      // Erst nach dem gewerteten Spieltag wird abgerechnet; ungewertet mit der Saison verfallen.
+      const gehalten = a.bisSaison < saison ? true : wortGehalten(stand, a);
+      if (gehalten === false) stand = bucheWortbruch(stand, a, a.geberTeamId, a.nehmerTeamId, null);
+      else if (gehalten) {
+        const handel = klubHandelVon(stand);
+        stand = mitHandel(stand, { ...handel, abmachungen: handel.abmachungen.map((x) => (x.id === a.id ? { ...x, status: "beendet" as const } : x)) });
+      }
+      continue;
+    }
     const beendet = a.bisSaison < saison || (a.art === "vorkaufsrecht" && !stand.rosters.some((r) => r.teamId === a.geberTeamId && r.playerId === a.playerId));
     const angebote = (stand.seasonState.angebote ?? []).filter((o) => o.seasonId === stand.season.id && !a.vorher.includes(o.id));
     let bruch: { taeter: string; opfer: string; playerId: string } | null = null;
@@ -153,6 +165,9 @@ export function kiAnrufEntwurf(gameState: GameState, ki: string, mensch: string)
     if (offen.groesse === "klein") {
       const id = gesucht();
       if (id) return { gebe: [{ art: "bericht", playerId: id }], bekomme: [{ art: "einloesen", gefallenId: offen.id }], satz: `Du schuldest mir noch etwas. Was weißt du über ${spielerName(gameState, id)}?` };
+    } else if (klubPaketAktivFuer(gameState)) {
+      const ziel = schuetzenhilfeZiele(gameState, mensch, ki)[0];
+      if (ziel) return { gebe: [ziel], bekomme: [{ art: "einloesen", gefallenId: offen.id }], satz: `Du schuldest mir noch etwas. Leg gegen ${teamName(gameState, ziel.rivaleTeamId)} deine beste Karte.` };
     } else if (!abwerbenGeht) {
       // Obergrenze erreicht: der Gefallen bleibt liegen.
     } else if (!laufendeAbmachungen(gameState, mensch, ki).some((a) => a.art === "nicht_abwerben")) {

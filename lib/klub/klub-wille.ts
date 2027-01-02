@@ -31,3 +31,15 @@ export function gegnerSpitze(gameState: GameState, teamId: string, playerId: str
   });
   return spitze ? (gameState.teams.find((t) => t.teamId === dessenTeam)?.name ?? dessenTeam) : null;
 }
+
+/** Wo ein geliehener Spieler beim Ausleiher unter den besten drei wäre (der beste Rang, dann der höchste Wert). `null` = er hilft nirgends. */
+export function leiheHilft(gameState: GameState, ausleiher: string, playerId: string): { disziplinId: string; rang: number } | null {
+  const spieler = new Map(gameState.players.map((p) => [p.id, p] as const));
+  const kader = gameState.rosters.filter((r) => r.teamId === ausleiher && r.playerId !== playerId).map((r) => spieler.get(r.playerId));
+  let best: { disziplinId: string; rang: number; wert: number } | null = null;
+  for (const [disziplinId, wert] of Object.entries(spieler.get(playerId)?.disciplineRatings ?? {})) {
+    const rang = 1 + kader.filter((p) => (p?.disciplineRatings?.[disziplinId] ?? 0) > wert).length;
+    if (wert > 0 && rang <= 3 && (!best || rang < best.rang || (rang === best.rang && wert > best.wert))) best = { disziplinId, rang, wert };
+  }
+  return best ? { disziplinId: best.disziplinId, rang: best.rang } : null;
+}

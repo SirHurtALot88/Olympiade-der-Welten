@@ -80,11 +80,12 @@ export const BEREICHE: Bereich[] = [
     key: "finanzen",
     label: "Finanzen",
     href: "/cockpit",
-    pfade: ["/cockpit", "/forecast", "/steuer"],
+    pfade: ["/cockpit", "/forecast", "/steuer", "/verkaeufe"],
     tabs: [
       { label: "Übersicht", href: "/cockpit" },
       { label: "Forecast", href: "/forecast" },
       { label: "Steuer", href: "/steuer" },
+      { label: "eBay Verkäufe", href: "/verkaeufe" },
     ],
   },
 ];

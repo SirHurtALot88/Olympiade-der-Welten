@@ -24,7 +24,7 @@ import { FRANKY_OWNER_ID, getTeamControlSettings, LOCAL_USER_DISPLAY_LABEL, RAMO
 import { klubGedaechtnisAktivFuer } from "@/lib/resolve/klub-gedaechtnis";
 import { klubGespraechAktivFuer } from "@/lib/resolve/klub-gespraech";
 import { kreditKonditionen } from "@/lib/finance/loan-service";
-import { klubHandelVon, laufendeAbmachungen, offeneAnrufe, offeneGefallen, postenText, geldText } from "@/lib/klub/klub-handel-lesen";
+import { klubHandelVon, laufendeAbmachungen, offeneAnrufe, offeneGefallen, postenText, geldText, teamName } from "@/lib/klub/klub-handel-lesen";
 import { erinnerungenAn, istKiTeam, klubStartwert, klubStufe, klubTischWirkung, klubWert, type KlubStufe } from "@/lib/klub/klub-beziehung";
 
 export type KlubAkteZeile = {
@@ -332,6 +332,10 @@ function handelMit(gameState: GameState, meinTeamId: string, teamId: string): Kl
   const abmachungen = laufendeAbmachungen(gameState, meinTeamId, teamId).map((a) => {
     const ich = a.geberTeamId === meinTeamId;
     const wer = spielerName(gameState, a.playerId);
+    if (a.art === "schuetzenhilfe") {
+      const tag = (gameState.season.matchdayIds ?? []).indexOf(a.matchdayId ?? "") + 1;
+      return { id: a.id, titel: `Schützenhilfe gegen ${teamName(gameState, a.rivaleTeamId ?? "")}`, text: `${ich ? "du legst" : "sie legen"} am Spieltag ${tag} die beste Formkarte` };
+    }
     if (a.art === "nicht_abwerben") return { id: a.id, titel: "Nicht abwerben", text: `gilt für beide, ${bis(a.bisSaison)}` };
     if (a.art === "vorkaufsrecht") return { id: a.id, titel: `Vorkaufsrecht auf ${wer}`, text: `${ich ? "sie dürfen bei jedem Gebot mitgehen" : "du erfährst jedes Gebot zuerst"}, ${bis(a.bisSaison)}` };
     return { id: a.id, titel: `Nicht bieten: ${wer}`, text: `${ich ? "du hältst dich raus" : "sie halten sich raus"}, ${bis(a.bisSaison)}` };

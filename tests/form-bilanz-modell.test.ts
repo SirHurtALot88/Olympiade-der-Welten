@@ -142,7 +142,8 @@ describe("Form-Bilanz: Liga-Vergleich und Nebel", () => {
 describe("Form-Bilanz: Anschluss an Taktik, Router und Mehrspieler", () => {
   it("der Taktik-Reiter hat „Form-Bilanz“ neben der Einsatzliste und zeigt die Seite fuer das AKTIVE Manager-Team", () => {
     const shell = quelle("app/foundation/FoundationShellRouterBody.tsx");
-    expect(shell).toContain('{ id: "formBilanz", label: "Form-Bilanz" }');
+    expect(shell).toContain("items={TAKTIK_REITER}");
+    expect(quelle("lib/foundation/suche-ziele.ts")).toContain('{ id: "formBilanz", label: "Form-Bilanz" }');
     expect(shell).toContain("<FormBilanzModern gameState={gameState} teamId={activeManagerTeamId} />");
     const lab = quelle("app/foundation/legacy-lineup-lab/LegacyLineupLabClient.tsx");
     expect(lab).toContain('draftBoardView === "formBilanz" && props.formBilanzSlot');

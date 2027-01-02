@@ -220,4 +220,6 @@ export type HomeV2ClientProps = {
   onOpenTeam?: (teamId: string) => void;
   /** Spiele mit Saisonkalender: die neue Startseite (P8) ersetzt `HomeModern`. */
   startKalender?: ReactNode;
+  /** Die Zeile „Was ansteht“ ganz oben. */
+  oben?: ReactNode;
 };

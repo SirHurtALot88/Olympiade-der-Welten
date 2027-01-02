@@ -28,6 +28,8 @@
 .hm-hkz>span{color:var(--leise);white-space:nowrap}
 .hm-hkz>b{text-align:right;white-space:normal;color:var(--creme)}
 
+.hm.bc.hm-mit-oben{grid-template-rows:auto auto minmax(0,1fr)}
+
 /* Kacheln */
 .hm-kr{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.55em;min-width:0}
 .hm button.hm-ok{background:var(--tafel);border:1px solid var(--linie);border-radius:.55em;padding:.5em .85em;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;column-gap:.7em;min-width:0}

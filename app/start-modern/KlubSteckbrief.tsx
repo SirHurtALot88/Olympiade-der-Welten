@@ -86,6 +86,13 @@ export function KlubSteckbrief({
 
           {team.beschreibung ? <p className="sm-steck-text">{team.beschreibung}</p> : null}
 
+          {team.gm ? (
+            <div className="sm-steck-kern" data-testid="neues-spiel-steckbrief-gm" title="Der General Manager färbt Ausrichtung und Vorstand. Alle Werte hier sind schon mit GM.">
+              <span className="sm-steck-titel">General Manager</span>
+              <b>{team.gm}</b>
+            </div>
+          ) : null}
+
           {team.ausrichtung ? (
             <div className="sm-steck-achsen" aria-label="Ausrichtung">
               {ACHSEN.map((a) => (

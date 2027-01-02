@@ -250,7 +250,7 @@ describe("Aufbau der Seite", () => {
 
   it("nutzt den Bildschirm: Hoehe nach dem Fenster, Blattgroesse nach der Hoehe, keine feste Pixelbreite fuer den Inhalt", () => {
     expect(CSS).toContain("height: max(640px, var(--fb-seiten-h, calc(100dvh");
-    expect(CSS).toContain("--spu: clamp(12px, min(0.78vw, 1.36vh), 30px)");
+    expect(CSS).toContain("--spu: clamp(12px, min(calc((100vw - var(--rw, 0px)) * 0.0078), 1.36vh), 30px)");
     expect(SEITE).toContain("ResizeObserver");
   });
 

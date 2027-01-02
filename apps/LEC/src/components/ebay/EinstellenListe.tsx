@@ -74,23 +74,38 @@ async function api(id: string, aktion: string, extra: object = {}) {
   }
 }
 
-/** Kompakte Darstellung der Hinweise (Chris 28.12.): vorhandene Artikel nur bei eBay AKTIV, je Zeile ein Eintrag; Inaktive und selbstverständliche Hinweise entfallen. */
+/**
+ * Kompakte Darstellung der Hinweise (Chris 28.12., 02.01.2027): nur bei eBay AKTIVE Angebote, je Angebot genau eine Zeile (Seltenheit, eBay-Nummer, Bestand).
+ * Dieselbe Karte kommt aus mehreren Quellen (eBay-Liste mit Nummer, LEC-Artikel mit Bestand, Namenshinweis): sie werden über den bereinigten Titel zusammengeführt.
+ * Inaktive LEC-Artikel erscheinen nie; ein wirklich laufendes eBay-Angebot bleibt sichtbar, auch wenn sein LEC-Artikel inaktiv ist.
+ */
 export function kompakteHinweise(hinweise: string[], schonDa: EntwurfAnsicht["schonDa"]): { aktiv: string[]; sonst: string[] } {
-  const aktiv: string[] = schonDa.filter((a) => a.ebayAktiv === true).map((a) => `${a.titel.replace(/^Yu-Gi-Oh!\s*/, "")} · Bestand ${a.bestand}`);
+  const bereinige = (t: string) => t.replace(/Yu-Gi-Oh!\s*/g, "").replace(/^\d+x\s+/i, "").replace(/\s*\((?:als [^)]*|aktiv[^)]*|bei eBay[^)]*|ausverkauft[^)]*)\)\s*$/, "").replace(/[„“"]/g, "").trim();
+  const schluessel = (t: string) => bereinige(t).toLowerCase().replace(/\s+/g, " ");
+  const zeilen = new Map<string, { titel: string; itemId?: string; bestand?: number }>();
+  const merke = (titel: string, extra: { itemId?: string; bestand?: number }) => {
+    const k = schluessel(titel);
+    const alt = zeilen.get(k);
+    zeilen.set(k, { titel: alt?.titel ?? bereinige(titel), itemId: extra.itemId ?? alt?.itemId, bestand: extra.bestand ?? alt?.bestand });
+  };
+  for (const a of schonDa) if (a.ebayAktiv === true) merke(a.titel, { bestand: a.bestand });
   const sonst: string[] = [];
   for (const h of hinweise) {
     if (/^(Gibt es schon|Früher eingestellt|War schon einmal eingestellt|Seltenheit nicht sicher|EK fehlt)/.test(h)) continue;
     const kopf = h.match(/^(?:Den Namen „[^“]*“ gibt es in LEC schon als anderen Druck oder andere Seltenheit|Bei eBay aktiv in anderer (?:Packgröße|Seltenheit) \([^)]*\)): (.*)$/);
     if (kopf) {
       for (const t of kopf[1].replace(/\s*Prüfen, dass es nicht dieselbe Karte ist\.?$/, "").replace(/\.$/, "").split("; ")) {
-        if (/\(nicht aktiv/.test(t)) continue;
-        aktiv.push(t.replace(/Yu-Gi-Oh!\s*/, "").replace(/ \(aktiv, Bestand (\d+)\)/, " · Bestand $1").replace(/\((aktiv|ausverkauft)[^)]*\)/, "").trim());
+        if (/nicht aktiv/.test(t)) continue;
+        const mitNummer = t.match(/^(\d{9,14})\s+(.*)$/);
+        const bestand = t.match(/Bestand (\d+)/);
+        merke(mitNummer ? mitNummer[2] : t, { itemId: mitNummer?.[1], bestand: bestand ? Number(bestand[1]) : undefined });
       }
       continue;
     }
     sonst.push(h);
   }
-  return { aktiv: [...new Set(aktiv)], sonst };
+  const aktiv = [...zeilen.values()].map((z) => `${z.titel}${z.itemId ? ` · eBay ${z.itemId}` : ""}${z.bestand != null ? ` · Bestand ${z.bestand}` : ""}`);
+  return { aktiv, sonst };
 }
 
 function Karte({ e, gewaehlt, wahl, neuLaden, ausblenden, registriere }: { e: EntwurfAnsicht; gewaehlt: boolean; wahl: (v: boolean) => void; neuLaden: () => void; ausblenden: () => void; registriere: (id: string, f: (() => Promise<boolean>) | null) => void }) {
@@ -381,7 +396,7 @@ function Karte({ e, gewaehlt, wahl, neuLaden, ausblenden, registriere }: { e: En
             <ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>
               {kh.aktiv.map((a) => {
                 // Seltenheit und aktueller Preis hervorheben (Chris 29.12.); Preis aus dem LEC-Artikel mit demselben Titel.
-                const treffer = e.schonDa.find((x) => a.startsWith(x.titel.replace(/^Yu-Gi-Oh!\s*/, "").slice(0, 30)));
+                const treffer = e.schonDa.find((x) => a.startsWith(x.titel.replace(/^Yu-Gi-Oh!\s*/, "").slice(0, 30)) && x.ebayAktiv === true);
                 const rar = rarityFromTitle(a);
                 return (
                   <li key={a}>

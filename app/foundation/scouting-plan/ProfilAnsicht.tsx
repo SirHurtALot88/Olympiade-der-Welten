@@ -8,13 +8,17 @@ import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { getTeamLogoBrowserUrl } from "@/lib/data/mediaAssets";
 import { klassenAchse } from "@/lib/market/transfermarkt-weitere-filter";
 import { SCOUT_KRAFT_PROFILE_MAX } from "@/lib/scouting/scout-kraft-zahlen";
-import type { ScoutPlanAnsicht } from "@/lib/scouting/scout-plan-ansicht";
+import type { ScoutPlanAnsicht, ScoutPlanGeld } from "@/lib/scouting/scout-plan-ansicht";
+import { VERTRAG_STUFEN } from "@/lib/market/spieler-filter";
+import { GESCHLECHTER } from "@/lib/market/transfermarkt-weitere-filter";
 
-import { NEUES_PROFIL, spielerBild, type ProfilStand } from "./ScoutPlanSeite";
+import { NEUES_PROFIL, type ProfilStand } from "./ScoutPlanSeite";
+import SpielerFoto from "./SpielerFoto";
 import { ACHSEN, ALTER, ART, WECHSEL } from "./profil-marken";
 import SpielerKarte from "./SpielerKarte";
 import { fitText, Klasse, Wert } from "./Werte";
 import { SpielerLink, TeamLink } from "@/components/foundation/broadcast";
+import { WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
 
 const KATEGORIE_ACHSE: Record<string, ScoutAuftragAchse> = { power: "pow", speed: "spe", mental: "men", social: "soc" };
 
@@ -58,6 +62,8 @@ export default function ProfilAnsicht(p: Props) {
   const vorDraftOffen = ansicht.vorDraft.moeglich && !ansicht.vorDraft.gelaufen;
   const summe = profile.reduce((s, x) => s + x.anteil, 0);
   const vorschau = zahlen?.vorschau ?? [];
+  const [mehr, setMehr] = useState(false);
+  const mehrAktiv = (profil.geschlecht?.length ?? 0) + (profil.rassen?.length ?? 0);
   const karteId = p.gewaehlt && vorschau.some((s) => s.id === p.gewaehlt) ? p.gewaehlt : vorschau[0]?.id ?? null;
   const karte = vorschau.find((s) => s.id === karteId) ?? null;
 
@@ -137,6 +143,17 @@ export default function ProfilAnsicht(p: Props) {
           {zeile("Stark in", "Bereich", [
             chip(!profil.bereiche?.length, "Alle", () => setze({ bereiche: [] })),
             ...ACHSEN.map(([id, text]) => chip(Boolean(profil.bereiche?.includes(id)), text, () => setze({ bereiche: um(profil.bereiche, id) }), id)),
+            ansicht.forderung ? (
+              <span key="forderung" className="sp-forderung" title="Worauf dein Team in den vier Bereichen geht, wie bei der Teamwahl. Dein GM ist schon eingerechnet.">
+                Dein Team will{" "}
+                {ACHSEN.map(([id, text]) => (
+                  <span key={id} className="sp-forderung-achse">
+                    <b className={`kf ${id}`}>{text}</b>
+                    <WertKaestchen wert={ansicht.forderung!.werte[id]} skala="liga" feld={ansicht.forderung!.feld[id]} feldName="allen Klubs" />
+                  </span>
+                ))}
+              </span>
+            ) : null,
           ])}
           {zeile("Disziplin", "stark in einer davon", [
             chip(!profil.disziplinen?.length, "Alle", () => setze({ disziplinen: [] }), "kl"),
@@ -155,6 +172,7 @@ export default function ProfilAnsicht(p: Props) {
             bis={profil.mwBis ?? ansicht.marktwertMax}
             disabled={!kannSchreiben}
             onFertig={(von, bis) => setze({ mwVon: von > 0 ? von : null, mwBis: bis < ansicht.marktwertMax ? bis : null })}
+            geld={<GeldZeile name="Transfergeld" stand={ansicht.geld.abloese} ohne={ansicht.geld.abloese.gedeckelt ? undefined : "Kein Transferrahmen: gezeigt ist die Kasse."} />}
           />
           <Spanne
             key={`g-${aktiv.id}-${index}`}
@@ -164,14 +182,42 @@ export default function ProfilAnsicht(p: Props) {
             bis={profil.gehaltBis ?? ansicht.gehaltMax}
             disabled={!kannSchreiben}
             onFertig={(_, bis) => setze({ gehaltBis: bis < ansicht.gehaltMax ? bis : null })}
+            geld={ansicht.geld.gehalt ? <GeldZeile name="Gehaltsgeld" stand={ansicht.geld.gehalt} /> : null}
           />
           {zeile("Wechsel", "wer käme zu uns", WECHSEL.map(([wert, text]) => chip((profil.fitAb === undefined ? null : profil.fitAb) === wert, text, () => setze({ fitAb: wert }))))}
+          {zeile("Vertrag", "", [
+            ...(ansicht.vertragWaehlbar || profil.vertrag
+              ? [
+                  chip(!profil.vertrag, "Alle", () => setze({ vertrag: null })),
+                  ...VERTRAG_STUFEN.map(([id, text]) => chip(profil.vertrag === id, text, () => setze({ vertrag: id }))),
+                ]
+              : [
+                  <span key="alle-frei" className="sp-forderung" title="Vor dem Draft hat noch niemand einen Klub.">
+                    Alle sind noch vereinslos
+                  </span>,
+                ]),
+            <button key="mehr" type="button" className={`sp-tag${mehrAktiv ? " an" : ""}`} aria-expanded={mehr} onClick={() => setMehr(!mehr)}>
+              Mehr Filter{mehrAktiv ? ` · ${mehrAktiv}` : ""} {mehr ? "▴" : "▾"}
+            </button>,
+          ])}
+          {mehr ? (
+            <>
+              {zeile("Geschlecht", "", [
+                chip(!profil.geschlecht?.length, "Alle", () => setze({ geschlecht: [] }), "kl"),
+                ...GESCHLECHTER.map((g) => chip(Boolean(profil.geschlecht?.includes(g.key)), g.label, () => setze({ geschlecht: um(profil.geschlecht, g.key) }), "kl")),
+              ])}
+              {zeile("Rasse", "", [
+                chip(!profil.rassen?.length, "Alle", () => setze({ rassen: [] }), "kl"),
+                ...ansicht.rassen.map((r) => chip(Boolean(profil.rassen?.includes(r)), r, () => setze({ rassen: um(profil.rassen, r) }), "kl")),
+              ])}
+            </>
+          ) : null}
 
           <span className="sp-gk">{vorschau.length === 0 ? "Noch niemand auf der Liste deines Scouts" : `Die ersten ${vorschau.length} auf der Liste deines Scouts`} · {vorDraftOffen ? "erster Eindruck" : "Stand heute"}</span>
           <div className="sp-vor">
             {vorschau.map((s) => (
               <button key={s.id} type="button" className={s.id === karteId ? "an" : ""} onClick={() => p.onGewaehlt(s.id)}>
-                <SpielerLink id={s.id} als="span" className="durch-link"><img src={spielerBild(s)} alt="" loading="lazy" /></SpielerLink>
+                <SpielerLink id={s.id} als="span" className="durch-link"><SpielerFoto s={s} /></SpielerLink>
                 <span>
                   <b><SpielerLink id={s.id} als="span">{s.name}</SpielerLink></b>
                   <small>
@@ -330,7 +376,31 @@ function Regler({ breite, disabled, onFertig }: { breite: number; disabled: bool
 }
 
 /** Marktwert (zwei Griffe) oder Gehalt (ein Griff, `von` fehlt). Gespeichert wird erst beim Loslassen. */
-function Spanne({ titel, klein, max, von, bis, disabled, onFertig }: { titel: string; klein: string; max: number; von?: number; bis: number; disabled: boolean; onFertig: (von: number, bis: number) => void }) {
+const geldText = (x: number) => `${x.toLocaleString("de-DE", { maximumFractionDigits: 1 })} C`;
+
+/** Unter dem Regler: was frei ist und was das je fehlendem Spieler macht (dieselbe Rechnung wie im Draft). */
+function GeldZeile({ name, stand, ohne }: { name: string; stand: NonNullable<ScoutPlanGeld["gehalt"]>; ohne?: string }) {
+  const je = stand.jeSpieler;
+  const erklaerung =
+    ohne ??
+    (je?.art === "offen"
+      ? `Frei: ${geldText(stand.frei)}. Bis zum Wunschkader von ${je.wunsch} fehlen dir ${je.fehlen} Spieler, also ${geldText(je.jeSpieler)} je Spieler.`
+      : je?.art === "erreicht"
+        ? `Frei: ${geldText(stand.frei)}. Dein Wunschkader von ${je.wunsch} ist voll.`
+        : `Frei: ${geldText(stand.frei)}.`);
+  return (
+    <span className="sp-geldzeile" title={erklaerung}>
+      {name} frei <b>{geldText(stand.frei)}</b>
+      {je?.art === "offen" ? (
+        <>
+          {" "}· je Spieler <b>{geldText(je.jeSpieler)}</b>
+        </>
+      ) : null}
+    </span>
+  );
+}
+
+function Spanne({ titel, klein, max, von, bis, disabled, onFertig, geld }: { titel: string; klein: string; max: number; von?: number; bis: number; disabled: boolean; onFertig: (von: number, bis: number) => void; geld?: React.ReactNode }) {
   const [a, setA] = useState(von ?? 0);
   const [b, setB] = useState(Math.min(bis, max));
   useEffect(() => {
@@ -351,6 +421,7 @@ function Spanne({ titel, klein, max, von, bis, disabled, onFertig }: { titel: st
           <input type="range" min={0} max={max} value={b} disabled={disabled} aria-label={`${titel} bis`} onChange={(e) => setB(Number(e.target.value))} onPointerUp={fertig} onKeyUp={fertig} />
         </div>
         <output>{text}</output>
+        {geld}
       </div>
     </div>
   );

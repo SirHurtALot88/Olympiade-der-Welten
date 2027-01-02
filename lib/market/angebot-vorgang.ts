@@ -81,7 +81,7 @@ import { handschlagFuer, meldeGeplatzteEinigungen } from "@/lib/market/handschla
 import { verkaufsWegeAktivFuer } from "@/lib/resolve/verkaufs-wege";
 import { abloeseRatenAktivFuer } from "@/lib/resolve/abloese-raten";
 import { SCHON_VERKAUFT_GRUND, verrechneVorab, vorabGebuehr, vorabOffen, vorabVerrechnet } from "@/lib/finance/transfer-geld-vorab";
-import { angebotVorgangFuer } from "@/lib/resolve/angebot-vorgang";
+import { ANGEBOT_FRIST_ABSCHLUESSE, angebotVorgangFuer } from "@/lib/resolve/angebot-vorgang";
 import { kiAngeboteAktivFuer } from "@/lib/resolve/ki-angebote";
 import { kaderMinPlusFuer, kaderPlusFuer } from "@/lib/resolve/kader-regel";
 import { verhandlungGeduldAktivFuer } from "@/lib/resolve/verhandlung-geduld";
@@ -118,7 +118,7 @@ export { ANGEBOT_MAX_OFFEN_JE_KAEUFER };
 /** Ab diesem Anteil des Richtpreises antwortet der Verkaeufer mit einer Gegenforderung statt mit einer Absage. */
 export const ANGEBOT_BAND_UNTEN = 0.85;
 /** So viele Spieltagsabschluesse wartet ein Vorgang auf einen Menschen, dann verfaellt er. */
-export const ANGEBOT_FRIST_ABSCHLUESSE = 2;
+export { ANGEBOT_FRIST_ABSCHLUESSE };
 /** Erledigte Vorgaenge einer Saison, die im Spielstand bleiben (juengste zuerst), fuer Liste und Postfach. */
 export const ANGEBOT_ARCHIV_MAX = 40;
 /** Quelle der Buchungen im Transferverlauf. */
