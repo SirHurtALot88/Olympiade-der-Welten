@@ -62,11 +62,12 @@ const FEHLER: Record<string, string> = {
 const fehlerText = (code: string | undefined) => (code ? (FEHLER[code] ?? formatNegotiationSignalLabel(code)) : "Das hat gerade nicht geklappt.");
 
 /** Was der Knopf am verlangten Gehalt aendert, gegenueber dem gerade gewaehlten Paket (netto, mit Wunschnachlass). */
-function aenderung(dort: number | null | undefined, jetzt: number | null): ReactNode {
-  const prozent = dort != null && jetzt ? Math.round((dort / jetzt - 1) * 100) : 0;
+function aenderung(dort: number | null | undefined, jetzt: number | null, nullGrund: string): ReactNode {
+  if (dort == null || !jetzt) return <small className="stt-proz">{"\u00a0"}</small>;
+  const prozent = Math.round((dort / jetzt - 1) * 100);
   return (
-    <small className={`stt-proz${prozent < 0 ? " ab" : prozent > 0 ? " auf" : ""}`}>
-      {prozent < 0 ? `−${-prozent} %` : prozent > 0 ? `+${prozent} %` : "\u00a0"}
+    <small className={`stt-proz${prozent < 0 ? " ab" : prozent > 0 ? " auf" : ""}`} title={prozent === 0 ? nullGrund : undefined}>
+      {prozent < 0 ? `−${-prozent} %` : prozent > 0 ? `+${prozent} %` : "±0 %"}
     </small>
   );
 }
@@ -230,11 +231,16 @@ export default function SpielerTisch(props: SpielerTischProps) {
     const rest = (p: Paket) => JSON.stringify(feld === "rolle" ? { ...p, wahl: p.wahl ? { ...p.wahl, rolle: null } : null } : { ...p, [feld]: null });
     return rest(ansicht.paket) === rest(paket);
   };
+  /** Warum eine Wahl nichts am Gehalt aendert (Hover am „±0 %“). */
+  const nullGrund = ansicht?.wuensche?.untergrenze
+    ? inGeschlecht("Er ist schon an seiner Untergrenze, tiefer geht er nicht.", ansicht.geschlecht)
+    : inGeschlecht("Das ändert nichts an dem, was er verlangt.", ansicht?.geschlecht ?? "m");
   const dortBei = (feld: "rolle" | "form", key: string) => {
     if (!passtOhne(feld) || !ansicht) return null;
     const alle = ansicht.alternativen[feld];
     const jetzt = alle[feld === "rolle" ? (ansicht.paket.wahl?.rolle ?? "keine") : ansicht.paket.form];
-    return aenderung(alle[key], jetzt ?? null);
+    const gewaehlt = key === (feld === "rolle" ? (paket?.wahl?.rolle ?? "keine") : paket?.form);
+    return aenderung(gewaehlt ? null : alle[key], jetzt ?? null, nullGrund);
   };
 
   const wunschPunkt = <i className="stt-wunsch" title={t("Sein Wunsch")}>★</i>;
@@ -529,10 +535,8 @@ export default function SpielerTisch(props: SpielerTischProps) {
                     {sternLaufzeit(l.laufzeit)}
                     {l.gesperrt.length ? (
                       <small className="stt-proz">geht nicht</small>
-                    ) : passtOhne("laufzeit") ? (
-                      aenderung(l.forderung, verlangt)
                     ) : (
-                      aenderung(null, null)
+                      aenderung(passtOhne("laufzeit") && l.laufzeit !== paket.laufzeit ? l.forderung : null, verlangt, nullGrund)
                     )}
                   </>,
                   () => aendere({ laufzeit: l.laufzeit }),

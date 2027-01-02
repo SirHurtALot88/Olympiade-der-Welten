@@ -4,9 +4,10 @@
 .pw .pw-art.an{border-color:#f0c35a;background:#332d1c;color:#fff}
 .pw .pw-art:disabled{cursor:default;opacity:.6}
 .pw-art .stt-wunsch{position:absolute}
-.pw-regler{display:flex;align-items:center;gap:.5em;min-width:0}
+/* Doppelte Klasse: im Kauf-Gespraech setzt das Spielerprofil label (Spalte) und input (7em, Rahmen). */
+.pw.pw .pw-regler{display:flex;flex-direction:row;align-items:center;gap:.5em;min-width:0}
 .pw-regler>span{flex:0 0 6.6em;font-size:.85em;color:#a9b0bf}
-.pw-regler input{flex:1 1 auto;min-width:0;accent-color:#f0c35a}
+.pw.pw .pw-regler input{flex:1 1 auto;width:auto;min-width:0;padding:0;border:0;background:none;accent-color:#f0c35a}
 .pw .pw-regler button{flex:none;width:1.6em;height:1.6em;display:grid;place-items:center;padding:0;border:1px solid #3a4457;border-radius:.3em;background:#161c28;color:#fff;font:inherit;cursor:pointer}
 .pw-regler output{flex:0 0 4.6em;text-align:right;font-weight:600;color:#fff}
 .pw-bilanz{margin:0;font-size:.85em;color:#a9b0bf;line-height:1.25}
