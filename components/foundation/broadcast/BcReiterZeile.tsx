@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import "./broadcast.css";
 
 /**
@@ -19,8 +20,7 @@ export function BcReiterZeile({ wappen, wappenAlt, children, className }: { wapp
     <header className={`bc-reiterzeile${className ? ` ${className}` : ""}`} aria-label={wappenAlt}>
       {wappen ? (
         <div className="bc-reiterzeile__wappen">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={wappen} alt={wappenAlt ?? ""} />
+          <OptimizedMediaImage src={wappen} alt={wappenAlt ?? ""} className="bc-reiterzeile__bild" loading="eager" />
         </div>
       ) : null}
       <div className="bc-reiterzeile__reiter" role="tablist">
