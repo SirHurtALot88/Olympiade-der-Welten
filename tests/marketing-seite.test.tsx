@@ -147,7 +147,7 @@ describe("Marketing ist als Ansicht erreichbar", () => {
     expect(FOUNDATION_VIEW_IDS).toContain("marketing");
     expect(normalizeFoundationViewParam("marketing")).toBe("marketing");
     const verein = FOUNDATION_NAV_GROUPS.find((g) => g.id === "club")!;
-    expect(verein.items.some((i) => i.id === "marketing" && i.label === "Marketing")).toBe(true);
+    expect(verein.items.some((i) => i.id === "marketing" && i.label === "Fans und Marketing")).toBe(true);
     const router = readFileSync("app/foundation/FoundationShellRouterBody.tsx", "utf8");
     expect(router).toContain('activeView === "marketing"');
     expect(router).toContain("<FoundationMarketingHost gameState={gameState} teamId={activeManagerTeamId} onAktion={marketingAktion} kannSchreiben={kannVerwaltenAktivesTeam} onOpenPlayer={(playerId) => openPlayerDrawerById(playerId)} />");

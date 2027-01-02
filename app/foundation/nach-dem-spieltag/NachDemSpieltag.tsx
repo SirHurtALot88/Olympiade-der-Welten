@@ -8,16 +8,15 @@
  *
  * Alle Zahlen kommen aus `lib/lineups/nach-dem-spieltag.ts` (gespeicherte Werte, keine zweite Rechnung).
  */
-import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { Fragment, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 
 import { getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
 import type { NachDemSpieltagProps } from "@/app/foundation/nach-dem-spieltag/nach-dem-spieltag-props";
-import { BcFormPfeil, BcHero, BcIcon, BcMoralGesicht, BcPanel, BcSeg } from "@/components/foundation/broadcast";
+import { BcFormPfeil, BcHero, BcIcon, BcMoralGesicht, BcPanel, BcSeg, SpielerLink } from "@/components/foundation/broadcast";
 import { getPlayerPortraitInitials, getPlayerPortraitMediaModel, getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
 import { einsatzlisteKulisseBild } from "@/lib/lineups/einsatzliste-kulisse-bild";
 import {
   baueNachDemSpieltag,
-  nameListe,
   type FormZeile,
   type NachDemSpieltag as NachDemSpieltagDaten,
   type SpieltagsDisziplin,
@@ -30,6 +29,7 @@ import DieBesten from "./DieBesten";
 import Tageswertung from "./Tageswertung";
 import TransferBilanzKarte from "./TransferBilanzKarte";
 import "./nach-dem-spieltag.css";
+import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
 
 /** Ganze Zahl mit Vorzeichen; was auf 0 rundet, ist ±0 und neutral (kein "−0"). Eine Quelle: der Delta-Baustein. */
 const vz = (x: number) => formatDelta(x, 0, 0.5);
@@ -46,6 +46,20 @@ function Por({ url, name, klasse }: { url?: string | null; name: string; klasse:
         <img src={url} alt="" loading="lazy" decoding="async" onError={() => setFehler(true)} />
       ) : null}
     </span>
+  );
+}
+
+/** „A, B und C“ wie `nameListe`, jeder Name öffnet sein Profil. */
+function NamenReihe({ spieler }: { spieler: readonly { playerId: string; name: string }[] }) {
+  return (
+    <>
+      {spieler.map((s, i) => (
+        <Fragment key={s.playerId}>
+          {i === 0 ? "" : i === spieler.length - 1 ? " und " : ", "}
+          <SpielerLink id={s.playerId} als="span">{s.name}</SpielerLink>
+        </Fragment>
+      ))}
+    </>
   );
 }
 
@@ -115,7 +129,7 @@ function Bauchbinde({ liste, spieltag, portrait }: { liste: FormZeile[]; spielta
   const auf = m.delta >= 0;
   return (
     <div className="nds-einbl" role="status" data-testid="nds-bauchbinde" style={{ "--ef": auf ? "var(--bc-gut)" : "var(--bc-warn)" } as CSSProperties}>
-      <Por klasse="nds-einbl__por" url={portrait(m.playerId)} name={m.name} />
+      <SpielerLink id={m.playerId} als="span" className="durch-link"><Por klasse="nds-einbl__por" url={portrait(m.playerId)} name={m.name} /></SpielerLink>
       <div className="nds-einbl__tx">
         <em>{m.kopf}{spieltag != null ? ` · Spieltag ${spieltag}` : ""}</em>
         <b>{m.titel}</b>
@@ -163,7 +177,7 @@ export default function NachDemSpieltag(props: NachDemSpieltagProps) {
     () => !!teamId && matchdaySummary.completion === "complete" && zeigtDieBesten(gameState) && auftritteAm(gameState!, matchdaySummary.matchdayId).length > 0,
     [gameState, teamId, matchdaySummary.completion, matchdaySummary.matchdayId],
   );
-  const [wahl, setReiter] = useState<"besten" | "form" | "tag" | null>(anfangsReiter ?? null);
+  const [wahl, setReiter] = useSeitenStand<"besten" | "form" | "tag" | null>("nachSpieltag:reiter", anfangsReiter ?? null);
   const reiter = wahl && (wahl !== "besten" || hatBesten) ? wahl : hatBesten ? "besten" : "form";
   const zeigeTag = reiter === "tag" && matchdaySummary.hasResult;
   // Aus der Alt-Ansicht „Spieltagsergebnis“ übernommen (07.12.): Tagessieger und Tages-MVP, nur für einen fertigen Spieltag.
@@ -218,7 +232,7 @@ export default function NachDemSpieltag(props: NachDemSpieltagProps) {
             {mvp ? (
               <span className="nds-tag nds-tag--klein bc-t" data-testid="nds-mvp" title={`Beste Einzelleistung: ${mvp.playerName} (${mvp.teamName}), ${mvp.disciplineName}`}>
                 <small>Tages-MVP</small>
-                <strong>{mvp.playerName}</strong>
+                <strong><SpielerLink id={mvp.playerId}>{mvp.playerName}</SpielerLink></strong>
                 <span>{mvp.teamShortCode} · {matchdaySummary.topPlayersNachLeistung && mvp.points != null ? `${ZAHL.format(mvp.points)} PP` : ZAHL.format(mvp.finalPlayerScore)}</span>
               </span>
             ) : null}
@@ -285,8 +299,8 @@ export default function NachDemSpieltag(props: NachDemSpieltagProps) {
             <div className="nds-liste">
               {daten.form.map((z) => (
                 <div key={z.playerId} className={`nds-mz${z.playerId === topId ? " is-an" : ""}`} data-testid="nds-form-zeile">
-                  <Por klasse="nds-por" url={portrait(z.playerId)} name={z.name} />
-                  <span className="nds-nm"><b>{z.name}</b><span>{z.kurz}</span></span>
+                  <SpielerLink id={z.playerId} als="span" className="durch-link"><Por klasse="nds-por" url={portrait(z.playerId)} name={z.name} /></SpielerLink>
+                  <span className="nds-nm"><b><SpielerLink id={z.playerId}>{z.name}</SpielerLink></b><span>{z.kurz}</span></span>
                   <span className="nds-ww">
                     <BcFormPfeil stufe={z.stufeVorher} /><span className="nds-pfeil">→</span><BcFormPfeil stufe={z.stufeNachher} />
                   </span>
@@ -318,8 +332,8 @@ export default function NachDemSpieltag(props: NachDemSpieltagProps) {
               <div className="nds-moral">
                 {daten.moral.map((z) => (
                   <div key={z.playerId} className="nds-ur" data-testid="nds-moral-zeile">
-                    <Por klasse="nds-por nds-por--s" url={portrait(z.playerId)} name={z.name} />
-                    <span className="nds-ul">{z.name}<span> · {z.grund}</span></span>
+                    <SpielerLink id={z.playerId} als="span" className="durch-link"><Por klasse="nds-por nds-por--s" url={portrait(z.playerId)} name={z.name} /></SpielerLink>
+                    <span className="nds-ul"><SpielerLink id={z.playerId} als="span">{z.name}</SpielerLink><span> · {z.grund}</span></span>
                     <span className="nds-mg">
                       {z.vorher != null ? (
                         <>
@@ -346,7 +360,7 @@ export default function NachDemSpieltag(props: NachDemSpieltagProps) {
             <div className="nds-erg">
               <div className="nds-rk" style={{ "--pc": "var(--bc-gut)" } as CSSProperties} data-testid="nds-heiss">
                 <span className="bc-gk">Heiß in Spieltag {spieltag != null ? spieltag + 1 : "–"}</span>
-                <h3>{daten.heiss.length > 0 ? nameListe(daten.heiss.map((h) => h.name)) : "Niemand"}</h3>
+                <h3>{daten.heiss.length > 0 ? <NamenReihe spieler={daten.heiss} /> : "Niemand"}</h3>
                 <p>
                   {daten.heiss.length > 0
                     ? <>Form <b>{daten.heiss.map((h) => Math.round(h.form)).join(" / ")}</b>: der Formbonus geht mit in den nächsten Spieltag. Wer heiß ist, muss <b>über Erwartung</b> bleiben, sonst kühlt die Form ab.</>
@@ -355,7 +369,7 @@ export default function NachDemSpieltag(props: NachDemSpieltagProps) {
               </div>
               <div className="nds-rk" style={{ "--pc": "var(--bc-warn)" } as CSSProperties} data-testid="nds-kalt">
                 <span className="bc-gk">Kalt</span>
-                <h3>{daten.kalt.length > 0 ? nameListe(daten.kalt.map((h) => h.name)) : "Niemand"}</h3>
+                <h3>{daten.kalt.length > 0 ? <NamenReihe spieler={daten.kalt} /> : "Niemand"}</h3>
                 <p>
                   {daten.kalt.length > 0
                     ? <>Form <b>{daten.kalt.map((h) => Math.round(h.form)).join(" / ")}</b>: ein Einsatz <b>über Erwartung</b> bringt sie zurück, kein Einsatz zieht sie langsam zur Mitte.</>

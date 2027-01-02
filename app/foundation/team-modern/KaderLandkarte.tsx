@@ -16,6 +16,7 @@ import {
 
 import "./kader-landkarte.css";
 import VertragsEnde from "@/app/foundation/shared/VertragsEnde";
+import { SpielerLink } from "@/components/foundation/broadcast";
 
 /**
  * KADER-LANDKARTE (Chris, 20.12.): dritte Ansicht auf Team › Kader neben Karten und Liste. Alter gegen OVR Liga, Kreisgröße = Gehalt,
@@ -188,7 +189,7 @@ export default function KaderLandkarte({
                     </HoverKarte>
                     {name ? (
                       <span className="kl-name" style={{ left: name.x, top: name.y, height: name.hoehe }}>
-                        {s.name}
+                        <SpielerLink id={s.id}>{s.name}</SpielerLink>
                       </span>
                     ) : null}
                   </div>

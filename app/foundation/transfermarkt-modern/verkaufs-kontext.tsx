@@ -21,6 +21,7 @@ import { betragC, jeSpieltag } from "./tm-format";
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
 import VertragsEnde from "@/app/foundation/shared/VertragsEnde";
 import { vertragsEndSaisonFuerSpieler } from "@/lib/contracts/vertragsende";
+import { SpielerLink } from "@/components/foundation/broadcast";
 
 /**
  * GEMEINSAME LESE-SEITE von Verkaufsfenster (`VerkaufsTisch`) und Verkaufs-Einschätzung (`VerkaufsEinschaetzung`, 07.12.): beide zeigen
@@ -80,7 +81,7 @@ export function VerkaufsSpielerSpalte(props: {
         <SpielerBildUndFigur className="bf-paar" playerId={subject.playerId} name={subject.playerName} portraitUrl={props.bild} hoehe="calc(9.5 * var(--u))" />
         <div className="txt">
           <em><KlassenFarbTag className={subject.className} mitAchse={false} /> · {subject.race}</em>
-          <h3>{subject.playerName}</h3>
+          <h3><SpielerLink id={subject.playerId} als="span">{subject.playerName}</SpielerLink></h3>
         </div>
       </div>
       <div className="dsp">

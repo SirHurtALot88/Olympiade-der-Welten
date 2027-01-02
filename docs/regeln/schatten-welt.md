@@ -342,3 +342,9 @@ Chris 01.01.: „ok das ist ein Problem auf dauer sterben die so“ und „das s
 - **Nachrechnung** (S11-Stand, 6 Saisonabschlüsse ohne gespielte Saison, Liga 1, alt → neu): Kasse BRU 26 → 56, VES 22 → 43; Kader VES 12,8 → 13,8. Mit zusätzlich 144 Spielern im Pool: Kader VES 15.
 - **Noch offen:** Die vollen Kader (`auslandVolleKader`) füllen nur, solange mehr als 70 Spieler frei sind; bei knappem Pool bleiben die schwachen Länder unter ihrem Wunschkader.
 
+
+## Chronik für die Teamseite (2.1.)
+
+`schattenWelt.chronik` (`lib/schatten/auslands-chronik.ts`) schreibt in beiden Fenstern die Wechsel zwischen Auslandsklubs und aus dem bzw. in den freien
+Markt mit und beim Saisonende je Klub Kaderwert, Gehälter, Kasse und Einnahmen (höchstens fünf Saisons, rund 35 KB je Saison). Reine Mitschrift: keine
+Rechenstelle liest sie, deshalb ohne Stempel. Reiter „Finanzen“ und „Transfers“ der Auslandsklubs zeigen sie; vorher Geschehenes wird nicht nachgebaut.

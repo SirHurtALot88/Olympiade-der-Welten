@@ -30,6 +30,16 @@
 .kgespraech .kchip select { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
 .kgespraech .kchip option { color: #000; }
 
+/* Posten-Punkte: Farbbalken links, grosse Zahl rechts. */
+.kgespraech .karte.gruen, .kgespraech .kchip > button.gruen { box-shadow: inset calc(var(--u) * 0.35) 0 0 var(--gruen); }
+.kgespraech .karte.gelb, .kgespraech .kchip > button.gelb { box-shadow: inset calc(var(--u) * 0.35) 0 0 var(--gold); }
+.kgespraech i.punkte { flex: none; display: grid; justify-items: center; min-width: calc(var(--u) * 5.4); }
+.kgespraech i.punkte b { font-size: calc(var(--u) * 1.8); line-height: 1; color: var(--leise); }
+.kgespraech i.punkte small { font-size: calc(var(--u) * 0.85); font-weight: 700; }
+.kgespraech .gruen i.punkte b, .kgespraech .gruen i.punkte small { color: var(--gruen); }
+.kgespraech .gelb i.punkte b, .kgespraech .gelb i.punkte small { color: var(--gold); }
+.kgespraech .wortbruch { cursor: help; margin-top: calc(var(--u) * 0.6); }
+
 .kgespraech .waage { display: grid; grid-template-columns: repeat(3, 1fr); gap: calc(var(--u) * 0.6); margin: calc(var(--u) * 0.8) 0 calc(var(--u) * 0.6); }
 .kgespraech .waage span { display: grid; place-items: center; min-height: calc(var(--u) * 2.6); background: #151c29; color: var(--leise); font-weight: 700; font-size: calc(var(--u) * 1.15); transform: skewX(-12deg); }
 .kgespraech .waage .an.keine_chance { background: var(--rot); color: #1a0a08; }

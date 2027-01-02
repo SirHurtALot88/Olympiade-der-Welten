@@ -36,6 +36,7 @@ import {
 import { battlefieldPodFormatOption } from "@/lib/battle/arena-resolved-disciplines";
 import { battlefieldFormatFuer } from "@/lib/resolve/battlefield-format";
 import { kampfRollenUmschlag } from "@/lib/resolve/kampf-rollen";
+import { podFormatUmschlag } from "@/lib/battle/pod-format-umschlag";
 import { battlefieldBundUmschlag } from "@/lib/resolve/battlefield-bund";
 import type { GameState } from "@/lib/data/olyDataTypes";
 
@@ -142,6 +143,8 @@ type MiniDmAuftrag = {
   startlaufRechnen?: boolean;
   art: "miniDm";
   mutatoren: string[];
+  /** POD-KAMPFART (02.01.): Umschlag des Spieltags, s. `podFormatUmschlag()`; fehlt unter "alt". */
+  formatByDisciplineId?: Record<string, unknown>;
   bootstrap: { heim: unknown[]; gast: unknown[] };
   pods: Array<{ teams: unknown[][]; seed: number; platzJeTeam: unknown[]; optionen?: { k?: number; formSaat?: number } }>;
 };
@@ -161,6 +164,8 @@ type BattlefieldPodAuftrag = {
   startlaufRechnen?: boolean;
   art: "battlefieldPod";
   mutatoren: string[];
+  /** POD-KAMPFART (02.01.): Umschlag des Spieltags, s. `podFormatUmschlag()`; fehlt unter "alt". */
+  formatByDisciplineId?: Record<string, unknown>;
   bootstrap: { heim: unknown[]; gast: unknown[] };
   pods: Array<{ teams: unknown[][]; seed: number; platzJeTeam: unknown[]; optionen?: { jeSeite?: number; formSaat?: number } }>;
 };
@@ -459,6 +464,7 @@ export async function runMiniDmFfaPodFixturesNode(
       art: "miniDm",
       ...(options.startlaufRechnen ? { startlaufRechnen: true } : {}),
       mutatoren: options.mutatoren ?? [],
+      ...podFormatUmschlag(gameState, "mini-dm", options.matchdayId !== undefined ? options.matchdayId : gameState.matchdayState?.matchdayId ?? null),
       bootstrap: { heim: bootstrapPod.kaderJeTeam[0], gast: bootstrapPod.kaderJeTeam[1] },
       pods: laufbarePods.map((pod) => ({
         teams: pod.kaderJeTeam,
@@ -540,6 +546,7 @@ export async function runBattlefieldPodFixturesNode(
       art: "battlefieldPod",
       ...(options.startlaufRechnen ? { startlaufRechnen: true } : {}),
       mutatoren: options.mutatoren ?? [],
+      ...podFormatUmschlag(gameState, "battlefield", options.matchdayId !== undefined ? options.matchdayId : gameState.matchdayState?.matchdayId ?? null),
       bootstrap: { heim: bootstrapPod.kaderJeTeam[0], gast: bootstrapPod.kaderJeTeam[1] },
       pods: laufbarePods.map((pod) => ({
         teams: pod.kaderJeTeam,

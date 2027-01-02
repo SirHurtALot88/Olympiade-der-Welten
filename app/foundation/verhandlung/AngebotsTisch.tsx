@@ -27,6 +27,8 @@ import { ANGEBOTS_TISCH_EREIGNIS, type AngebotsTischZiel } from "@/lib/foundatio
 import type { TischAnsicht, TischFrage, TischZugEingabe } from "@/lib/market/angebots-tisch-zug";
 
 import "./angebots-tisch.css";
+import { SpielerLink, TeamLink } from "@/components/foundation/broadcast";
+import { useZuBeiTeamseite } from "@/app/foundation/verhandlung/use-zu-bei-teamseite";
 
 export type TischSende = (daten: Record<string, unknown>) => Promise<{ success?: boolean; error?: string | null; ansicht?: TischAnsicht | null; angebotId?: string | null }>;
 
@@ -199,6 +201,7 @@ export function AngebotsTischFenster({
     window.addEventListener("keydown", taste, true);
     return () => window.removeEventListener("keydown", taste, true);
   }, [onZu]);
+  useZuBeiTeamseite(onZu);
 
   const zug = async (eingabe: TischZugEingabe): Promise<TischAnsicht | null> => {
     if (!a || laeuft) return null;
@@ -309,7 +312,7 @@ export function AngebotsTischFenster({
       {a.ausgang === "einig" ? (
         <>
           <span>Einig in Runde {s.runde}</span>
-          <h2>{a.spieler.name}</h2>
+          <h2><SpielerLink id={a.spieler.playerId} als="span">{a.spieler.name}</SpielerLink></h2>
           <dl>
             {abschlussZeilen(a, paket, name).map(([was, wieviel]) => <div key={was}><dt>{was}</dt><dd>{wieviel}</dd></div>)}
           </dl>
@@ -397,8 +400,8 @@ export function AngebotsTischFenster({
             <button type="button" aria-pressed={!paket.tausch} onClick={() => setzeTausch(null)}><span>keiner</span></button>
             {tauschKandidat ? (
               <button type="button" aria-pressed="true" onClick={() => setWahl(true)}>
-                {tauschKandidat.portrait ? <OptimizedMediaImage src={tauschKandidat.portrait} alt={tauschKandidat.name} className="bild" /> : null}
-                <span>{tauschKandidat.name}<small>zählt {c(paket.tausch!.wert)}</small></span>
+                {tauschKandidat.portrait ? <SpielerLink id={tauschKandidat.playerId} als="span" className="durch-link"><OptimizedMediaImage src={tauschKandidat.portrait} alt={tauschKandidat.name} className="bild" /></SpielerLink> : null}
+                <span><SpielerLink id={tauschKandidat.playerId} als="span">{tauschKandidat.name}</SpielerLink><small>zählt {c(paket.tausch!.wert)}</small></span>
               </button>
             ) : null}
             <button type="button" onClick={() => setWahl(true)} disabled={a.kandidaten.length === 0 || a.angebotId == null}>
@@ -467,10 +470,10 @@ export function AngebotsTischFenster({
   return (
     <div className="atisch" data-testid="angebots-tisch" role="dialog" aria-modal="true" aria-label={`Verhandlung um ${a.spieler.name}`}>
       <header className="kopf">
-        <Wappen team={a.ich} gross />
+        <TeamLink id={a.ich.teamId} als="span" className="durch-link"><Wappen team={a.ich} gross /></TeamLink>
         <div>
           <span>{verkauf ? "Verkauf" : "Kauf"}</span>
-          <h2>{a.spieler.name}</h2>
+          <h2><SpielerLink id={a.spieler.playerId} als="span">{a.spieler.name}</SpielerLink></h2>
         </div>
         <div className="weiter">
           <button type="button" onClick={onZu} data-testid="tisch-zurueck">Zurück</button>
@@ -483,15 +486,15 @@ export function AngebotsTischFenster({
             <div className="zwei">
               {a.bieter.slice(0, 2).map((b) => (
                 <button type="button" key={b.angebotId} aria-pressed={b.angebotId === a.angebotId} onClick={() => onWechsel({ angebotId: b.angebotId })}>
-                  <Wappen team={b.team} />
-                  <span>{b.team.name}<small>bietet {c(b.betrag)}</small></span>
+                  <TeamLink id={b.team.teamId} als="span" className="durch-link"><Wappen team={b.team} /></TeamLink>
+                  <span><TeamLink id={b.team.teamId} als="span">{b.team.name}</TeamLink><small>bietet {c(b.betrag)}</small></span>
                 </button>
               ))}
             </div>
           ) : null}
           <div className="gb">
-            {a.gegen.gmBild ? <OptimizedMediaImage src={a.gegen.gmBild} alt={a.gegen.gm ?? a.gegen.name} className="gmbild" loading="eager" fallback={<Wappen team={a.gegen} riesig />} /> : <Wappen team={a.gegen} riesig />}
-            <div><h2>{a.gegen.gm ?? a.gegen.name}</h2>{a.gegen.gm ? <small>{a.gegen.name}</small> : null}</div>
+            {a.gegen.gmBild ? <OptimizedMediaImage src={a.gegen.gmBild} alt={a.gegen.gm ?? a.gegen.name} className="gmbild" loading="eager" fallback={<Wappen team={a.gegen} riesig />} /> : <TeamLink id={a.gegen.teamId} als="span" className="durch-link"><Wappen team={a.gegen} riesig /></TeamLink>}
+            <div><h2>{a.gegen.gm ?? <TeamLink id={a.gegen.teamId} als="span">{a.gegen.name}</TeamLink>}</h2>{a.gegen.gm ? <small><TeamLink id={a.gegen.teamId} als="span">{a.gegen.name}</TeamLink></small> : null}</div>
           </div>
           <div className={`ged ${stufe} ${folge !== "weiter" ? "eng" : ""}`} data-testid="tisch-geduld">
             <header><b>Geduld</b><strong>{s.punkte}<small> von {TISCH.punkte}</small></strong></header>
@@ -511,7 +514,7 @@ export function AngebotsTischFenster({
           {mitte}
         </section>
         <section className="t rechts">
-          {a.spieler.portrait ? <GrossesPortraet url={a.spieler.portrait} name={a.spieler.name} className="gross" ersatzKlasse="gross kurz" /> : null}
+          {a.spieler.portrait ? <SpielerLink id={a.spieler.playerId} als="span" className="durch-link"><GrossesPortraet url={a.spieler.portrait} name={a.spieler.name} className="gross" ersatzKlasse="gross kurz" /></SpielerLink> : null}
           <dl>
             <div><dt>Marktwert</dt><dd>{spanne(a.spieler.mwVon, a.spieler.mwBis)}</dd></div>
             {a.einordnung.staerke ? <div><dt>Stärke</dt><dd>{spanne(a.einordnung.staerke.von, a.einordnung.staerke.bis, "")}</dd></div> : null}
@@ -587,7 +590,7 @@ function Tauschwahl({ a, gewaehlt, onZu, onWaehlen }: { a: TischAnsicht; gewaehl
             <button type="button" key={k.playerId} className={stufe} disabled={nein || k.gesperrt != null || gewaehlt === k.playerId || (zuWenig && !ja)} onClick={() => void onWaehlen(k.playerId, k.wert)}>
               {k.portrait ? <OptimizedMediaImage src={k.portrait} alt={k.name} className="bild" fallback={<i />} /> : <i />}
               <span>
-                <b><ClassIcon classNameValue={k.klasse} showLabel={false} />{k.name}</b>
+                <b><ClassIcon classNameValue={k.klasse} showLabel={false} /><SpielerLink id={k.playerId} als="span">{k.name}</SpielerLink></b>
                 <small>{k.grund}</small>
               </span>
               <em>

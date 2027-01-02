@@ -1,8 +1,11 @@
+"use client";
+
 import type { CSSProperties, ReactNode } from "react";
 
 import { PassendText } from "@/components/foundation/PassendText";
 import "./broadcast.css";
 import { BcHeroKulisse } from "./BcHeroKulisse";
+import { HoverKarte, type HoverKarteAusloeser } from "./HoverKarte";
 
 /**
  * HERO-KOPF: Wappen, Dachzeile, Titel, Untertitel links; Reiter oder Kennzahl-Kacheln in der Mitte;
@@ -52,6 +55,28 @@ export function BcHero({
   );
 }
 
+/** Wichtige Zahl in der Reiter-Zeile, zu der es keinen Reiter gibt: gleiche Form, nicht anklickbar. */
+export function BcReiterKachel({ titel, wert, wertNote, hover, testId }: { titel: ReactNode; wert: ReactNode; wertNote?: ReactNode; hover?: ReactNode; testId?: string }) {
+  const kachel = (ausloeser?: HoverKarteAusloeser<HTMLDivElement>) => (
+    <div {...ausloeser} className="bc-reiter is-kachel" data-testid={testId} tabIndex={hover ? 0 : undefined}>
+      <span style={{ minWidth: 0 }}>
+        <span className="bc-reiter__ti">{titel}</span>
+      </span>
+      <span className="bc-reiter__wert">
+        <strong className="bc-t">{wert}</strong>
+        {wertNote ? <span>{wertNote}</span> : null}
+      </span>
+    </div>
+  );
+  return hover ? (
+    <HoverKarte<HTMLDivElement> inhalt={hover} ausrichtung="mitte">
+      {(ausloeser) => kachel(ausloeser)}
+    </HoverKarte>
+  ) : (
+    kachel()
+  );
+}
+
 /** Ein schräger Reiter im Kopf (Disziplin, Bereich) mit Strichleiste und großer Zahl. */
 export function BcReiter({
   aktiv,
@@ -65,10 +90,12 @@ export function BcReiter({
   titelAttr,
   farbe,
   testId,
+  hover,
 }: {
   aktiv: boolean;
   onClick: () => void;
-  eyebrow: ReactNode;
+  /** Kleine Zeile über dem Namen; ohne sie zeigt der Reiter nur Symbol, Name und Zahl. */
+  eyebrow?: ReactNode;
   titel: ReactNode;
   symbol?: ReactNode;
   /** Füllstand als Striche: "an" besetzt, "fe" Fehler, "leer" offen. */
@@ -80,21 +107,24 @@ export function BcReiter({
   farbe?: string;
   /** Stabiler Anker für Tutorial und Tests. */
   testId?: string;
+  /** Hover-Karte mit Zahlen und Erklärung (`HoverKarte`-Muster); ersetzt dann den einfachen `titelAttr`-Text. */
+  hover?: ReactNode;
 }) {
-  return (
+  const knopf = (ausloeser?: HoverKarteAusloeser<HTMLButtonElement>) => (
     <button
+      {...ausloeser}
       type="button"
       role="tab"
       data-testid={testId}
       aria-selected={aktiv}
-      title={titelAttr}
+      title={hover ? undefined : titelAttr}
       className={`bc-reiter${aktiv ? " is-an" : ""}${farbe ? " has-dk" : ""}`}
       style={farbe ? ({ "--dk": farbe } as CSSProperties) : undefined}
       onClick={onClick}
     >
       <span className="bc-reiter__ic">{symbol}</span>
       <span style={{ minWidth: 0 }}>
-        <span className="bc-reiter__ey">{eyebrow}</span>
+        {eyebrow ? <span className="bc-reiter__ey">{eyebrow}</span> : null}
         {typeof titel === "string" ? <PassendText className="bc-reiter__ti" mindest={0.6}>{titel}</PassendText> : <span className="bc-reiter__ti">{titel}</span>}
         {strich && strich.length > 0 ? (
           <span className="bc-reiter__strich" aria-hidden="true">
@@ -109,5 +139,12 @@ export function BcReiter({
         {wertNote ? <span>{wertNote}</span> : null}
       </span>
     </button>
+  );
+  return hover ? (
+    <HoverKarte<HTMLButtonElement> inhalt={hover} ausrichtung="mitte">
+      {(ausloeser) => knopf(ausloeser)}
+    </HoverKarte>
+  ) : (
+    knopf()
   );
 }

@@ -13,7 +13,7 @@ import AufschubKnopf, { versprechenAusGespraech } from "@/app/foundation/gesprae
 import GespraechFenster from "@/app/foundation/gespraech/GespraechFenster";
 import KartenGespraechFenster from "@/app/foundation/gespraech/KartenGespraechFenster";
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
-import { getTeamLogoBrowserUrl } from "@/lib/data/mediaAssets";
+import { getPlayerPortraitBrowserUrl, getTeamLogoBrowserUrl } from "@/lib/data/mediaAssets";
 import type { GameState, Player, Team } from "@/lib/data/olyDataTypes";
 import { istBezahlbar, wirkungFuer, zusageFenster } from "@/lib/ereignisse/anwenden";
 import { aktuellerSpieltag, ereignisEintraege, istOffen } from "@/lib/ereignisse/buch";
@@ -143,6 +143,8 @@ export default function EreignisBrief({
   fuss: ReactNode;
 }) {
   const offen = istOffen(eintrag);
+  // Zwei Spieler: beide Porträts einander gegenüber, mit Namen (Chris, 02.01.).
+  const partner = eintrag.partnerId ? (gameState.players.find((p) => p.id === eintrag.partnerId) ?? null) : null;
   const gewaehlt = eintrag.antwort?.optionId ?? null;
   // Was aus einem Versprechen wurde, steht am urspruenglichen Brief (29.12.).
   const quittung = ereignisEintraege(gameState).find((e) => e.id === `${eintrag.id}:ende`);
@@ -186,8 +188,15 @@ export default function EreignisBrief({
   return (
     <>
       <header className={`ibx-bk${eintrag.pflicht && offen ? " ibx-ev-pflicht" : ""}`}>
-        <span className="ibx-gr2">
-          {spieler && onOpenPlayer ? (
+        <span className={`ibx-gr2${partner && spieler ? " ibx-ev-paar" : ""}`}>
+          {partner && spieler ? (
+            [spieler, partner].map((p) => (
+              <button type="button" key={p.id} onClick={() => onOpenPlayer?.(p.id)} title={`${p.name} · Spielerprofil öffnen`}>
+                <OptimizedMediaImage src={getPlayerPortraitBrowserUrl(p.id, p.portraitUrl, p.portraitPath)} alt="" className="ibx-ev-portraet" fallback={symbol} />
+                <em>{p.name}</em>
+              </button>
+            ))
+          ) : spieler && onOpenPlayer ? (
             <button type="button" className="ibx-bild" onClick={() => onOpenPlayer(spieler.id)} title={`${spieler.name} · Spielerprofil öffnen`} data-testid="postfach-brief-portraet">
               <OptimizedMediaImage src={portrait} alt="" className="ibx-ev-portraet" fallback={symbol} />
             </button>

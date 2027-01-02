@@ -92,6 +92,7 @@ export function planeAbgleich(listings: readonly EbayListing[], artikel: readonl
   };
 
   const rest: EbayListing[] = [];
+  const falscheNummer = new Map<string, string>();
   for (const l of listings) {
     const perNummer = byItem.get(l.itemId);
     const sperre = entwurfSperren.get(l.itemId);
@@ -100,11 +101,21 @@ export function planeAbgleich(listings: readonly EbayListing[], artikel: readonl
       if (perNummer && !sperre.has(perNummer.id)) nehmen({ articleId: perNummer.id, listing: l, weg: "nummer", packPasst: true });
       continue;
     }
+    const { normalized, packQty } = normalizeArticleName(l.title);
     if (perNummer) {
+      // Vertauschte Nummer (Chris 02.01.2027, Tiefseetaucher RA03-DE004): trägt der Artikel die Nummer, das Angebot gehört aber nach Titel eindeutig
+      // zu einem ANDEREN Artikel (gleicher Name, andere Seltenheit), bekommt dieser es; der Träger verliert die falsche Nummer (unten, entknuepfen).
+      const eigentlich = byName.get(normalized);
+      const ra = rarityFromTitle(perNummer.nameRaw);
+      const rb = rarityFromTitle(l.title);
+      if (eigentlich && eigentlich.id !== perNummer.id && perNummer.nameNormalized !== normalized && ra && rb && ra !== rb && !(eigentlich.ebayItemId && aktiveIds.has(eigentlich.ebayItemId))) {
+        falscheNummer.set(perNummer.id, l.itemId);
+        nehmen({ articleId: eigentlich.id, listing: l, weg: "name", packPasst: packQty === eigentlich.packQty });
+        continue;
+      }
       nehmen({ articleId: perNummer.id, listing: l, weg: "nummer", packPasst: true });
       continue;
     }
-    const { normalized, packQty } = normalizeArticleName(l.title);
     // Ein Artikel, dessen eigene Nummer aktiv ist, bekommt kein zweites Angebot über den Namen.
     const frei = (a: AbgleichArtikel | undefined) => a && !(a.ebayItemId && aktiveIds.has(a.ebayItemId)) ? a : undefined;
     const perName = frei(byName.get(normalized));
@@ -157,6 +168,11 @@ export function planeAbgleich(listings: readonly EbayListing[], artikel: readonl
   const gesperrt = (a: AbgleichArtikel) => !!a.ebayItemId && !!entwurfSperren.get(a.ebayItemId)?.has(a.id);
   const nichtAktiv = artikel.filter((a) => a.ebayItemId && (!aktiveIds.has(a.ebayItemId) || gesperrt(a)) && !zugeordnet.has(a.id)).map((a) => a.id);
   const entknuepfen = artikel.filter((a) => gesperrt(a) && !zugeordnet.has(a.id)).map((a) => ({ articleId: a.id, itemId: a.ebayItemId as string }));
+  // Träger einer vertauschten Nummer: Nummer herausnehmen, wenn das Angebot bei dem anderen Artikel gelandet ist und er selbst kein Angebot bekam.
+  for (const [articleId, itemId] of falscheNummer) {
+    if (zugeordnet.has(articleId) || entknuepfen.some((x) => x.articleId === articleId)) continue;
+    if (zuordnungen.some((z) => z.listing.itemId === itemId)) entknuepfen.push({ articleId, itemId });
+  }
   return { zuordnungen, ohneArtikel, nichtAktiv, entknuepfen };
 }
 

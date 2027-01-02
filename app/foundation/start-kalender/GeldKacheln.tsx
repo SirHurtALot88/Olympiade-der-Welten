@@ -4,9 +4,11 @@
  * KASSE UND SPONSORZIEL unter „Das braucht dich“ (27.12.). Keine eigene Rechnung: dieselben Objekte wie die Startseite ohne
  * Kalender (`startseite.neu`), also die Zahlen der Finanzseite und der Sponsorseite.
  */
+import { zahlDe } from "@/lib/finance/finanzseite-modell";
 import type { StartKasse, StartSponsor } from "@/lib/foundation/startseite-neu";
 
-const zahl = (x: number) => x.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 }).replace("-", "−");
+// Gerundet wie auf der Finanzseite (`zahlDe`), sonst steht dort −2,8 und hier −2,9.
+const zahl = (x: number) => zahlDe(x).replace("-", "−");
 const coins = (x: number) => `${zahl(x)} C`;
 
 /** Kasse je Spieltag bis Saisonende: gebucht durchgezogen, Hochrechnung gestrichelt, Punkt am tiefsten Stand. */

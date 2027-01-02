@@ -6,7 +6,7 @@ import type { AngebotVorgangRecord, GameState, GespraechPosten, KlubAbmachung, K
 import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
 import { bucheKlubTaten, istKiTeam, KLUB_GEDAECHTNIS_ZAHLEN, klubStartwert, klubWert, mitBremse } from "@/lib/klub/klub-beziehung";
-import { berichtSchonGegeben, berichtWert, gedaempftesGeld, gespraechsGeldBisher, KLUB_HANDEL_ZAHLEN, kiFreiesGeld, klubGewichte, postenWert, stimmungGegen, visierte, wissenProzent } from "@/lib/klub/klub-handel-bewertung";
+import { berichtNutzen, berichtSchonGegeben, gedaempftesGeld, gespraechsGeldBisher, KLUB_HANDEL_ZAHLEN, kiFreiesGeld, klubGewichte, postenWert, stimmungGegen, visierte, wissenProzent } from "@/lib/klub/klub-handel-bewertung";
 import {
   KLUB_ANRUF,
   wochenNr,
@@ -25,6 +25,8 @@ import {
 import { kreditAnrufEntwurf, stundungAnrufEntwurf } from "@/lib/klub/klub-kredit";
 import { klubAbmachungenAktivFuer } from "@/lib/resolve/klub-abmachungen";
 import { klubGespraechAktivFuer } from "@/lib/resolve/klub-gespraech";
+import { klubPaketAktivFuer } from "@/lib/resolve/klub-paket";
+import { schuetzenhilfeZiele, wortGehalten } from "@/lib/klub/klub-schuetzenhilfe";
 import { kreditGespraechAktivFuer } from "@/lib/resolve/kredit-gespraech";
 
 export type LegeGebotAn = (gameState: GameState, input: { kaeuferTeamId: string; playerId: string; betrag: number; anbieterart: "ki" }) => { ok: true; gameState: GameState } | { ok: false };
@@ -71,6 +73,16 @@ function pflegeAbmachungen(gameState: GameState, legeAn: LegeGebotAn): GameState
   for (const start of klubHandelVon(stand).abmachungen) {
     let a = start;
     if (a.status !== "laeuft") continue;
+    if (a.art === "schuetzenhilfe") {
+      // Erst nach dem gewerteten Spieltag wird abgerechnet; ungewertet mit der Saison verfallen.
+      const gehalten = a.bisSaison < saison ? true : wortGehalten(stand, a);
+      if (gehalten === false) stand = bucheWortbruch(stand, a, a.geberTeamId, a.nehmerTeamId, null);
+      else if (gehalten) {
+        const handel = klubHandelVon(stand);
+        stand = mitHandel(stand, { ...handel, abmachungen: handel.abmachungen.map((x) => (x.id === a.id ? { ...x, status: "beendet" as const } : x)) });
+      }
+      continue;
+    }
     const beendet = a.bisSaison < saison || (a.art === "vorkaufsrecht" && !stand.rosters.some((r) => r.teamId === a.geberTeamId && r.playerId === a.playerId));
     const angebote = (stand.seasonState.angebote ?? []).filter((o) => o.seasonId === stand.season.id && !a.vorher.includes(o.id));
     let bruch: { taeter: string; opfer: string; playerId: string } | null = null;
@@ -144,7 +156,7 @@ export function kiAnrufEntwurf(gameState: GameState, ki: string, mensch: string)
       .filter((r) => r.teamId !== ki && r.teamId !== mensch && interesseStufe(gameState, ki, r.playerId) >= 2)
       .map((r) => r.playerId)
       .filter((id) => wissenProzent(gameState, mensch, id) - wissenProzent(gameState, ki, id) >= 30 && !berichtSchonGegeben(gameState, mensch, ki, id))
-      .sort((a, b) => berichtWert(gameState, mensch, ki, b) - berichtWert(gameState, mensch, ki, a))[0];
+      .sort((a, b) => berichtNutzen(gameState, mensch, ki, b) - berichtNutzen(gameState, mensch, ki, a))[0];
 
   const abwerbenGeht = !zusagenVoll(gameState, mensch, "nicht_abwerben", KLUB_HANDEL_ZAHLEN.zusagenMax) && !zusagenVoll(gameState, ki, "nicht_abwerben", KLUB_HANDEL_ZAHLEN.zusagenMax);
   // 1. Er hat etwas gut und löst es ein.
@@ -153,6 +165,9 @@ export function kiAnrufEntwurf(gameState: GameState, ki: string, mensch: string)
     if (offen.groesse === "klein") {
       const id = gesucht();
       if (id) return { gebe: [{ art: "bericht", playerId: id }], bekomme: [{ art: "einloesen", gefallenId: offen.id }], satz: `Du schuldest mir noch etwas. Was weißt du über ${spielerName(gameState, id)}?` };
+    } else if (klubPaketAktivFuer(gameState)) {
+      const ziel = schuetzenhilfeZiele(gameState, mensch, ki)[0];
+      if (ziel) return { gebe: [ziel], bekomme: [{ art: "einloesen", gefallenId: offen.id }], satz: `Du schuldest mir noch etwas. Leg gegen ${teamName(gameState, ziel.rivaleTeamId)} deine beste Karte.` };
     } else if (!abwerbenGeht) {
       // Obergrenze erreicht: der Gefallen bleibt liegen.
     } else if (!laufendeAbmachungen(gameState, mensch, ki).some((a) => a.art === "nicht_abwerben")) {
@@ -181,13 +196,13 @@ export function kiAnrufEntwurf(gameState: GameState, ki: string, mensch: string)
       (r) => r.teamId !== ki && r.teamId !== mensch && meineWunschliste.has(r.playerId) && wissenProzent(gameState, ki, r.playerId) - wissenProzent(gameState, mensch, r.playerId) >= 30 && !berichtSchonGegeben(gameState, ki, mensch, r.playerId),
     );
     // Nur, wenn mein Bericht ihm mindestens so viel bringt, wie ihn seiner kostet.
-    if (seins && berichtWert(gameState, mensch, ki, id) * gewicht.bericht >= postenWert(gameState, mensch, ki, { art: "bericht", playerId: seins.playerId }, "bekomme").kosten) {
+    if (seins && berichtNutzen(gameState, mensch, ki, id) >= postenWert(gameState, mensch, ki, { art: "bericht", playerId: seins.playerId }, "bekomme").kosten) {
       return { gebe: [{ art: "bericht", playerId: id }], bekomme: [{ art: "bericht", playerId: seins.playerId }], satz: `Tauschen wir: dein Bericht über ${spielerName(gameState, id)} gegen unseren über ${spielerName(gameState, seins.playerId)}.` };
     }
   }
   // 4. Er sucht Wissen und hat Geld.
   if (id) {
-    const lohn = geldFuer(berichtWert(gameState, mensch, ki, id) * gewicht.bericht);
+    const lohn = geldFuer(berichtNutzen(gameState, mensch, ki, id));
     if (lohn) return { gebe: [{ art: "bericht", playerId: id }], bekomme: [lohn], satz: `Ihr kennt ${spielerName(gameState, id)} besser als wir. Verkauft mir euren Bericht.` };
   }
   return null;

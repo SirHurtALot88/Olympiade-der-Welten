@@ -126,3 +126,5 @@
 .stt-neben dl{display:grid;grid-template-columns:1fr auto;row-gap:calc(7 * var(--s))}
 .stt-neben dt{color:#c6ccd8}
 .stt-neben dd{text-align:right;font-weight:600;color:#fff}
+/* Bild-Link ins Profil (02.01.): der Link hat keinen eigenen Kasten, das Bild liegt wie vorher. */
+.bc-name.durch-link { display: contents !important; }

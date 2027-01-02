@@ -152,9 +152,9 @@ describe("OVR/PPs/MVS in EINER Zeile — der Rang klebt nicht mehr im Wert", () 
     expect(css).toMatch(/\.foundation-player-portrait-metric-line\s*\{[^}]*flex-wrap:\s*wrap/);
   });
 
-  it("bei genau drei Kennzahl-Chips schaltet das CSS den Umbruch ab (beidseitig)", () => {
+  it("bei zwei oder drei Kennzahl-Chips schaltet das CSS den Umbruch ab (beidseitig)", () => {
     const html = renderCard({ ovrRank: 20, ppsRank: 32, mvsRank: 10 });
-    expect(html).toContain('data-stat-count="3"');
+    expect(html).toContain('data-stat-count="2"');
     const css = readFileSync(join(root, "app/globals.css"), "utf8");
     expect(css).toContain('.foundation-player-portrait-stats[data-stat-count="3"]');
     expect(css).toMatch(/\.foundation-player-portrait-stats\[data-stat-count="3"\]\s*\{\s*flex-wrap:\s*nowrap/);

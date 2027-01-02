@@ -789,7 +789,7 @@ function anspracheGrund(gameState: GameState, playerId: string, teamId: string):
   if (!letzte) return null;
   const alter = heute - ids.indexOf(letzte.matchdayId);
   if (alter < 0 || alter >= ANSPRACHE_GRUND_DAUER) return null;
-  return { reasonId: "ansprache", label: `Ansprache (${ANSPRACHE_TON_NAME[letzte.ton]})`, valueDelta: roundValue(letzte.moral, 1), source: "gespraech" };
+  return { reasonId: "ansprache", label: `Ansprache (${ANSPRACHE_TON_NAME[letzte.ton]}${letzte.daneben ? ", daneben" : ""})`, valueDelta: roundValue(letzte.moral, 1), source: "gespraech" };
 }
 
 /**

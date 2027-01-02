@@ -2598,6 +2598,10 @@ export type ScoutProfilSuche = {
   gehaltBis?: number | null;
   /** Ab welchem Team-Fit ein Spieler zu uns käme (Söldner immer); `null` = auch Unwillige. */
   fitAb?: number | null;
+  /** Nur Vereinslose oder nur Spieler unter Vertrag; fehlt = egal. */
+  vertrag?: "vereinslos" | "vertrag" | null;
+  geschlecht?: Array<"m" | "f" | "n">;
+  rassen?: string[];
 };
 
 /**
@@ -3427,7 +3431,9 @@ export type GespraechPosten =
   /** KLUB_ABMACHUNGEN: der Klub dieser Seite verleiht den Spieler an den anderen (eigener Vorschlag, Bedingungen wie im Leih-Fenster). */
   | { art: "leihe"; playerId: string; dauer: "winter" | "saisonende"; gehaltsAnteil: number }
   /** KLUB_ABMACHUNGEN: ein Freundschaftsspiel in der Preseason (eigener Vorschlag, nur unter Befreundeten). */
-  | { art: "freundschaftsspiel" };
+  | { art: "freundschaftsspiel" }
+  /** KLUB_PAKET: Versprechen, am Spieltag die beste freie Formkarte gegen diesen Rivalen des anderen zu legen. */
+  | { art: "schuetzenhilfe"; matchdayId: string; rivaleTeamId: string };
 
 /** KLUB_ABMACHUNGEN: ein vereinbartes bzw. gespieltes Freundschaftsspiel. */
 export type KlubSpiel = {
@@ -3446,7 +3452,10 @@ export type KlubSpiel = {
 
 export type KlubAbmachung = {
   id: string;
-  art: "nicht_abwerben" | "vorkaufsrecht" | "nicht_bieten";
+  art: "nicht_abwerben" | "vorkaufsrecht" | "nicht_bieten" | "schuetzenhilfe";
+  /** Schützenhilfe: an welchem Spieltag und gegen wen. */
+  matchdayId?: string | null;
+  rivaleTeamId?: string | null;
   /** Wer gebunden ist (bei `nicht_abwerben` beide). */
   geberTeamId: string;
   nehmerTeamId: string;
@@ -3738,6 +3747,8 @@ export type InjuryEventRecord = {
   result: "healthy" | "injured";
   /** Nur bei `injured` gespeichert; fehlt sie, ist sie `1`. Ab Stempel `verletzungsFolgen` auch laenger (Einsatzverletzung: Ausfall-Spieltage). */
   unavailableForMatchdays?: number;
+  /** Reha-Stufe beim Verletzen: nur für die angezeigte Spanne (`verletzungs-spanne.ts`), fehlt ohne Reha. */
+  rehaStufe?: number;
   /**
    * VERLETZUNGS_FOLGEN (V1, 21.12., lib/verletzung/): nur bei einer Verletzung unter Stempel `verletzungsFolgen` = "neu". Fehlen sie, ist es die alte Ausdauerverletzung.
    * `ursache`: Ausdauerverletzung (wie bisher, Schwere leicht) oder Einsatzverletzung. `moment`: Anteil der Disziplin (0 bis 1), an dem es geschah.
@@ -3794,6 +3805,8 @@ export type PlayerInjuryHistoryRecord = {
   riskPercent: number;
   unavailableUntil: string | null;
   matchdaysMissed: number;
+  /** Nur beim Lesen gesetzt, solange die Verletzung läuft: so wird die Dauer angezeigt (nie `matchdaysMissed`). */
+  ausfallSpanne?: { min: number; max: number };
   injuryRecoveryPct: number;
   timestamp: string;
 };
@@ -6090,6 +6103,8 @@ export type AnspracheEintrag = {
   ton: "loben" | "klartext" | "ruhe";
   moral: number;
   formziel?: number;
+  /** Teil "ansprache-abnutzung": ging daneben (kein Bonus, Moral sinkt). */
+  daneben?: true;
   /** M8: was mit dieser Ansprache zugesagt wurde (die Zusage selbst steht im Ereignisbuch). */
   versprechen?: "einsaetze" | "rolle" | "vertrag" | "gebaeude";
 };
@@ -6435,6 +6450,14 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** MINIDM_SCHUETZEN (02.01., lib/resolve/minidm-schuetzen.ts): Wechselliste der laufenden Saison. */
+  minidmSchuetzen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** POD_KAMPFART (02.01., lib/resolve/pod-kampfart.ts): Wechselliste der laufenden Saison. */
+  podKampfart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** KLUB_PAKET (02.01., lib/resolve/klub-paket.ts): Wechselliste der laufenden Saison. */
+  klubPaket?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** KLUB_NUTZEN (02.01., lib/resolve/klub-nutzen.ts): Wechselliste der laufenden Saison. */
+  klubNutzen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** GEHALTS_FALLE (01.01., lib/resolve/gehalts-falle.ts): Wechselliste der laufenden Saison. */
   gehaltsFalle?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** CLIMBING_WERTUNG (01.01., lib/resolve/climbing-wertung.ts): Wechselliste der laufenden Saison. */
@@ -6546,8 +6569,12 @@ export type SeasonState = {
   auslandAufAbstieg?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** EINNAHMEN_FANS (29.12., lib/resolve/einnahmen-fans.ts): Wechselliste der laufenden Saison. */
   einnahmenFans?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** Regel `topstarFans` (`lib/resolve/topstar-fans.ts`, 02.01.): Topstars bringen 1 bis 5 % mehr Fans; nur neue Spiele (`ursprung`). */
+  topstarFans?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** UNSICHERES POTENZIAL (29.12., lib/resolve/potenzial-unsicher.ts): seit welcher Saison; `aus` = per Schalter ruhend. */
   potenzialUnsicher?: { seit: string; aus?: true; ursprung?: "neu" } | null;
+  /** POTENZIAL AUF DER TRAININGSSKALA (02.01., lib/resolve/potenzial-staerke.ts): nur neue Spiele, beim Anlegen gesetzt. */
+  potenzialStaerke?: "neu";
   /** EINSATZ_PP (29.12., lib/resolve/einsatz-pp.ts): Wechselliste der laufenden Saison. */
   einsatzPp?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** LIGAKLAUSEL: Kadereinträge von vor der Regel (ohne Klausel, bis neu unterschrieben wird). Nur beim ersten Stempeln eines laufenden Spiels. */
@@ -6897,6 +6924,8 @@ export type SeasonState = {
   /** GELDVERLEIHER (22.12., lib/resolve/geldverleiher.ts): Wechselliste der laufenden Saison; `ursprung: "neu"` = neues Spiel mit der Regel. */
   geldverleiher?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** MVS_SKALA (22.12., lib/resolve/mvs-skala.ts): Wechselliste der laufenden Saison. */
+  /** MVS ersetzt durch PP (Geld, KI) und Medaillenpunkte (Ruhm), `lib/resolve/mvs-ersatz.ts`. */
+  mvsErsatz?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   mvsSkala?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** KAPITAEN_VERLETZT (22.12., lib/resolve/kapitaen-verletzt.ts): Wechselliste der laufenden Saison. */
   kapitaenVerletzt?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
@@ -6916,6 +6945,8 @@ export type SeasonState = {
   vorvertraege?: VorvertragRecord[];
   /** EXTRA-HANDGELD (22.12., lib/resolve/handgeld-aufschlag.ts): Wechselliste der laufenden Saison. */
   handgeldAufschlag?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** Stempel `angebotsRegel` (02.01., nur neue Spiele): Extra-Handgeld, Laufzeit über dem Wunsch, Einsatzprämie (`docs/regeln/angebots-regel.md`). */
+  angebotsRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** VORVERTRAG (22.12., lib/resolve/vorvertrag.ts): Wechselliste der laufenden Saison. */
   vorvertrag?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** ABGANGS_REGELN (22.12., lib/resolve/abgangs-regeln.ts): Wechselliste der laufenden Saison. */

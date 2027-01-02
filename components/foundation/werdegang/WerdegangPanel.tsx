@@ -602,7 +602,6 @@ export default function WerdegangPanel(props: WerdegangPanelProps) {
       return [
         { id: "ovr", label: "OVR", value: formatNumber(latest?.ovr ?? null, 1), sub: latest?.ovrRank != null ? formatRank(latest.ovrRank) : null, hint: "Overall Rating (letzte Saison) — öffnet die Liga-Leaders-Liste", onClick: buildLeadersClick("ovr") },
         { id: "pps", label: "PPs", value: formatNumber(latest?.pps ?? null, 1), sub: latest?.ppsRank != null ? formatRank(latest.ppsRank) : null, hint: "Performance-Punkte der Saison — öffnet die Liga-Leaders-Liste", onClick: buildLeadersClick("pps") },
-        { id: "mvs", label: "MVS", value: formatNumber(latest?.mvs ?? null, 1), sub: latest?.mvsRank != null ? formatRank(latest.mvsRank) : null, hint: "Market Value Score — Ruhm aus Disziplinstärke und Einsätzen (nicht der Marktwert) — öffnet die Liga-Leaders-Liste", onClick: buildLeadersClick("mvs") },
         { id: "mw", label: "MW", value: formatNumber(latest?.marketValue ?? null, 2), sub: null, hint: "Marktwert (Geld)" },
       ];
     }
@@ -620,7 +619,6 @@ export default function WerdegangPanel(props: WerdegangPanelProps) {
 
   const curves = useMemo<CurveInput[]>(() => {
     if (playerSeries) {
-      const peakMvs = playerSeries.superlatives.peakMvs;
       return [
         {
           id: "ovr",
@@ -629,17 +627,6 @@ export default function WerdegangPanel(props: WerdegangPanelProps) {
           tone: "ovr" as const,
           digits: 1,
           points: playerSeries.seasons.map((entry) => ({ seasonId: entry.seasonId, seasonLabel: entry.seasonLabel, value: entry.ovr })),
-        },
-        {
-          id: "mvs",
-          title: "MVS",
-          hint: "Market Value Score — treibt Marktwert und Angebote, nicht Geld",
-          tone: "mvs" as const,
-          digits: 1,
-          points: playerSeries.seasons.map((entry) => ({ seasonId: entry.seasonId, seasonLabel: entry.seasonLabel, value: entry.mvs })),
-          // Peak-Marker (#41) aus dem realen Superlativ `peakMvs`.
-          peakSeasonLabel: peakMvs?.seasonLabel,
-          peakTitle: peakMvs ? `Höchster MVS: ${formatNumber(peakMvs.value, 1)} · ${peakMvs.seasonLabel}` : undefined,
         },
         {
           id: "mw",
@@ -703,11 +690,10 @@ export default function WerdegangPanel(props: WerdegangPanelProps) {
 
   const superlatives = useMemo(() => {
     if (playerSeries) {
-      const { bestSeasonRank, biggestMwJump, peakMvs } = playerSeries.superlatives;
+      const { bestSeasonRank, biggestMwJump } = playerSeries.superlatives;
       return [
         bestSeasonRank ? { id: "best", label: "Beste Saison", value: `Rang ${formatNumber(bestSeasonRank.rank, 0)} · ${bestSeasonRank.seasonLabel}` } : null,
         biggestMwJump ? { id: "mw-jump", label: "Größter MW-Sprung", value: `${formatSigned(biggestMwJump.delta, 2)} · ${biggestMwJump.seasonLabel}` } : null,
-        peakMvs ? { id: "peak-mvs", label: "Höchster MVS", value: `${formatNumber(peakMvs.value, 1)} · ${peakMvs.seasonLabel}` } : null,
       ];
     }
     if (teamSeries) {
@@ -816,11 +802,6 @@ export default function WerdegangPanel(props: WerdegangPanelProps) {
                             <small>PPs</small>
                             <strong>{formatNumber(entry.pps, 1)}</strong>
                             <DeltaChip delta={diff(entry.pps, previous?.pps)} />
-                          </span>
-                          <span className="werdegang-season-stat">
-                            <small>MVS</small>
-                            <strong>{formatNumber(entry.mvs, 1)}</strong>
-                            <DeltaChip delta={diff(entry.mvs, previous?.mvs)} />
                           </span>
                           <span className="werdegang-season-stat">
                             <small>MW</small>

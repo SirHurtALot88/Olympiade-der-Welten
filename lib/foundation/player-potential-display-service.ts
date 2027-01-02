@@ -158,7 +158,7 @@ function resolveRecord(input: {
 }): PlayerPotentialRecord {
   return (
     input.gameState.playerPotential?.find((entry) => entry.playerId === input.player.id) ??
-    buildPlayerPotentialRecord({ saveId: input.saveId, player: input.player })
+    buildPlayerPotentialRecord({ saveId: input.saveId, player: input.player, gameState: input.gameState })
   );
 }
 

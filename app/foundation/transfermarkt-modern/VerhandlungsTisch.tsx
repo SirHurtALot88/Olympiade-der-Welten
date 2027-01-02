@@ -61,6 +61,7 @@ import { angebotAmTisch } from "./tisch-angebot";
 import { bisEinschlText, laufzeitAuswahlText, laufzeitKlammerText, neuerVertragEndSaison } from "@/lib/contracts/vertragsende";
 import { IN_SAISON_MINDEST_LAUFZEIT } from "@/lib/contracts/verlaengerung-in-saison";
 import { standGrundlageKennung } from "@/lib/persistence/stand-delta/client";
+import { SpielerLink } from "@/components/foundation/broadcast";
 
 /**
  * VERHANDLUNGSTISCH (Mockup 18.11.): EIN Dialog für Kauf und Verlängerung. Drei Spalten — der Spieler und warum er so
@@ -97,6 +98,8 @@ export type TischProps = {
   disziplinName: string;
   /** Zeile unter dem Namen, z. B. „Eignung ~72 in Hockey · ≈ 3,1 PP". */
   eignungText: ReactNode;
+  /** POW/SPE/MEN/SOC als Spanne wie in der Liste (Chris, 02.01.), Farbklasse schon gerechnet. */
+  achsen?: ReadonlyArray<{ label: string; anzeige: string | null; exakt: boolean; stufe?: string }> | null;
   wirkungen: RangWirkung[];
   /** Verlängerung: Kaderränge ohne ihn (Mockup „Kaderstärke: Rang, wenn er geht“), dieselbe Rechnung wie der Reiter „Verkauf“. */
   raengeWennErGeht?: RangWirkung[] | null;
@@ -889,7 +892,7 @@ export default function VerhandlungsTisch(props: TischProps) {
       <div className="dlg">
         <div className="dk">
           <em>{modus === "kauf" ? (props.draftPick ? "Draft-Pick" : "Kauf") : "Verlängerung"}</em>
-          <h2>{name}</h2>
+          <h2><SpielerLink id={playerId} als="span">{name}</SpielerLink></h2>
           <span className="sp" />
           <div className="schritte">
             <span className={antwort?.art === "ja" ? "ok" : "an"}>1 Verhandeln</span>
@@ -904,11 +907,18 @@ export default function VerhandlungsTisch(props: TischProps) {
               <SpielerBildUndFigur className="bf-paar" playerId={props.playerId} name={name} portraitUrl={props.bildUrl} hoehe="calc(9 * var(--u))" />
               <div className="txt">
                 <em><KlassenFarbTag className={props.klasse} mitAchse={false} /> · {props.rasse}</em>
-                <h3>{name}</h3>
+                <h3><SpielerLink id={playerId} als="span">{name}</SpielerLink></h3>
                 <small>{props.eignungText}</small>
                 {modus === "kauf" ? <TalentReifeHinweis gameState={gameState} teamId={teamId} playerId={props.playerId} /> : null}
               </div>
             </div>
+            {props.achsen && props.achsen.length > 0 ? (
+              <div className="tisch-achsen" data-testid="tisch-achsen" title="Kraft, Tempo, Kopf und Auftritt; verdeckt als Spanne, Scouten schärft das Bild">
+                {props.achsen.map((a) => (
+                  <div key={a.label}><span>{a.label}</span><b className={`t ${a.stufe ?? ""}`}>{a.anzeige ?? "?"}</b></div>
+                ))}
+              </div>
+            ) : null}
             <SpielerHintergrund playerId={props.playerId} />
             <div className="dsp">
               {fitZeigen ? <h4>Team-Fit</h4> : null}
@@ -1172,7 +1182,7 @@ export default function VerhandlungsTisch(props: TischProps) {
             <div className="dsp-fuss">
               {antwort && (
                 <div className={`antw ${antwort.art === "ja" ? "g" : antwort.art === "nein" ? "w" : "a"}`} data-testid="tm-antwort">
-                  {props.bildUrl ? <img className="por" src={props.bildUrl} alt="" /> : <span />}
+                  {props.bildUrl ? <SpielerLink id={playerId} als="span" className="durch-link"><img className="por" src={props.bildUrl} alt="" /></SpielerLink> : <span />}
                   <span><b>{antwort.titel}</b><small>{antwortText}</small></span>
                   {antwort.art === "gegen" && <button type="button" className="knopf klein" onClick={gegenangebotAnnehmen}>Einschlagen</button>}
                   {antwort.mindestLaufzeit != null && (

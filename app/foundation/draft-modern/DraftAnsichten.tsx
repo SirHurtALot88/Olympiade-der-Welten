@@ -8,6 +8,8 @@ import { useEscSchliesst } from "@/app/foundation/shared/klickregel";
 import type { DraftKontext } from "./draft-kontext";
 import { mwSortWert, mwSpanneText } from "@/app/foundation/transfermarkt-modern/tm-format";
 import { betragC, de, draftSperre, fertigGrundText, naechsterPickText, rundePick, sitzKlasse, sitzName } from "./draft-format";
+import { TeamLink } from "@/components/foundation/broadcast";
+import { NamenLink } from "@/components/foundation/broadcast";
 
 function Wappen({ url, kuerzel }: { url: string | null; kuerzel: string }) {
   // eslint-disable-next-line @next/next/no-img-element
@@ -30,7 +32,7 @@ export function NachzugPanel({ k }: { k: DraftKontext }) {
   return (
     <section className="pan" id="l-zug" data-testid="draft-nachzug">
       <div className="pk"><h2>{kiFertig ? "Du pickst in Ruhe" : "KI pickt fertig …"}</h2><span className="sp" /><span className="tag g">keine Reihenfolge</span></div>
-      {mein ? <div className="zt ich"><span className="lg"><Wappen url={k.wappen(mein.teamId)} kuerzel={k.teamKuerzel(mein.teamId)} /></span><div className="mi"><h3>{k.teamName(mein.teamId)}</h3><small>Kader {mein.kader}</small></div><div className="tp">Kasse<br /><b className="t">{betragC(mein.kasse)}</b></div></div> : null}
+      {mein ? <div className="zt ich"><span className="lg"><TeamLink id={mein.teamId} als="span" className="durch-link"><Wappen url={k.wappen(mein.teamId)} kuerzel={k.teamKuerzel(mein.teamId)} /></TeamLink></span><div className="mi"><h3><TeamLink id={mein.teamId} als="span">{k.teamName(mein.teamId)}</TeamLink></h3><small>Kader {mein.kader}</small></div><div className="tp">Kasse<br /><b className="t">{betragC(mein.kasse)}</b></div></div> : null}
       <div className="wart" style={{ alignItems: "stretch", textAlign: "left", justifyContent: "flex-start", padding: "calc(.2 * var(--u)) calc(.9 * var(--u)) 0" }}>
         {kiFertig ? (
           <>
@@ -73,7 +75,7 @@ export function PickTafel({ k }: { k: DraftKontext }) {
         {spalten.map((id) => {
           const t = a.teams.find((x) => x.teamId === id);
           const sk = t?.art === "mensch" ? sitzKlasse(t.ownerId) : "";
-          return <div key={id} className={`kz ${id === a.mein?.teamId ? "ich" : sk}`} title={k.teamName(id)}><Wappen url={k.wappen(id)} kuerzel={k.teamKuerzel(id)} /></div>;
+          return <div key={id} className={`kz ${id === a.mein?.teamId ? "ich" : sk}`} title={k.teamName(id)}><TeamLink id={id} als="span" className="durch-link"><Wappen url={k.wappen(id)} kuerzel={k.teamKuerzel(id)} /></TeamLink></div>;
         })}
         {Array.from({ length: runden }, (_, i) => i + 1).flatMap((r) => [
           <div key={`r${r}`} className={`rz${r === a.runde && a.status === "laeuft" ? " an" : ""}`}><b>Runde {r}</b></div>,
@@ -86,7 +88,7 @@ export function PickTafel({ k }: { k: DraftKontext }) {
               return (
                 <div key={`${r}|${id}`} className={`ze${sk}`} title={`${rundePick(e, k.ansicht.anzeigeVersatz)} ${k.ansicht.spieler[e.playerId]?.name ?? ""} · ${k.teamName(id)} · ${de(e.abloese ?? 0)} C`}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  {bild ? <img src={bild} alt="" /> : null}
+                  {bild ? <NamenLink als="span" className="durch-link" onOpen={() => k.profil(e.playerId!)} titel="Spielerprofil öffnen"><img src={bild} alt="" /></NamenLink> : null}
                   <u className="t">{de(e.abloese ?? 0, 0)}</u>
                 </div>
               );

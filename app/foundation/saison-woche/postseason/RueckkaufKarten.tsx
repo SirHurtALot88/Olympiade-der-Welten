@@ -11,6 +11,7 @@ import type { WochenSeitenProps } from "@/app/foundation/saison-woche/types";
 import { winterPost } from "@/app/foundation/saison-woche/winterpause-api";
 import { spielerKopf, teamKopf } from "@/lib/foundation/saison-woche/postseason-modell";
 import type { RueckkaufRecht } from "@/lib/market/rueckkauf-vertrag";
+import { SpielerLink, TeamLink } from "@/components/foundation/broadcast";
 
 const zahl = (wert: number) => new Intl.NumberFormat("de-DE", { maximumFractionDigits: 1 }).format(wert);
 
@@ -51,11 +52,11 @@ export default function RueckkaufKarten({ kontext }: { kontext: WochenSeitenProp
     const klub = teamKopf(gameState, recht.klubId);
     return (
       <li key={recht.vertragId}>
-        <OptimizedMediaImage className="dpo-gesicht" src={spieler.portraitUrl} alt="" fallbackLabel="?" />
+        <SpielerLink id={recht.playerId} als="span" className="durch-link"><OptimizedMediaImage className="dpo-gesicht" src={spieler.portraitUrl} alt="" fallbackLabel="?" /></SpielerLink>
         <span>
-          <b>{spieler.name}</b>
+          <b><SpielerLink id={recht.playerId} als="span">{spieler.name}</SpielerLink></b>
           <small>
-            bei {klub.name}. Heute {zahl(recht.marktwert)} C wert, du zahlst {zahl(recht.preis)} C.
+            bei <TeamLink id={recht.klubId} als="span">{klub.name}</TeamLink>. Heute {zahl(recht.marktwert)} C wert, du zahlst {zahl(recht.preis)} C.
           </small>
         </span>
         {fertig ? (

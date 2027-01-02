@@ -462,6 +462,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
 
   // TRANSFERLISTE (TL1): gibt es gelistete Spieler anderer Teams, kommen Chip und Spalte „Schnäppchen“ dazu (nur bei aktiver Regel liefert der Feed welche).
   const hatListe = useMemo(() => feed.items.some((i) => i.transferliste != null), [feed.items]);
+  const rassen = useMemo(() => [...new Set(feed.items.map((i) => i.race).filter(Boolean))].sort((a, b) => a.localeCompare(b, "de")), [feed.items]);
   const angebotAnzahl = useMemo(() => feed.items.filter((i) => i.transferliste != null).length, [feed.items]);
   // Reihenfolge des Land-Knopfs: alle, unsere Liga, dann jedes Land, aus dem gerade jemand angeboten wird.
   const angebotsLaender = useMemo(() => {
@@ -580,7 +581,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
     // „kennt jemanden“ zeigt auch negativen Fit, sonst passt die Zahl am Knopf nicht zur Liste.
     if (!fitNegativ && !nurBekannte) liste = liste.filter((z) => istFitSichtbar(z.item, false));
     if (fitMin >= 0) liste = liste.filter((z) => erfuelltFitSchwelle(z.item, fitMin));
-    if (zaehleAktiveFilter(filter) > 0) liste = liste.filter((z) => erfuelltFilter(z.item, z.sicht, filter));
+    if (zaehleAktiveFilter(filter) > 0) liste = liste.filter((z) => erfuelltFilter(z.item, z.sicht, filter, alterVon(z.item.playerId)));
     const schluessel = (z: Zeile): number | null => {
       switch (sortierung) {
         case "eignung": return z.sicht.disziplinen[disziplin]?.schaetzung ?? null;
@@ -1028,7 +1029,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
               <button type="button" className={`fc${spalten.angepasst ? " an" : ""}`} onClick={spalten.zuruecksetzen} title="Spaltenbreiten und Porträtgröße auf Standard" data-testid="tm-spalten-zuruecksetzen">Spalten ↺</button>
               <button type="button" className="fc" onClick={() => { setSuche(""); setNurBezahlbar(false); setNurHebt(false); setNurMerkliste(false); setNurGelistet(false); setAngebotLand(""); setNurVereinslos(false); setFitNegativ(false); setFitMin(FIT_AUS); setFilter(LEERE_FILTER); setSortierung("eignung"); setUmgekehrt(false); setBlatt(0); }}>Filter zurücksetzen</button>
             </div>
-            {weitereOffen ? <WeitereFilterPanel filter={filter} ohneGeschlecht alsZahl={hatSpannen} onChange={(f) => { setFilter(f); setBlatt(0); }} /> : null}
+            {weitereOffen ? <WeitereFilterPanel filter={filter} ohneGeschlecht rassen={rassen} alsZahl={hatSpannen} onChange={(f) => { setFilter(f); setBlatt(0); }} /> : null}
             <div ref={setLineal} aria-hidden="true" style={{ position: "absolute", visibility: "hidden", height: 0, width: "calc(10 * var(--u))" }} />
             <div ref={setTabelle} className={`mt sl tm${spalten.zeilenMin > 0 ? " pg" : ""}${eng ? " eng" : ""}`} style={{ ["--zeilen" as string]: SEITE, ["--spalten" as string]: tmVorlage, ["--minbreite" as string]: `calc(${tmMinBreite} * var(--u))`, ["--zmin" as string]: spalten.zeilenMin > 0 ? `calc(${spalten.zeilenMin} * var(--u))` : "0px", ["--pw" as string]: tmBreiten.por }} data-testid="tm-tabelle">
               <div className="mz kopf">
@@ -1068,7 +1069,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
                 return (
                   <div key={it.playerId} className={`mz${istFokus ? " an" : ""}`} onClick={() => zeilenKlick(z)} title={istFokus ? "Ausgewählt · Enter oder Klick auf den Namen öffnet das Profil" : "Klick wählt aus, Klick auf den Namen öffnet das Profil"} aria-selected={istFokus} data-testid="tm-zeile" data-player-id={it.playerId}>
                     <Stern an={merkliste.has(it.playerId)} titel="Wunschliste" onClick={() => props.onToggleWishlist?.(it)} />
-                    {bild ? <img className="por" src={bild} alt="" loading="lazy" data-testid="tm-portrait" onMouseEnter={(e) => vorschau.zeige(e.currentTarget, vorschauDaten(it, z.sicht, bild, props.stufenGrenzen))} onMouseLeave={vorschau.verstecke} /> : <span className="por" />}
+                    {bild ? <NamenLink als="span" className="durch-link" onOpen={() => nameKlickAuswahlUndProfil(it.playerId, true, () => waehle(it.playerId, it.name), profilOeffnen)} titel="Spielerprofil öffnen"><img className="por" src={bild} alt="" loading="lazy" data-testid="tm-portrait" onMouseEnter={(e) => vorschau.zeige(e.currentTarget, vorschauDaten(it, z.sicht, bild, props.stufenGrenzen))} onMouseLeave={vorschau.verstecke} /></NamenLink> : <span className="por" />}
                     <span className="nm">
                       <b><NamenLink als="span" onOpen={() => nameKlickAuswahlUndProfil(it.playerId, true, () => waehle(it.playerId, it.name), profilOeffnen)} titel={`${it.name} · Spielerprofil öffnen`} testId="tm-profil-link">{it.name}</NamenLink></b>
                       <small><KlassenFarbTag className={it.className} mitAchse={false} /><PassendText as="span" className="rs" mindest={0.75} title={it.race}>· {it.race}</PassendText><span className={`tag ${wege.urteil.art === "primaer" ? "g" : wege.urteil.art === "neben" ? "go" : wege.urteil.art === "kein" ? "w" : ""}`} title={wege.urteil.text}>{wege.urteil.titel}</span>{auftragsFunde.has(it.playerId) ? <span className="tag g" title="Fund aus einem Scouting-Auftrag deines Teams" data-testid="tm-auftrag-fund">Fund</span> : null}{it.transferliste && !nurGelistet ? <span className="tag go" title={it.transferliste.hover} data-testid="tm-gelistet-tag">Liste</span> : null}<LeidenMarken gameState={alterKontext} playerId={it.playerId} viewerTeamId={teamId} groesse={14} /></small>
@@ -1295,6 +1296,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
             kulisseUrl={kulisse}
             disziplinName={disziplinNamen[disziplin]}
             eignungText={d.text}
+            achsen={vorschauDaten(z.item, z.sicht, null, props.stufenGrenzen).achsen}
             wirkungen={d.wirk}
             sofort={sofortMoeglich && sofortLage.moeglich ? {
               abSpieltag: sofortLage.abSpieltag,

@@ -11,6 +11,7 @@
 
 import { deltaKlasse } from "@/components/foundation/broadcast/Delta";
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { merkeSprung, useSprungZiel } from "@/lib/foundation/sprung";
 
 import PlayerPixelSprite from "@/app/foundation/PlayerPixelSprite";
 import { PassendText } from "@/components/foundation/PassendText";
@@ -97,6 +98,7 @@ import { ATTRIBUT_KUERZEL } from "@/lib/ui/attribut-kuerzel";
 import VertragsEnde from "@/app/foundation/shared/VertragsEnde";
 import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
+import { SpielerBildLink } from "@/app/foundation/shared/ProfilBild";
 
 export type TrainingModernProps = TrainingCompactClientProps & {
   gameState: GameState;
@@ -887,7 +889,7 @@ function KaderTabelle({
       ...kopf("name", "Spieler", "auf"),
       render: (z) => (
         <span className="te-sp">
-          <Medaillon zeile={z} klein />
+          <SpielerBildLink id={z.playerId}><Medaillon zeile={z} klein /></SpielerBildLink>
           <span>
             <PassendText as="strong" mindest={0.6}><SpielerName zeile={z} onDetails={onDetails} /></PassendText>
             <small>
@@ -1132,7 +1134,7 @@ function ImBlick({
       </header>
       <div className="te-blick__koerper">
         <div className="te-blick__kopf">
-          <Medaillon zeile={zeile} />
+          <SpielerBildLink id={zeile.playerId}><Medaillon zeile={zeile} /></SpielerBildLink>
           <div>
             <h3><SpielerName zeile={zeile} onDetails={onDetails} /></h3>
             <p>
@@ -1227,7 +1229,7 @@ function ImBlick({
             {wirkung.verletztJetzt ? (
               <p className="te-hinweis is-warn">
                 {wirkung.ersterTrainingsSpieltag
-                  ? `Training ruht, gerechnet ab Spieltag ${wirkung.ersterTrainingsSpieltag.nummer} (Rückkehr).`
+                  ? `Training ruht, gerechnet ab Spieltag ${wirkung.ersterTrainingsSpieltag.nummer} (spätestens zurück).`
                   : "Bis Saisonende verletzt, daher kein Zuwachs."}
               </p>
             ) : null}
@@ -1583,7 +1585,7 @@ function SpielerAnsicht({
     <div className="te-spieler" data-testid="training-spieler">
       <section className="te-tafel te-sp-links">
         <div className="te-sp-fig">
-          <PlayerPixelSprite playerId={zeile.playerId} size={200} dir="south" anim="walk" fallback={<Medaillon zeile={zeile} />} />
+          <SpielerBildLink id={zeile.playerId}><PlayerPixelSprite playerId={zeile.playerId} size={200} dir="south" anim="walk" fallback={<Medaillon zeile={zeile} />} /></SpielerBildLink>
           <div className="te-sp-name">
             <h3><SpielerName zeile={zeile} onDetails={onDetails} /></h3>
             <p>
@@ -1768,6 +1770,14 @@ export default function TrainingModern(props: TrainingModernProps) {
   // Stand vor „Alle auf Wunschstufe“, je Team (Mehrspieler: ein Teamwechsel nimmt ihn nicht mit).
   const [wunschVorher, setWunschVorher] = useState<{ teamId: string; stufen: Array<[string, PlayerTrainingMode]> } | null>(null);
   const [legendeOffen, setLegendeOffen] = useState(false);
+  // Sprung-Karte (02.01.): ein Klick auf Belastung oder Verletzung holt genau diesen Spieler „Im Blick“. Einmalig.
+  const sprung = useSprungZiel();
+  useEffect(() => {
+    if (sprung?.art !== "training" || !playerRows.some((row) => row.player.id === sprung.playerId)) return;
+    setAnsicht("kader");
+    setGewaehlt(sprung.playerId);
+    merkeSprung(null);
+  }, [sprung, playerRows, setAnsicht, setGewaehlt]);
   const wurzelRef = useRef<HTMLDivElement | null>(null);
   useFesteTipps(wurzelRef);
   const saveId = useFoundationStateOptional()?.activeSaveId ?? null;

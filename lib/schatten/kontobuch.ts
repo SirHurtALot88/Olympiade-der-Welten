@@ -103,6 +103,15 @@ export function mitKontobuch<T>(buch: Kontobuch, fn: () => T): T {
 
 export const kontobuchAktiv = (): boolean => AKTIV !== null;
 
+/** Wie `mitKontobuch` mit eigenem Buch; lief schon eine Aufzeichnung (Messlauf), bekommt sie dieselben Buchungen auch. */
+export function mitMitschrift<T>(saison: number, fn: () => T): { ergebnis: T; buchungen: Buchung[] } {
+  const buch = neuesKontobuch(saison);
+  const aussen = AKTIV;
+  const ergebnis = mitKontobuch(buch, fn);
+  aussen?.buchungen.push(...buch.buchungen);
+  return { ergebnis, buchungen: buch.buchungen };
+}
+
 /** Saison der folgenden Buchungen (nur wirksam, wenn aufgezeichnet wird). */
 export function kontoSaison(saison: number): void {
   if (AKTIV) AKTIV.saison = saison;

@@ -34,7 +34,7 @@ import {
 } from "@/lib/arena/arena-modell";
 import { arenaAktiv } from "@/lib/arena/arena-regel";
 import { sponsorTopfAktiv } from "@/lib/resolve/sponsor-regel";
-import { fanGruendeAnzeige } from "@/lib/arena/fan-modell";
+import { fanGruendeAnzeige, topstarAnzeige } from "@/lib/arena/fan-modell";
 import type { ArenaFanGrund } from "@/lib/arena/arena-typen";
 import SaisonstartHinweis from "@/app/foundation/saisonstart/SaisonstartHinweis";
 import { saisonstartStand } from "@/lib/foundation/saisonstart-wahlen";
@@ -142,6 +142,7 @@ export default function ArenaAnsicht({ gameState, teamId, onAktion, kannSchreibe
   const letztes = stand.heimspiele[stand.heimspiele.length - 1] ?? null;
   const fanSaisonDelta = stand.fanbasis - (stand.fanStart ?? stand.fanbasis);
   const fanLetzte = stand.fanLetzte;
+  const topstar = topstarAnzeige(stand.topstar);
 
   return (
     <div className="arena-gr" data-testid="arena-ansicht">
@@ -240,6 +241,7 @@ export default function ArenaAnsicht({ gameState, teamId, onAktion, kannSchreibe
               <span>Fanbasis <small>unabhängig vom Stadion</small></span>
               <FanVerlauf werte={stand.fanVerlauf} />
             </div>
+            {topstar ? <div className="fin-txt" data-testid="arena-fan-topstar" title={topstar.hover}><b>{topstar.zeile}</b></div> : null}
             {fanLetzte ? (
               <div className="fin-txt"><b>{fanLetzte.tag === 0 ? "Saisonwechsel" : `Spieltag ${fanLetzte.tag}`} ({vz(fanLetzte.delta)}):</b> {gruendeText(fanLetzte.gruende.map((g) => ({ ...g })), 4)}</div>
             ) : null}

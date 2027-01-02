@@ -18,6 +18,8 @@ import { kapitaenAltFormel } from "@/lib/morale/kapitaens-binde";
 import { kapitaensPostfach } from "@/lib/morale/kapitaens-postfach";
 import { KAPITAENS_ROLLEN_NAME } from "@/lib/morale/kapitaens-profil-rechner";
 import { kapitaensProfilAktiv } from "@/lib/resolve/kapitaens-profil";
+import { SpielerLink, TeamLink } from "@/components/foundation/broadcast";
+import { SpielerBildLink, TeamBildLink } from "@/app/foundation/shared/ProfilBild";
 
 import { KlasseMarke, PortraitBild, TraitChips } from "./KapitaenWahl";
 import "./kapitaen.css";
@@ -72,12 +74,12 @@ export default function TeamKapitaen({
         {alt ? (
           <section className="kpt-tafel kpt-tk" data-testid="team-kapitaen-alt-traeger">
             <div className="kpt-tk-kopf">
-              <PortraitBild portrait={portraitVon(alt.kapitaen)} className="kachel" />
+              <SpielerBildLink id={alt.kapitaen.id}><PortraitBild portrait={portraitVon(alt.kapitaen)} className="kachel" /></SpielerBildLink>
               <div>
                 <span className="kpt-gk">{alt.vorschlag ? "Vorschlag (noch nicht ernannt)" : "Saison-Kapitän"}</span>
                 <h2>
                   <span className="kpt-binde">K</span>
-                  {alt.kapitaen.name}
+                  <SpielerLink id={alt.kapitaen.id}>{alt.kapitaen.name}</SpielerLink>
                 </h2>
                 <div className="zeile">
                   <KlasseMarke player={alt.kapitaen} />
@@ -86,7 +88,7 @@ export default function TeamKapitaen({
             </div>
             {alt.vize ? (
               <p>
-                <span className="kpt-gk">Vize-Kapitän</span> <b>{alt.vize.name}</b>
+                <span className="kpt-gk">Vize-Kapitän</span> <b><SpielerLink id={alt.vize.id}>{alt.vize.name}</SpielerLink></b>
               </p>
             ) : null}
           </section>
@@ -146,12 +148,12 @@ export default function TeamKapitaen({
       {/* Sprungziel von „Kapitän ernennen“: hier wird gewählt, die Karte leuchtet beim Ankommen auf. */}
       <section className="kpt-tafel kpt-tk" id="foundation-teams-captain-picker">
         <div className="kpt-tk-kopf">
-          <PortraitBild portrait={portraitVon(binde.traeger)} className="kachel" />
+          <SpielerBildLink id={binde.traeger.id}><PortraitBild portrait={portraitVon(binde.traeger)} className="kachel" /></SpielerBildLink>
           <div>
             <span className="kpt-gk">{binde.vertretung ? "Vize trägt die Binde" : binde.vorschlag ? "Vorschlag (noch nicht ernannt)" : `Saison-${kachel.titel}`}</span>
             <h2>
               <span className="kpt-binde">K</span>
-              {binde.traeger.name}
+              <SpielerLink id={binde.traeger.id}>{binde.traeger.name}</SpielerLink>
             </h2>
             <div className="zeile">
               <KlasseMarke player={binde.traeger} />
@@ -165,7 +167,7 @@ export default function TeamKapitaen({
         </div>
         {kachel.vize && binde.vize ? (
           <div className="kpt-vize">
-            <PortraitBild portrait={portraitVon(binde.vertretung ? binde.kapitaen : binde.vize)} className="mini" />
+            <SpielerBildLink id={(binde.vertretung ? binde.kapitaen : binde.vize).id}><PortraitBild portrait={portraitVon(binde.vertretung ? binde.kapitaen : binde.vize)} className="mini" /></SpielerBildLink>
             <div>
               <span className="kpt-gk">{binde.vertretung ? "Kapitän fällt aus" : "Vize-Kapitän"}</span>
               <br />
@@ -173,7 +175,7 @@ export default function TeamKapitaen({
                 <b>{kachel.vertretungText}</b>
               ) : (
                 <>
-                  <b>{kachel.vize.name}</b> · {kachel.vize.rolleName} · {kachel.vize.satz}
+                  <b><SpielerLink id={binde.vize.id}>{kachel.vize.name}</SpielerLink></b> · {kachel.vize.rolleName} · {kachel.vize.satz}
                 </>
               )}
             </div>
@@ -273,9 +275,9 @@ export default function TeamKapitaen({
                     <td className="z kpt-t">{z.nr}</td>
                     <td>
                       <div className="geg">
-                        {l?.src ? <OptimizedMediaImage src={l.src} alt="" className="" loading="eager" fallback={<></>} /> : null}
+                        {l?.src ? <TeamBildLink id={z.gegnerTeamId}><OptimizedMediaImage src={l.src} alt="" className="" loading="eager" fallback={<></>} /></TeamBildLink> : null}
                         <div>
-                          {gegnerName(gameState, z.gegnerTeamId)}
+                          <TeamLink id={z.gegnerTeamId}>{gegnerName(gameState, z.gegnerTeamId)}</TeamLink>
                           {z.rivale ? <small>Rivale</small> : null}
                         </div>
                       </div>

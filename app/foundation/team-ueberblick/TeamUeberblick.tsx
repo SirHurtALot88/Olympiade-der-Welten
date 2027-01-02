@@ -8,6 +8,7 @@
  * noch das aktive Team. Erklärungen stehen als Hover (`title`), nicht als Fließtext. Alle Zahlen kommen aus
  * `lib/foundation/team-ueberblick-modell.ts` (dort steht, aus welcher Rechenstelle welche Zahl stammt).
  */
+import { useSeitenName, zurueckText } from "@/lib/foundation/zurueck-ziel";
 import { heimatVon } from "@/lib/welt/klub-heimat";
 import { useState, type CSSProperties } from "react";
 
@@ -22,10 +23,10 @@ import { SkalaSchild, WertKaestchen } from "@/components/foundation/broadcast/We
 import { getTeamLogoModel } from "@/lib/data/mediaAssets";
 import type { Team } from "@/lib/data/olyDataTypes";
 import type { HeuteGegenUns } from "@/lib/foundation/start-kalender/heute-gegen-uns";
-import { formatMvsKarte, formatPpKarte } from "@/lib/foundation/team-seite-karten";
+import { formatPpKarte } from "@/lib/foundation/team-seite-karten";
 import type { TeamAchse } from "@/lib/foundation/team-seite-modell";
 import type { TeamFinanzen, TeamKaderDisziplinen as KaderDisziplinenModell, TeamVerlauf } from "@/lib/foundation/team-reiter-modell";
-import type { AuslandTeamSeite, baueAuslandTransfers } from "@/lib/foundation/team-ausland-modell";
+import type { AuslandFinanzen, AuslandTeamSeite, baueAuslandTransfers } from "@/lib/foundation/team-ausland-modell";
 import {
   UEBERBLICK_GEFAEHRLICH,
   type TeamUeberblickModell,
@@ -37,6 +38,7 @@ import { useTabellenSortierung } from "@/lib/ui/tabellen-sortierung";
 import DisziplinRangLeiste from "@/app/foundation/shared/DisziplinRangLeiste";
 import TeamFinanzenTransfers, { TeamNurTransfers } from "./TeamFinanzenTransfers";
 import TeamAuslandErgebnisse from "./TeamAuslandErgebnisse";
+import TeamAuslandFinanzen from "./TeamAuslandFinanzen";
 import TeamHeuteGegenUns from "./TeamHeuteGegenUns";
 import TeamKaderDisziplinen from "./TeamKaderDisziplinen";
 import TeamUeberblickBilder from "./TeamUeberblickBilder";
@@ -47,6 +49,7 @@ import "@/app/foundation/team-modern/team-modern.css";
 import "@/app/foundation/team-modern/team-ansichten.css";
 import "./team-ueberblick.css";
 import VertragsEnde from "@/app/foundation/shared/VertragsEnde";
+import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
 
 function KlasseIcon({ klasse }: { klasse: string | null }) {
   const ik = getClassIconSrc(klasse);
@@ -113,18 +116,19 @@ const REITER: ReadonlyArray<{ id: TeamProfilReiterId; text: string; hover: strin
   { id: "finanzen", text: "Finanzen und Transfers", hover: "Vermögen, Einnahmen und Ausgaben, Transferchronik, Arena und Sponsor (fremde Kassen im Nebel)" },
 ];
 
-/** Auslandsklub: was die Seite anders zeigt. Was es dort nicht gibt (Finanzen, PP je Disziplin, MVS), fällt weg. */
+/** Auslandsklub: was die Seite anders zeigt. Was es dort nicht gibt (PP je Disziplin, MVS), fällt weg. */
 export type TeamUeberblickAusland = {
   kontinentName: string;
   ergebnisse: AuslandTeamSeite["ergebnisse"];
   fruehereSaisons: AuslandTeamSeite["fruehereSaisons"];
+  finanzen: AuslandFinanzen | null;
   transfers: ReturnType<typeof baueAuslandTransfers> | null;
 };
 
 const REITER_AUSLAND: typeof REITER = [
   { id: "ueberblick", text: "Überblick", hover: "Kopf, Ergebnisse, Kader, Tabelle, letzte Transfers und Stärken" },
-  { id: "kader", text: "Kader und Verträge", hover: "Verträge nach Restlaufzeit und gebundene Gehälter" },
-  { id: "finanzen", text: "Transfers", hover: "Wechsel mit unseren Teams samt Ablöse" },
+  { id: "kader", text: "Finanzen", hover: "Kaderwert, Gehälter und Kasse: heutiger Stand und Verlauf über die Saisons" },
+  { id: "finanzen", text: "Transfers", hover: "Zugänge und Abgänge samt Ablöse" },
 ];
 
 export type TeamUeberblickProps = {
@@ -155,14 +159,13 @@ export default function TeamUeberblick({ ausland, modell, reiter, onReiter, verl
     name: { wert: (z: UeberblickKaderZeile) => z.name, standard: "auf" as const },
     ovr: { wert: (z: UeberblickKaderZeile) => z.ovrLiga ?? z.ovr },
     pp: { wert: (z: UeberblickKaderZeile) => z.pps },
-    mvs: { wert: (z: UeberblickKaderZeile) => z.mvs },
     dz: { wert: (z: UeberblickKaderZeile) => z.staerkste?.sortWert ?? null },
     mw: { wert: (z: UeberblickKaderZeile) => z.marktwert },
     vt: { wert: (z: UeberblickKaderZeile) => z.restSaisons, standard: "auf" as const },
   };
   const { sortiert, kopf } = useTabellenSortierung(modell.kader, spalten, { key: "ovr", richtung: "ab" });
   const [ansicht, setAnsicht] = useKaderAnsicht();
-  const [links, setLinks] = useState<"heute" | "verlauf">("heute");
+  const [links, setLinks] = useSeitenStand<"heute" | "verlauf">("teamprofil:links", "heute");
   const th = (key: keyof typeof spalten, text: string, titel: string, links?: boolean) => {
     const k = kopf(key);
     return (
@@ -178,13 +181,14 @@ export default function TeamUeberblick({ ausland, modell, reiter, onReiter, verl
   const vorsaisonDiff =
     modell.platz != null && modell.vorsaison?.platz != null && !modell.vorsaison.ligaName ? modell.vorsaison.platz - modell.platz : null;
   const feldName = modell.ligaName ?? "Liga";
+  useSeitenName("teamProfile", modell.teamName);
 
   return (
     <div className="bc tsm tsm-solo tue" data-testid="team-ueberblick" data-team-id={modell.teamId}>
       <header className="tue-kopf" data-testid="team-ueberblick-kopf">
         <div className="tue-id">
-          <button type="button" className="tue-zurueck" onClick={onClose} data-testid="team-profil-zurueck" title="Zurück zur vorherigen Seite">
-            ‹ Zurück
+          <button type="button" className="tue-zurueck" onClick={onClose} data-testid="team-profil-zurueck" title={zurueckText()}>
+            ‹ {zurueckText()}
           </button>
           {logo.src ? (
             <OptimizedMediaImage src={logo.src} alt={`${modell.teamName} Logo`} className="tue-logo" width={64} height={64} loading="eager" fallbackLabel={logo.initials} />
@@ -267,7 +271,8 @@ export default function TeamUeberblick({ ausland, modell, reiter, onReiter, verl
         ))}
       </nav>
 
-      {reiter === "kader" && kd ? <TeamKaderDisziplinen kd={kd} saisonNr={saisonNr} onOpenPlayer={onOpenPlayer} ohneMatrix={Boolean(ausland)} /> : null}
+      {reiter === "kader" && kd ? <TeamKaderDisziplinen kd={kd} saisonNr={saisonNr} onOpenPlayer={onOpenPlayer} /> : null}
+      {reiter === "kader" && ausland?.finanzen ? <TeamAuslandFinanzen modell={modell} fin={ausland.finanzen} saisonNr={saisonNr} onOpenPlayer={onOpenPlayer} /> : null}
       {reiter === "finanzen" && ausland?.transfers ? (
         <TeamNurTransfers fin={ausland.transfers} onOpenPlayer={onOpenPlayer} onOpenTeam={onOpenTeam} logoVon={logoVon} portraitVon={portraitVon} />
       ) : null}
@@ -337,7 +342,6 @@ export default function TeamUeberblick({ ausland, modell, reiter, onReiter, verl
                   ? th("ovr", "OVR", "Gesamtwert, Farbe = Stufe im Spiel")
                   : th("ovr", "OVR Liga", "OVR Liga: Gesamtwert gemessen an der eigenen Liga (bester Stammspieler = 100), Farbe = Stufe in der Liga.")}
               {th("pp", "PP", "Player Points der Saison")}
-              {ausland ? null : th("mvs", "MVS", "Marktwert-Score")}
               {th("dz", "Stärkste Disziplin", "Beste Eignung des Spielers, im Scouting-Nebel nur als Bereich", true)}
               {th("mw", "MW", modell.verdeckt ? "Marktwert: fremde Spieler als Spanne aus deinem Scouting, sortiert nach dem unteren Wert" : "Marktwert, für alle Spieler exakt sichtbar")}
               <span className="tue-th r" title="Gehalt je Saison: fremde Spieler als 4er-Stufe, solange sie nicht gescoutet sind">
@@ -365,7 +369,6 @@ export default function TeamUeberblick({ ausland, modell, reiter, onReiter, verl
                   <OvrWert ovr={z.ovr} ovrLiga={z.ovrLiga} sicht={modell.ovrSicht} text={z.ovrText} feld={modell.staerkeFeld} />
                 </span>
                 <span className="tue-zahl tue-pp">{formatPpKarte(z.pps)}</span>
-                {ausland ? null : <span className="tue-zahl">{formatMvsKarte(z.mvs)}</span>}
                 <span className="tue-dzb">
                   {[z.staerkste, z.zweitStaerkste].map((d, i) =>
                     d ? (
@@ -437,12 +440,6 @@ export default function TeamUeberblick({ ausland, modell, reiter, onReiter, verl
                       <small>{[z.className, z.race].filter(Boolean).join(" · ")}</small>
                       <span>
                         PP <b className="bc-t">{formatPpKarte(z.pps)}</b>
-                        {ausland ? null : (
-                          <>
-                            {" "}
-                            · MVS <b className="bc-t">{formatMvsKarte(z.mvs)}</b>
-                          </>
-                        )}
                       </span>
                     </span>
                   </button>
@@ -476,7 +473,7 @@ export default function TeamUeberblick({ ausland, modell, reiter, onReiter, verl
             </div>
           </BcPanel>
 
-          <BcPanel className="tue-trf" titel="Letzte Transfers" kopfInhalt={<span className="tue-hinweis" title={ausland ? "Wechsel zwischen Auslandsklubs werden nicht einzeln festgehalten" : undefined}>{ausland ? "Wechsel mit unseren Teams" : "öffentliche Ablösen"}</span>} data-testid="team-ueberblick-transfers">
+          <BcPanel className="tue-trf" titel="Letzte Transfers" kopfInhalt={<span className="tue-hinweis" title={ausland ? "Wechsel zwischen Auslandsklubs werden erst seit dem Einbau der Mitschrift festgehalten" : undefined}>öffentliche Ablösen</span>} data-testid="team-ueberblick-transfers">
             <div className="tue-trl">
               {modell.transfers.length === 0 ? <p className="tue-leer">Noch keine Transfers.</p> : null}
               {modell.transfers.map((t) => {

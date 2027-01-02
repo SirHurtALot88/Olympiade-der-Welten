@@ -28,7 +28,7 @@ export type KartenAktion =
   | { id: string; label: string; hinweis?: string; gesperrt?: boolean; art: "truhe" }
   | { id: string; label: string; hinweis?: string; gesperrt?: boolean; art: "aufheben" };
 
-export type KartenBild = { art: "spieler" | "team" | "truhe" | "zeichen"; src: string | null; kuerzel: string };
+export type KartenBild = { art: "spieler" | "team" | "truhe" | "zeichen"; src: string | null; kuerzel: string; /** Spieler- bzw. Team-Kennung für den Link aufs Profil. */ id?: string };
 
 export type KartenInhalt = {
   karte: Karte;
@@ -39,6 +39,10 @@ export type KartenInhalt = {
   warnung?: string | null;
   warnungLang?: string | null;
   bild: KartenBild;
+  /** Karte mit zwei Spielern (Chris, 02.01.): beide Porträts einander gegenüber, mit Namen. */
+  paar?: { bild: KartenBild; name: string }[] | null;
+  /** Steht auch als roter Brief im Postfach. */
+  rot?: boolean;
   aktionen: KartenAktion[];
 };
 
@@ -48,14 +52,14 @@ function spielerBild(gameState: GameState, playerId: string | null): KartenBild 
   const player = playerId ? gameState.players.find((p) => p.id === playerId) : null;
   if (!player) return null;
   const bild = getPlayerPortraitMediaModel(player);
-  return { art: "spieler", src: bild.src, kuerzel: bild.initials };
+  return { art: "spieler", src: bild.src, kuerzel: bild.initials, id: player.id };
 }
 
 function teamBild(gameState: GameState, teamId: string | null | undefined): KartenBild | null {
   const team = teamId ? gameState.teams.find((t) => t.teamId === teamId) : null;
   if (!team) return null;
   const bild = getTeamLogoModel(team);
-  return { art: "team", src: bild.src, kuerzel: bild.initials };
+  return { art: "team", src: bild.src, kuerzel: bild.initials, id: team.teamId };
 }
 
 const zeichen = (kuerzel: string): KartenBild => ({ art: "zeichen", src: null, kuerzel });
@@ -158,11 +162,18 @@ export function baueKartenInhalt(input: {
     // GESPRAECH_ZWEI: fuenf Antworten sind moeglich, auch die gehoeren ins Postfach.
     const insPostfach = rollenWahl || eintrag.katalogNr === "S91";
     const optionen = insPostfach ? [] : gemischteOptionen(eintrag.id, eintrag.optionen ?? []);
+    const beide = eintrag.spielerId && eintrag.partnerId ? [eintrag.spielerId, eintrag.partnerId] : [];
+    const paar = beide.flatMap((id) => {
+      const bild = spielerBild(gameState, id);
+      const name = gameState.players.find((p) => p.id === id)?.name;
+      return bild && name ? [{ bild, name }] : [];
+    });
     return {
       karte,
       kategorie,
       titel: eintrag.titel,
       satz: textVorDerWahl((eintrag.text ?? []).join(" ")),
+      paar: paar.length === 2 ? paar : null,
       bild: frei(spielerBild(gameState, karte.playerId)) ?? frei(teamBild(gameState, teamId)) ?? zeichen(karte.bereich === "mannschaft" ? "K" : "V"),
       aktionen: insPostfach ? [{ id: "ansehen", label: rollenWahl ? "Rolle wählen" : "Antworten", art: "postfach" as const, item }] : optionen.slice(0, 4).map((option) => {
         const marken = markenVorDerWahl(wirkungFuer(gameState, eintrag, option)).map((m) => m.text);

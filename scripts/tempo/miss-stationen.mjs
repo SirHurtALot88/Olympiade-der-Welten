@@ -176,7 +176,12 @@ async function schritt(name, tun, bereit) {
   await seite.screenshot({ path: `${BILDER}/${String(messungen.length).padStart(2, "0")}-${station}-${name.replace(/[^a-z0-9]+/gi, "_")}.png` });
 }
 
-const klick = (sel) => () => seite.locator(sel).first().click({ timeout: 60_000 });
+const klick = (sel) => async () => {
+  // Menüpunkte liegen im aufgeklappten Bereich der Leiste (2.1.): erst den Bereich überfahren.
+  const nav = /foundation-nav-[\w]+/.exec(sel)?.[0];
+  if (nav) await seite.locator(`[data-menue-bereich]:has([data-testid="${nav}"]) .oly-menue-knopf`).first().hover({ timeout: 60_000 });
+  await seite.locator(sel).first().click({ timeout: 60_000 });
+};
 const knopf = (name) => () => seite.getByRole("button", { name }).first().click({ timeout: 60_000 });
 const laden = () => sichtbar(tid("foundation-global-next-button"));
 const oeffne = () => seite.goto(`${BASIS}/foundation`, { timeout: 300_000 });

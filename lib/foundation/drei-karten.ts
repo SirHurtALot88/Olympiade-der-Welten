@@ -127,7 +127,7 @@ function ausMeldung(item: GameInboxItem, eintraege: Map<string, EreignisEintrag>
     schluessel,
     itemIds: [item.itemId],
     playerId: item.playerId ?? null,
-    verfaelltJetzt: false,
+    verfaelltJetzt: item.targetParams.fristJetzt === true,
     rang,
     wert: zahl(item.targetParams.betrag),
   });
@@ -206,6 +206,39 @@ function derbyKandidat(gameState: GameState, teamId: string, kalender: Saisonkal
   };
 }
 
+/** Die Meldungen, aus denen Karten werden (rote Briefe eingeschlossen). */
+function kandidatenAusMeldungen(gameState: GameState, teamId: string, items: readonly GameInboxItem[], settings: TeamControlSettings | null | undefined): Kandidat[] {
+  const heute = aktuellerSpieltag(gameState);
+  const eintraege = new Map(ereignisEintraege(gameState).map((e) => [e.id, e] as const));
+  const marken = gelesenIdsFuer(gameState, inboxBesitzerFuerTeam(gameState, teamId));
+  const kandidaten: Kandidat[] = [];
+  for (const item of items) {
+    if (item.status !== "open" || !meldungGehoertZuTeam(item, teamId)) continue;
+    // Ein roter Brief haelt mit abgelaufener Frist zwar auf, bleibt aber Karte: sonst verschwaende er aus „Das braucht dich“.
+    if ((haeltSpieltagAuf(item) && item.targetParams.rot !== true) || istVonKiUebernommen(item, settings)) continue;
+    // Ein abgelehnter Trainingswunsch bleibt als Meldung offen, ist aber beantwortet: keine neue Karte daraus.
+    if (antwortAusMarken(marken, item)) continue;
+    const kandidat = ausMeldung(item, eintraege, heute, settings);
+    if (kandidat) kandidaten.push(kandidat);
+  }
+  return kandidaten;
+}
+
+/**
+ * Alle Anliegen eines menschlichen Teams, unabhaengig vom Saisonkalender: Meldungs-Kennung mit „Frist endet mit diesem Spieltag“.
+ * Daraus werden die roten Briefe (`inbox-rot.ts`). Delegierte Bereiche und KI-Teams bekommen nichts.
+ */
+export function anliegenMitFrist(gameState: GameState, teamId: string, items: readonly GameInboxItem[]): Map<string, boolean> {
+  const settings = gameState.seasonState.teamControlSettings?.[teamId];
+  const controlMode = settings?.controlMode ?? (gameState.teams.find((t) => t.teamId === teamId)?.humanControlled ? "manual" : "ai");
+  const ergebnis = new Map<string, boolean>();
+  if (controlMode !== "manual") return ergebnis;
+  for (const k of kandidatenAusMeldungen(gameState, teamId, items, settings)) {
+    for (const id of k.itemIds) ergebnis.set(id, k.verfaelltJetzt);
+  }
+  return ergebnis;
+}
+
 function wichtigerZuerst(a: Kandidat, b: Kandidat): number {
   return Number(b.verfaelltJetzt) - Number(a.verfaelltJetzt) || a.rang - b.rang || b.wert - a.wert || a.schluessel.localeCompare(b.schluessel);
 }
@@ -247,18 +280,7 @@ export function dreiKartenFuer(input: { gameState: GameState; teamId: string; it
   const controlMode = settings?.controlMode ?? (gameState.teams.find((t) => t.teamId === teamId)?.humanControlled ? "manual" : "ai");
   if (controlMode !== "manual") return { karten: [], still: [], merker: neuerMerker() };
 
-  const heute = aktuellerSpieltag(gameState);
-  const eintraege = new Map(ereignisEintraege(gameState).map((e) => [e.id, e] as const));
-  const marken = gelesenIdsFuer(gameState, inboxBesitzerFuerTeam(gameState, teamId));
-  const kandidaten: Kandidat[] = [];
-  for (const item of input.items) {
-    if (item.status !== "open" || !meldungGehoertZuTeam(item, teamId)) continue;
-    if (haeltSpieltagAuf(item) || istVonKiUebernommen(item, settings)) continue;
-    // Ein abgelehnter Trainingswunsch bleibt als Meldung offen, ist aber beantwortet: keine neue Karte daraus.
-    if (antwortAusMarken(marken, item)) continue;
-    const kandidat = ausMeldung(item, eintraege, heute, settings);
-    if (kandidat) kandidaten.push(kandidat);
-  }
+  const kandidaten = kandidatenAusMeldungen(gameState, teamId, input.items, settings);
   const truhe = truhenKandidat(gameState, teamId, settings);
   if (truhe) kandidaten.push(truhe);
   const derby = derbyKandidat(gameState, teamId, kalender);

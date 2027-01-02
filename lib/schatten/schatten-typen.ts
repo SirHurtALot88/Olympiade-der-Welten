@@ -108,8 +108,23 @@ export type SchattenWertungDaten = {
   platzHistorie?: Array<{ saison: number; platz: number[] }>;
 };
 
+/**
+ * CHRONIK DER AUSLANDSKLUBS (2.1.27, Chris: „dass wirklich mal die Finanzen da getrackt werden“, Abgänge und Zugänge). Reine Mitschrift für die
+ * Teamseite (`lib/schatten/auslands-chronik.ts`), keine Rechenstelle liest sie. Klubs über den Index in `SCHATTEN_STAMM`, -1 = ohne Verein.
+ */
+export type AuslandsChronik = {
+  /** Saison, ab der mitgeschrieben wird. */
+  seit: number;
+  /** Je abgeschlossener Saison: je Klub fünf Zahlen [Kaderwert, Gehälter, Kasse (alle am Saisonende), Einnahmen, gezahlte Gehälter der Saison]. */
+  saisons: Array<{ saison: number; w: number[] }>;
+  /** Wechsel: [Saison, 0 = Saisonmitte / 1 = Saisonende, Spieler, von Klub, an Klub, Ablöse, Marktwert]. Wechsel unserer Teams stehen in `transferHistory`. */
+  wechsel: Array<[number, 0 | 1, string, number, number, number, number]>;
+};
+
 export type SchattenWeltDaten = {
   version: 1;
+  /** Siehe `AuslandsChronik`; fehlt in Ständen, in denen noch kein Fenster seit dem Einbau lief. */
+  chronik?: AuslandsChronik;
   /** Saisonnummer, NACH deren Ende die Welt angelegt wurde (die Klubs spielen ab der naechsten mit). */
   angelegtNach: number;
   /** Saisonnummer des letzten Jahresabschlusses (gegen doppelte Buchung). */

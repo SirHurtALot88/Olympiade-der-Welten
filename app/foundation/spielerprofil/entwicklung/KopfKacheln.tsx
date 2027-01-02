@@ -1,6 +1,7 @@
 "use client";
 
 /** Kopf des Reiters Entwicklung (Entwurf §5): Name und acht Kacheln. Das Trainingsziel und die Intensität bleiben hier bedienbar. */
+import { spanneText } from "@/lib/verletzung/verletzungs-spanne";
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import type { ReactNode } from "react";
 
@@ -79,6 +80,7 @@ export function KopfKacheln({ data, modell, ew, training }: { data: PlayerDetail
       </div>
       <div className="ew-kacheln">
         <Kachel
+          testId="entwicklung-kachel-staerke"
           label="Stärke"
           wert={staerke}
           klein={seit != null ? <span className={ton(seit)}>{pfeil(seit)} seit Saisonstart</span> : null}
@@ -131,7 +133,7 @@ export function KopfKacheln({ data, modell, ew, training }: { data: PlayerDetail
           wert={eigen ? ew.einsaetze : "–"}
           klein={eigen ? `von ${ew.gebuchteSpieltage} Spieltagen` : null}
           titel="Verletzungen (Karriere)"
-          zeilen={verletzungen.slice(0, 6).map((v): TippZeile => [`${saisonAnzeige(v.seasonName ?? v.seasonId)} · ${v.matchdayLabel ?? v.matchdayId}${v.diagnose ? ` · ${v.diagnose}` : ""}${v.disciplines?.find((d) => d.disciplineId === v.disziplinId) ? ` · ${v.disciplines.find((d) => d.disciplineId === v.disziplinId)!.name}` : ""}${v.verursacherName ? ` durch ${v.verursacherName}` : ""}`, `${v.matchdaysMissed} Spieltag${v.matchdaysMissed === 1 ? "" : "e"}`])}
+          zeilen={verletzungen.slice(0, 6).map((v): TippZeile => [`${saisonAnzeige(v.seasonName ?? v.seasonId)} · ${v.matchdayLabel ?? v.matchdayId}${v.diagnose ? ` · ${v.diagnose}` : ""}${v.disciplines?.find((d) => d.disciplineId === v.disziplinId) ? ` · ${v.disciplines.find((d) => d.disciplineId === v.disziplinId)!.name}` : ""}${v.verursacherName ? ` durch ${v.verursacherName}` : ""}`, v.ausfallSpanne ? spanneText(v.ausfallSpanne) : `${v.matchdaysMissed} Spieltag${v.matchdaysMissed === 1 ? "" : "e"}`])}
           text={verletzungen.length === 0 ? "Keine Verletzung in der Karriere." : undefined}
           testId="spielerprofil-verletzungshistorie"
         />

@@ -64,8 +64,9 @@ import { definiereRegelStempel, type RegelStempel, type RegelStempelQuelle, type
  *   "liste-aufstand" = Wer gekraenkt auf der Transferliste steht, wehrt sich: Brief S93, Freunde, Presse (lib/morale/liste-aufstand.ts)
  *   "backstage" = Backstage-Vorfaelle S94 bis S98: Wette, Freund beim Gegner, Formkarte, Preisschild, Kurve (lib/ereignisse/katalog-backstage.ts)
  *   "tipp" = „Ich kenne da jemanden“: Spieler empfehlen Freunde (ersetzt S36), mit Abrechnung und KI-Merkliste (lib/ereignisse/katalog-tipp.ts)
+ *   "ansprache-abnutzung" = Ansprachen nutzen sich je Spieler und je Klub ab und koennen danebengehen (lib/morale/ansprache-kern.ts)
  */
-export const MENSCHEN_TEILE: readonly string[] = ["chronik", "gespraech", "beziehungen", "form", "karriere", "freundschaft-moral", "derby", "moral-verhalten", "versprechen", "sponsortermin", "kabine", "kabine-paare", "staerke", "wechsel-pflege", "ansage", "wechsel-am-tisch", "frust", "zwei-ja", "wiedersehen", "herz", "gespraech-zwei", "abschiedssaison", "verzicht", "derby-lebendig", "reisen", "presse", "presse-geruechte", "spieler-tisch", "nachfolger", "schicksal", "endspurt", "ansprache-takt", "liga-ansehen", "gehaltsmass", "aufloesung-ruhe", "philosophie", "karriere-verletzung", "gehalt-wert", "liste-aufstand", "backstage", "tipp"];
+export const MENSCHEN_TEILE: readonly string[] = ["chronik", "gespraech", "beziehungen", "form", "karriere", "freundschaft-moral", "derby", "moral-verhalten", "versprechen", "sponsortermin", "kabine", "kabine-paare", "staerke", "wechsel-pflege", "ansage", "wechsel-am-tisch", "frust", "zwei-ja", "wiedersehen", "herz", "gespraech-zwei", "abschiedssaison", "verzicht", "derby-lebendig", "reisen", "presse", "presse-geruechte", "spieler-tisch", "nachfolger", "schicksal", "endspurt", "ansprache-takt", "liga-ansehen", "gehaltsmass", "aufloesung-ruhe", "philosophie", "karriere-verletzung", "gehalt-wert", "liste-aufstand", "backstage", "ansprache-abnutzung", "tipp"];
 
 /**
  * TEILE, DIE BEIM SAISONWECHSEL IN MARKIERTE LAUFENDE SPIELE NACHKOMMEN DÜRFEN (Konzept „Lebendige Welt“, Schritte 5 bis 11).

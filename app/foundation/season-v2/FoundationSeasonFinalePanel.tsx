@@ -32,13 +32,14 @@ import { istTransferfensterGemeinsam } from "@/lib/market/transferfenster-gemein
 import { WECHSEL_SCHRITTE, WECHSEL_SPEICHER_KNAPP_TEXT } from "@/lib/season/wechsel-fortschritt";
 import { istWechselFensterOffen, transferWechselAktiv, wechselFensterNochZuOeffnen } from "@/lib/market/transfer-wechsel-fenster";
 import { abgaengeDerSaison, kaderLage, kaderMinimumSatz } from "@/lib/market/vorvertrag-abgaenge";
-import { buildSeasonReview } from "@/lib/season/season-review-service";
+import { buildSeasonReview, sichtbareAwards } from "@/lib/season/season-review-service";
 import { formkartenAbzugFuer, formkartenAbzugSatz } from "@/lib/season/formkarten-abzug-hinweis";
 import type { SeasonEndPayoutStatus } from "@/lib/season/season-end-sponsor-payout-status";
 import { kalenderFuer } from "@/lib/season/saison-kalender";
 import { formatLocalePoints } from "@/lib/foundation/tabs/home-v2-ui-helpers";
 
 import "./season-finale.css";
+import { SpielerLink, TeamLink } from "@/components/foundation/broadcast";
 
 export type SeasonFinaleStepState = "done" | "ready" | "blocked" | "busy";
 
@@ -612,9 +613,12 @@ export default function FoundationSeasonFinalePanel(props: FoundationSeasonFinal
         </div>
         <p className="nl-season-finale-sub">
           {review.championTeam
-            ? `Meister: ${review.championTeam.name}${
-                review.championTeam.value != null ? ` · ${formatValue(review.championTeam.value)} Punkte` : ""
-              }`
+            ? (
+              <>
+                Meister: <TeamLink id={review.championTeam.id}>{review.championTeam.name}</TeamLink>
+                {review.championTeam.value != null ? ` · ${formatValue(review.championTeam.value)} Punkte` : ""}
+              </>
+            )
             : "Kein Meister ermittelt."}
           {ownRow?.value != null ? ` · Du: ${formatValue(ownRow.value)} Punkte` : ""}
         </p>
@@ -628,10 +632,12 @@ export default function FoundationSeasonFinalePanel(props: FoundationSeasonFinal
       {review.awards.length > 0 ? (
         <BcPanel titel="Auszeichnungen" className="nl-season-finale-awards" data-testid="season-finale-awards">
           <ul>
-            {review.awards.map((award) => (
+            {sichtbareAwards(review.awards).map((award) => (
               <li key={award.awardId} className={`nl-season-finale-award is-${award.category}`}>
                 <span className="nl-season-finale-award-label">{award.label}</span>
-                <strong>{award.winnerName}</strong>
+                <strong>
+                  {award.winnerType === "team" ? <TeamLink id={award.winnerId}>{award.winnerName}</TeamLink> : <SpielerLink id={award.winnerId}>{award.winnerName}</SpielerLink>}
+                </strong>
                 <small>{award.reason}</small>
               </li>
             ))}
@@ -730,7 +736,7 @@ export default function FoundationSeasonFinalePanel(props: FoundationSeasonFinal
                   {[...entscheidungen].sort((x, y) => Number(gehtOhnehin(x.playerId)) - Number(gehtOhnehin(y.playerId))).map((eintrag) => (
                     <li key={eintrag.rosterId} data-player={eintrag.playerId}>
                       <span>
-                        <strong>{eintrag.name}</strong>
+                        <strong><SpielerLink id={eintrag.playerId}>{eintrag.name}</SpielerLink></strong>
                         <small>
                           {abgangVon.has(eintrag.playerId) ? `Hat bei ${abgangVon.get(eintrag.playerId)!.klub} unterschrieben · ` : ""}
                           {eintrag.marktwert != null ? `MW ${formatValue(eintrag.marktwert)} C` : "MW —"}
@@ -772,7 +778,7 @@ export default function FoundationSeasonFinalePanel(props: FoundationSeasonFinal
                   <ul>
                     {abgaengeOhneZeile.map((a) => (
                       <li key={a.playerId}>
-                        {a.name} → {a.klub}
+                        <SpielerLink id={a.playerId}>{a.name}</SpielerLink> → {a.klub}
                         {a.vollzogen ? "" : " (geht zum Saisonende)"}
                       </li>
                     ))}

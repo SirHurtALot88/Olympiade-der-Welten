@@ -26,3 +26,5 @@
 .erz-fenster .erz-bild { width: 3.8em; height: 3.8em; flex: none; object-fit: cover; border-radius: 7px; border: 1px solid rgba(244, 230, 196, 0.3); background: #151c29; }
 .erz-fenster .erz-wappen { object-fit: contain; }
 .erz-fenster .erz-name { display: inline; padding: 0; border: 0; background: none; color: #f4e6c4; font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 0.18em; cursor: pointer; }
+/* Bild-Link ins Profil (02.01.): der Link hat keinen eigenen Kasten, das Bild liegt wie vorher. */
+.bc-name.durch-link { display: contents !important; }

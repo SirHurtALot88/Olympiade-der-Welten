@@ -31,6 +31,10 @@ export type KontoauszugArt =
   | "startkasse"
   /** Ereignis-Brief (22.12., Stempel `ereignisse`): Ausgabe an die Stadt, gebucht bei der Antwort. */
   | "ereignis"
+  /** Marketing-Aktion (Sponsorenabend, Gesicht der Stadt …): eigene Art, steht im Ereignisbuch. */
+  | "marketing_aktion"
+  /** Zurueckgeflossene Raten eines Vorschusses (Finanzierung, nicht GuV). */
+  | "vorschuss_rate"
   /** Saison 1: Draft/Startkader aus dem Startbudget (Kauf negativ, Verkauf vor Spieltag 1 positiv) — kein Transfer. */
   | "kaderaufbau"
   | "transfer_kauf"
@@ -97,7 +101,7 @@ export type KontoauszugArt =
   | "gebaeude_wartung"
   | "gebaeude_unterhalt_saisonende"
   | "gebaeude_einnahme_saisonende"
-  /** Sponsor-Ereignis waehrend der Saison (sofort verrechnet). */
+  /** Sponsorentermin bzw. Sponsor-Ereignis waehrend der Saison (sofort verrechnet). */
   | "sponsor_ereignis"
   | "apron"
   | "vorstandsziele"
@@ -147,10 +151,22 @@ export function buildKontoauszuege(gameState: GameState, seasonId?: string | nul
 function rechneKontoauszuege(gameState: GameState, seasonId?: string | null): Map<string, TeamKontoauszug> {
   const nurSaison = seasonId ?? null;
   const proTeam = new Map<string, KontoauszugZeile[]>();
+  // Ledger ohne Spieltag (Kredit, Gebäude, Prämien): nach der Buchungszeit dem Spieltag zuordnen, der damals lief. Vor dem ersten gewerteten Spieltag bleibt es die Kaufphase.
+  const gewertet = new Map<string, string[]>();
+  for (const b of gameState.seasonState.spieltagFinanzen ?? []) {
+    if (b.seasonId !== gameState.season?.id || !b.createdAt) continue;
+    (gewertet.get(b.teamId) ?? gewertet.set(b.teamId, []).get(b.teamId)!).push(b.createdAt);
+  }
+  const mitSpieltag = (teamId: string, z: KontoauszugZeile): KontoauszugZeile => {
+    if (z.matchdayId || !z.zeit || z.seasonId !== gameState.season?.id || z.phase === "saisonende" || z.art === "dauerkarten" || z.art === "startkasse") return z;
+    const davor = (gewertet.get(teamId) ?? []).filter((t) => t < z.zeit!).length;
+    const id = davor > 0 ? gameState.season.matchdayIds?.[Math.min(davor, (gameState.season.matchdayIds?.length ?? 1) - 1)] : null;
+    return id ? { ...z, matchdayId: id, phase: "saison" } : z;
+  };
   const add = (teamId: string | null | undefined, zeile: KontoauszugZeile) => {
     if (!teamId || !Number.isFinite(zeile.betrag) || zeile.betrag === 0) return;
     if (nurSaison && zeile.seasonId !== nurSaison) return;
-    (proTeam.get(teamId) ?? proTeam.set(teamId, []).get(teamId)!).push({ ...zeile, betrag: r2(zeile.betrag) });
+    (proTeam.get(teamId) ?? proTeam.set(teamId, []).get(teamId)!).push(mitSpieltag(teamId, { ...zeile, betrag: r2(zeile.betrag) }));
   };
 
   // 0) STARTKASSE: Basis-Budget + Startbudget-Staffel (inkl. Kader-Zuschlag), so wie `applyNewGameSetup` die Kasse setzt (cash = budget + aufschlag).
@@ -444,7 +460,8 @@ function rechneKontoauszuege(gameState: GameState, seasonId?: string | null): Ma
   for (const e of gameState.seasonState.sponsorEvents ?? []) {
     if (e.status !== "resolved") continue;
     add(e.teamId, {
-      seasonId: e.seasonId, matchdayId: null, phase: "saison", art: "sponsor_ereignis", quelle: "sponsorEvents",
+      // `matchday` ist der Spieltag, nach dem der Termin lag: ohne ihn stand die Zeile ohne Spieltag im Auszug.
+      seasonId: e.seasonId, matchdayId: e.seasonId === gameState.season?.id ? (gameState.season.matchdayIds?.[e.matchday - 1] ?? null) : null, phase: "saison", art: "sponsor_ereignis", quelle: "sponsorEvents",
       // Die Meldung nennt den Sponsor oft schon selbst ("Cisko Networking: Cisko Networking: ...", Spieltest 22.12.).
       text: e.message.startsWith(`${e.sponsorName}:`) ? e.message : `${e.sponsorName}: ${e.message}`, betrag: e.cashDelta, zeit: e.createdAt,
     });
@@ -458,7 +475,7 @@ function rechneKontoauszuege(gameState: GameState, seasonId?: string | null): Ma
         const raten = e.zurueck ?? 0;
         if (raten <= 0) continue;
         add(e.teamId, {
-          seasonId: e.seasonId, phase: "saison", art: "ereignis", quelle: "ereignisBuch", zeit: null,
+          seasonId: e.seasonId, phase: "saison", art: "vorschuss_rate", quelle: "ereignisBuch", zeit: null,
           // Spieltag der letzten Rate; fuer eine vergangene Saison ist er nicht mehr bekannt.
           matchdayId: e.seasonId === (gameState.seasonState.seasonId ?? gameState.season?.id) ? (gameState.season?.matchdayIds?.[e.antwort!.spieltag + raten - 2] ?? null) : null,
           text: `${e.titel}: Rückzahlung (${raten} von ${f.raten} Raten)`, betrag: r2((f.betrag * raten) / f.raten),
@@ -467,7 +484,7 @@ function rechneKontoauszuege(gameState: GameState, seasonId?: string | null): Ma
       }
       if (f.art !== "kasse") continue;
       add(e.teamId, {
-        seasonId: e.seasonId, matchdayId: e.matchdayId, phase: "saison", art: "ereignis", quelle: "ereignisBuch",
+        seasonId: e.seasonId, matchdayId: e.matchdayId, phase: "saison", art: e.katalogNr?.startsWith("MA-") ? "marketing_aktion" : "ereignis", quelle: "ereignisBuch",
         text: `${e.titel}: ${f.an}`, betrag: -f.betrag, zeit: null,
       });
     }
@@ -537,4 +554,26 @@ export function buildTeamKontoauszug(gameState: GameState, teamId: string, seaso
       teamId, zeilen: [], startkasse: 0, summeZufluss: 0, summeAbfluss: 0, saldo: 0, jeArt: {},
     }
   );
+}
+
+/**
+ * Station einer Zeile für die Anzeige (Spalte „Wann“): 0 = Kaufphase bzw. Draft (ganz am Anfang), 1..n = Spieltag, 1000 = Saisonende.
+ * Der Startkader (`kaderaufbau` an Spieltag 1) gehört zum Draft, nicht zu Spieltag 1.
+ */
+export function kontoauszugStation(z: Pick<KontoauszugZeile, "art" | "phase" | "matchdayId">, spieltagVon: (matchdayId: string) => number | null): number {
+  if (z.phase === "saisonende") return 1000;
+  if (z.phase === "kaufphase" || z.art === "startkasse" || !z.matchdayId) return 0;
+  const t = spieltagVon(z.matchdayId);
+  if (t == null || (t === 1 && z.art === "kaderaufbau")) return 0;
+  return t;
+}
+
+/** Rang jeder Zeile in der Buchungsreihenfolge (0 = älteste): Station, dann Buchungszeit, dann Reihenfolge im Ledger. */
+export function kontoauszugReihenfolge(zeilen: readonly KontoauszugZeile[], spieltagVon: (matchdayId: string) => number | null): number[] {
+  const rang = new Array<number>(zeilen.length);
+  zeilen
+    .map((z, i) => ({ i, station: kontoauszugStation(z, spieltagVon), start: z.art === "startkasse" ? 0 : 1, zeit: z.zeit ?? "" }))
+    .sort((a, b) => a.station - b.station || a.start - b.start || a.zeit.localeCompare(b.zeit) || a.i - b.i)
+    .forEach((e, platz) => (rang[e.i] = platz));
+  return rang;
 }

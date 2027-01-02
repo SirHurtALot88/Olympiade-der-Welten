@@ -19,7 +19,7 @@ import { resolveKiRuecklageFuerTeam } from "@/lib/finance/ki-ruecklage";
 import { SCHRITT_GROESSE, ausbauVorschau, offeneSchritte } from "@/lib/arena/arena-modell";
 import { fanPrognoseFaktor } from "@/lib/arena/fan-modell";
 import { arenaAktiv } from "@/lib/arena/arena-regel";
-import { holeArenaStand, istLiga1, letzteDreiSchnitt, ligaTabellenAnteil, sponsorStufen, heimspieleDerSaison } from "@/lib/arena/arena-stand";
+import { holeArenaStand, istLiga1, letzteDreiSchnitt, ligaTabellenAnteil, sponsorStufen, heimspieleDerSaison, ohneTopstar } from "@/lib/arena/arena-stand";
 import { ARENA_BEREICHE, type ArenaBereich } from "@/lib/arena/arena-typen";
 
 /** KI baut schneller (Chris, 23.11.): vorher 3 Schritte je Bereich und Saison, Amortisation hoechstens 4 Saisons, Empfehlung ab 90 %. */
@@ -71,7 +71,7 @@ export function bewerteKiArena(gameState: GameState, teamId: string): KiArenaEnt
   let frei = freiesGeldNachRuecklage(gameState, teamId);
   // Fan-Modell organisch (23.11.): die KI prognostiziert den FAN-TREND (Aenderung der Fanbasis dieser Saison, hochgerechnet; vor Spieltag 5 die der
   // Vorsaison), nicht die Auslastung. Die Fans haengen nicht am Stadion: dieselbe Prognose gilt mit und ohne Ausbau.
-  const fanFaktor = fanPrognoseFaktor({ fanbasis: stand.fanbasis, saisonStart: stand.fanStart, spieltage: stand.stand, trendVorsaison: stand.fanTrendVorsaison, saisonLaenge: gameState.season?.matchdayIds?.length || 20 });
+  const fanFaktor = fanPrognoseFaktor({ fanbasis: ohneTopstar(stand), saisonStart: stand.fanStart, spieltage: stand.stand, trendVorsaison: stand.fanTrendVorsaison, saisonLaenge: gameState.season?.matchdayIds?.length || 20 });
   const kandidaten: Array<{ b: ArenaBereich; schritte: number; bezahlt: number }> = [];
   for (const b of ARENA_BEREICHE) {
     if (stand.plaetze[b] <= 0 && b !== "loge") continue;

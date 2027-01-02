@@ -50,3 +50,11 @@ export function liesBudgetEntwurf(ort: BudgetEntwurfOrt, start: BudgetWahl, spei
     return null;
   }
 }
+
+/**
+ * Was die Seite als Tisch zeigt. Die Vereinbarung (Schritt 3) zeigt nach der Unterschrift nur, was unterschrieben ist; offene Bitten aus
+ * Schritt 2 gehören nicht dazu (02.01.: „Noch nicht“ plus „ohne Änderung akzeptieren“ zeigte Rang 3, gestempelt war Rang 1).
+ */
+export function gezeigteTischPunkte<T>(schritt: 1 | 2 | 3, unterschrieben: T | null, entwurf: T): T {
+  return schritt === 3 && unterschrieben != null ? unterschrieben : entwurf;
+}

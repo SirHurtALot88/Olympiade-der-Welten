@@ -5,8 +5,8 @@ import {
 import type { FoundationViewId } from "@/lib/foundation/foundation-view-routing";
 import { reorderGlobalTableColumns } from "@/lib/ui/global-table-layout";
 
-export const FOUNDATION_SIDEBAR_ORDER_STORAGE_KEY = "foundation-sidebar-order-v2";
-// v2 (18.12.): neue Gruppen und neue Reihenfolge; eine alte gespeicherte Ordnung würde sie überdecken.
+export const FOUNDATION_SIDEBAR_ORDER_STORAGE_KEY = "foundation-sidebar-order-v3";
+// v3 (2.1.): sechs Bereiche; eine alte gespeicherte Ordnung passt nicht mehr.
 
 export type FoundationSidebarOrderState = Partial<Record<FoundationNavGroup["id"], FoundationViewId[]>>;
 
@@ -82,4 +82,53 @@ export function saveFoundationSidebarOrder(order: FoundationSidebarOrderState): 
   }
 
   window.localStorage.setItem(FOUNDATION_SIDEBAR_ORDER_STORAGE_KEY, JSON.stringify(order));
+}
+
+/** Angeheftete Seiten (Stern), oben in der Leiste. Je Browser, also je Mitspieler. */
+export const FOUNDATION_MENUE_PINS_STORAGE_KEY = "foundation-menue-pins-v1";
+/** Je Bereich die Seite, auf der man dort zuletzt war. */
+export const FOUNDATION_MENUE_ZULETZT_STORAGE_KEY = "foundation-menue-zuletzt-v1";
+export const FOUNDATION_MENUE_PINS_MAX = 4;
+
+function liesJson<T>(key: string, sonst: T): T {
+  if (typeof window === "undefined") return sonst;
+  try {
+    const raw = window.localStorage.getItem(key);
+    return raw ? ((JSON.parse(raw) as T) ?? sonst) : sonst;
+  } catch {
+    return sonst;
+  }
+}
+
+function schreibJson(key: string, wert: unknown): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(key, JSON.stringify(wert));
+  } catch {
+    // Gesperrter Speicher: die Leiste merkt es sich dann nur bis zum Neuladen.
+  }
+}
+
+export function toggleFoundationPin(pins: FoundationViewId[], id: FoundationViewId): FoundationViewId[] {
+  if (pins.includes(id)) return pins.filter((pin) => pin !== id);
+  return [...pins, id].slice(-FOUNDATION_MENUE_PINS_MAX);
+}
+
+export function loadFoundationPins(): FoundationViewId[] {
+  const pins = liesJson<unknown>(FOUNDATION_MENUE_PINS_STORAGE_KEY, []);
+  return Array.isArray(pins) ? (pins as FoundationViewId[]).slice(-FOUNDATION_MENUE_PINS_MAX) : [];
+}
+
+export function saveFoundationPins(pins: FoundationViewId[]): void {
+  schreibJson(FOUNDATION_MENUE_PINS_STORAGE_KEY, pins);
+}
+
+export type FoundationZuletzt = Partial<Record<FoundationNavGroup["id"], FoundationViewId>>;
+
+export function loadFoundationZuletzt(): FoundationZuletzt {
+  return liesJson<FoundationZuletzt>(FOUNDATION_MENUE_ZULETZT_STORAGE_KEY, {});
+}
+
+export function saveFoundationZuletzt(zuletzt: FoundationZuletzt): void {
+  schreibJson(FOUNDATION_MENUE_ZULETZT_STORAGE_KEY, zuletzt);
 }

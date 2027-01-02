@@ -4,15 +4,16 @@
  * SAISONSTAND „Erwartet“ (30.12., Chris: „ne forecast tabelle wie sie erwartet wird“). Die Abschlusstabelle zur Fußzeile von „Dein Weg“:
  * DIESELBE Rechnung wie dort (`prognoseEnde` auf dem Spielplan-Modell), keine zweite Prognose. Reine Anzeige.
  */
-import { useMemo, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { useMemo, type CSSProperties, type KeyboardEvent } from "react";
 
 import { naechsterSort, sortiere, Spaltenkopf, TipInhalt, Tz, type Sort, type Spalte } from "@/app/foundation/bestenliste/teile";
-import { TeamWappen, zahl, type SaisonKontext, type Team } from "@/app/foundation/season-v2/saisonstand/gemeinsam";
+import { TeamWappenLink, zahl, type SaisonKontext, type Team } from "@/app/foundation/season-v2/saisonstand/gemeinsam";
 import { NamenLink } from "@/components/foundation/broadcast";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { baueSpielplanModell } from "@/lib/foundation/spielplan-modell";
 import { prognoseEnde } from "@/lib/foundation/spielplan-prognose";
 import { ligaZone, ZONEN_NAME, type LigaZone } from "@/lib/season/saisonstand-liga-modell";
+import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
 
 type Zeile = { team: Team; platz: number; heute: number; platzHeute: number; ende: number; zone: LigaZone | null };
 type ESpalte = Spalte & { aufsteigend?: boolean; wert: (z: Zeile) => string | number | null };
@@ -53,7 +54,7 @@ export default function Erwartet({
       return [{ team, platz, ende, heute, platzHeute: team.platz, zone: ligaZone(team.zeile.leagueTier, platz, ctx.modell.groesse, ctx.mitPlayoff) }];
     });
   }, [modell, ctx.liga, ctx.modell, ctx.mitPlayoff]);
-  const [sort, setSort] = useState<Sort>({ k: "platz", d: 1 });
+  const [sort, setSort] = useSeitenStand<Sort>("saisonstand:erwartet:sort", { k: "platz", d: 1 });
   const aktiv = SPALTEN.find((s) => s.k === sort.k) ?? SPALTEN[0]!;
   const zeilen = useMemo(() => sortiere(zeilenAlle, aktiv.wert, sort.d, (a, b) => a.platz - b.platz), [zeilenAlle, aktiv, sort.d]);
   const standard = aktiv.k === "platz" && sort.d === 1;
@@ -85,7 +86,7 @@ export default function Erwartet({
               <Tz className={`mi ssn-rang${z.zone ? ` ssn-z-${z.zone}` : ""}`} inhalt={z.zone ? <TipInhalt titel={`Erwartet Platz ${z.platz} · ${team.zeile.teamName}`} zeilen={[]} fuss={ZONEN_NAME[z.zone]} /> : null}>{z.platz}</Tz>
               <span className={`mi ssn-wx ${wechsel > 0 ? "hoch" : wechsel < 0 ? "runter" : "bl-leise"}`}>{wechsel === 0 ? "–" : `${wechsel > 0 ? "▲" : "▼"}${Math.abs(wechsel)}`}</span>
               <span className="li ssn-tm">
-                <TeamWappen team={team} />
+                <TeamWappenLink team={team} />
                 <NamenLink als="span" className="ssn-name" onOpen={() => ctx.onOpenTeam(team.id)} titel={`${team.zeile.teamName} · Teamprofil öffnen`} testId="ssm-erwartet-team-name">{team.zeile.teamName}</NamenLink>
                 {team.zeile.isSelected ? <span className="ssn-mk du" title="Dein Team">Du</span> : null}
               </span>

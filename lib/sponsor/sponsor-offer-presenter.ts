@@ -143,7 +143,7 @@ const BONUS_OBJECTIVE_META: Record<string, { detail: string; difficulty: Sponsor
   momentum_series: { detail: "Mehrere starke Spieltage im oberen Ligadrittel liefern (Gesamtzahl, nicht am Stück)", difficulty: "mittel" },
   discipline_dominance: { detail: "Großen Kaderanteil in den Disziplin-Spitzenrängen stellen", difficulty: "mittel" },
   // axis_ascension wird gesondert behandelt (axisKey/axisLabel aus targetValue).
-  fan_cult_player: { detail: "Einen Spieler an die Spitze seiner Marktwert-Klasse bringen (MVS trainieren, der Wesenszug Fanliebling hilft)", difficulty: "hart" },
+  fan_cult_player: { detail: "Einen Spieler an die Spitze seiner Marktwert-Klasse bringen (Medaillenplätze sammeln, der Wesenszug Fanliebling hilft)", difficulty: "hart" },
   homegrown_elevation: { detail: "Ein Eigengewächs in die Bracket-Elite entwickeln", difficulty: "hart" },
   rival_humiliation: { detail: "Den Rivalen in der Abschlusstabelle hinter sich lassen", difficulty: "mittel" },
   fan_infrastructure: { detail: "Einkommens-Gebäude ausbauen (Fanshop / Arena)", difficulty: "leicht" },

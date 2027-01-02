@@ -43,7 +43,8 @@ describe("Merkliste ist ein Reiter der Scouting-Seite (22.11.)", () => {
   });
 
   it("hat in der Scouting-Unternavigation einen Reiter Merkliste und rendert dort den Host mit Props", () => {
-    expect(ROUTER).toContain('{ id: "merkliste", label: "Merkliste" }');
+    expect(ROUTER).toContain("items={scoutingReiterFuer(gameState)}");
+    expect(readFileSync(join(process.cwd(), "lib/foundation/suche-ziele.ts"), "utf8")).toContain('{ id: "merkliste", label: "Merkliste" }');
     expect(ROUTER).toContain('scoutingCenterTab === "merkliste"');
     expect(ROUTER).toContain("<FoundationMerklisteHost {...foundationMerklisteHostProps} />");
     expect(ROUTER).not.toContain('activeView === "merkliste"');

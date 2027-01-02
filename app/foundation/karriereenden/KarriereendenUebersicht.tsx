@@ -22,6 +22,7 @@ import { stufenKlasse } from "@/lib/foundation/stufen-farbe";
 
 import "./karriereenden.css";
 import VertragsEnde from "@/app/foundation/shared/VertragsEnde";
+import { SpielerLink, TeamLink } from "@/components/foundation/broadcast";
 
 export type KarriereendenUebersichtProps = {
   gameState: GameState;
@@ -68,6 +69,7 @@ function Klub({ z }: { z: KarriereendenZeile }) {
   }
   return (
     <span className="kre-klub">
+      <TeamLink id={z.teamId} als="span" className="kre-bl">
       {z.logoUrl ? (
         <OptimizedMediaImage
           src={z.logoUrl}
@@ -78,7 +80,8 @@ function Klub({ z }: { z: KarriereendenZeile }) {
       ) : (
         <span className="kre-wp" style={{ ["--a" as string]: z.klubFarbe ?? "#888" }}>{(z.klubKurz ?? "").slice(0, 3)}</span>
       )}
-      <span className="kre-tn">{z.klubName}</span>
+      </TeamLink>
+      <span className="kre-tn"><TeamLink id={z.teamId} als="span">{z.klubName}</TeamLink></span>
       {z.liga ? <span className="kre-lz">L{z.liga}</span> : null}
     </span>
   );
@@ -289,9 +292,11 @@ export default function KarriereendenUebersicht({ gameState, activeTeamId, busy,
             <div className="kre-mb" data-testid="kre-mein-team">
               <h3>
                 {eigenesTeam.logoUrl ? (
-                  <OptimizedMediaImage src={eigenesTeam.logoUrl} alt={eigenesTeam.name} className="kre-mein-logo" fallbackLabel={eigenesTeam.name.slice(0, 2)} />
+                  <TeamLink id={eigenesTeam.teamId} className="kre-bl">
+                    <OptimizedMediaImage src={eigenesTeam.logoUrl} alt={eigenesTeam.name} className="kre-mein-logo" fallbackLabel={eigenesTeam.name.slice(0, 2)} />
+                  </TeamLink>
                 ) : null}
-                {eigenesTeam.name} nach den Karriereenden
+                <TeamLink id={eigenesTeam.teamId}>{eigenesTeam.name}</TeamLink> nach den Karriereenden
                 <small>Dein Team</small>
               </h3>
               <div className="kre-zeile">
@@ -337,11 +342,13 @@ export default function KarriereendenUebersicht({ gameState, activeTeamId, busy,
                       <td className="kre-l">
                         <span className="kre-nm">
                           {z.portraitUrl ? (
-                            <OptimizedMediaImage src={z.portraitUrl} alt={z.name} className="kre-ph" fallbackLabel={z.name.slice(0, 1).toUpperCase()} />
+                            <SpielerLink id={z.playerId} als="span" className="kre-bl">
+                              <OptimizedMediaImage src={z.portraitUrl} alt={z.name} className="kre-ph" fallbackLabel={z.name.slice(0, 1).toUpperCase()} />
+                            </SpielerLink>
                           ) : (
                             <span className="kre-ph" />
                           )}
-                          <b title={z.name}>{z.name}</b>
+                          <b title={z.name}><SpielerLink id={z.playerId} als="span">{z.name}</SpielerLink></b>
                           <KlassenFarbTag className={z.className} mitAchse={false} />
                         </span>
                       </td>
@@ -378,11 +385,13 @@ export default function KarriereendenUebersicht({ gameState, activeTeamId, busy,
                       <td className="kre-l">
                         <span className="kre-nm">
                           {z.portraitUrl ? (
-                            <OptimizedMediaImage src={z.portraitUrl} alt={z.name} className="kre-ph" fallbackLabel={z.name.slice(0, 1).toUpperCase()} />
+                            <SpielerLink id={z.playerId} als="span" className="kre-bl">
+                              <OptimizedMediaImage src={z.portraitUrl} alt={z.name} className="kre-ph" fallbackLabel={z.name.slice(0, 1).toUpperCase()} />
+                            </SpielerLink>
                           ) : (
                             <span className="kre-ph" />
                           )}
-                          <b title={z.name}>{z.name}</b>
+                          <b title={z.name}><SpielerLink id={z.playerId} als="span">{z.name}</SpielerLink></b>
                           <KlassenFarbTag className={z.className} mitAchse={false} />
                         </span>
                       </td>
@@ -408,12 +417,14 @@ export default function KarriereendenUebersicht({ gameState, activeTeamId, busy,
               <div className="kre-karte">
                 <div className="kre-kk">
                   {aktiv.portraitUrl ? (
-                    <GrossesPortraet url={aktiv.portraitUrl} name={aktiv.name} className={`kre-gross ${aktiv.ende ? "kre-grau" : ""}`} ersatzKlasse="kre-gross" />
+                    <SpielerLink id={aktiv.playerId} className="kre-bl">
+                      <GrossesPortraet url={aktiv.portraitUrl} name={aktiv.name} className={`kre-gross ${aktiv.ende ? "kre-grau" : ""}`} ersatzKlasse="kre-gross" />
+                    </SpielerLink>
                   ) : (
                     <span className="kre-gross" />
                   )}
                   <div>
-                    <h3>{aktiv.name}</h3>
+                    <h3><SpielerLink id={aktiv.playerId}>{aktiv.name}</SpielerLink></h3>
                     <div className="kre-meta">
                       <KlassenFarbTag className={aktiv.className} mitAchse={false} />
                       <span><b>{aktiv.race ?? "–"}</b> · {aktiv.alter} Jahre · Leben {aktiv.leben}</span>

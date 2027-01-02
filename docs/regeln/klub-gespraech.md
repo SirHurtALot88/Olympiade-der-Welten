@@ -49,3 +49,35 @@ Verärgerung, wenn ein „Nicht bieten“ bekannt wird, Bündnis. Leihe, KI-Abma
 ## Code
 
 `lib/klub/klub-gespraech.ts` (Server), `klub-handel-{lesen,bewertung,abschluss,folgen}.ts`, `app/api/klub/gespraech/`, `app/foundation/verhandlung/KlubGespraech.tsx`.
+
+## Anzeige je Posten (S1, Chris 02.01.)
+
+Jeder Posten zeigt **ganze Punkte** (grob 1 Punkt = 1 C), eine Farbe (grün, gelb) und einen kurzen Grund; nie Nachkommastellen, sonst
+verrät der Bericht den Marktwert. Gilt sofort, auch in laufenden Spielen.
+
+**Chris, 02.01.:** „bringt ihnen wenig und dann trotzdem 2 punkte??? die würd ich ganz raus lassen und eher 2-3 geben für nen spieler
+an dem die wirklich doll interese haben weil dafür geht scouting ja schnell gneug das könnten sie selber dann ja auch machen“
+
+- **Posten ohne Nutzen gibt es nicht** (nicht eingeklappt, nicht annehmbar). Bericht, Vorkaufsrecht und Nicht bieten nur zu Spielern,
+  die der Empfänger will. Nur unter Menschen entscheidet der Mitspieler selbst.
+- **Bericht an einen KI-Klub:** Wunschziel 3 Punkte, „interessiert“ 2, Spitze seines nächsten Gegners 1.
+- Rechnung: `berichtNutzen` (`klub-handel-bewertung.ts`), Anzeige `klub-gespraech-punkte.ts`, `klub-wille.ts`.
+
+### Regel `klubNutzen` (Stempel `seasonState.klubNutzen`, nur neue Spiele; Rückweg `OLY_KLUB_NUTZEN=alt`)
+
+Die KI liest die Berichte aus Klubgesprächen bei der Formkarten-Wahl.
+
+## Regel `klubPaket` (S2, Chris 02.01.; Stempel `seasonState.klubPaket`, nur neue Spiele; Rückweg `OLY_KLUB_PAKET=alt`)
+
+- **Schützenhilfe:** am Tisch verspricht ein Klub, an einem der nächsten 6 Spieltage seine beste freie Pluskarte gegen den Rivalen des anderen
+  zu legen (Rivalität, Feindschaft oder Tabellennachbar). Höchstens ein Versprechen je Klub und Spieltag. Die KI und eine delegierte
+  Aufstellung legen die Karte selbst; ein Mensch bekommt am Spieltag eine Postfach-Warnung. Abgerechnet wird nach der Wertung: ohne Karte dieses
+  Wertes auf der Seite mit dem Rivalen ist es ein Wortbruch. Code `lib/klub/klub-schuetzenhilfe.ts`.
+- **Leihe im Paket:** liegt neben der Leihe noch etwas auf dem Tisch, fällt die Bargebühr weg und zählt als Wert in der Waage (Verleiher:
+  Mindestgebühr, Ausleiher: Listenpreis). Gehaltsanteil 60 % und bis Saisonende bleiben fest. Eine Leihe allein kostet wie bisher.
+- **Tausch** läuft über den Transfertisch (Knopf am Gespräch), Spieler liegen nicht im Paket.
+- **Gefallen:** klein (1 Punkt) deckt Bericht, Vortritt („Nicht bieten“) oder Leihe; groß (3 Punkte) deckt Schützenhilfe, eine Rate später oder
+  einen günstigen Kredit (0,3 Nachlass auf den Banksatz, ohne Charakterfrage). „Nicht abwerben“ und Vorkaufsrecht deckt ein Gefallen nicht mehr.
+- Alle Zahlen ungemessene Startwerte.
+
+**Grund an der Leihe (02.01.):** Der genannte Platz rechnet fremde Spieler nur mit dem eigenen Scouting-Wissen (Spannen-Mitte, „wohl“ bei Unsicherheit, sonst „Könnte helfen“; `lib/klub/klub-leihe-grund.ts`). Ob die Leihe angeboten wird, rechnet der Klub echt. Die Punkte richten sich nach der Leihgebühr (Hover).

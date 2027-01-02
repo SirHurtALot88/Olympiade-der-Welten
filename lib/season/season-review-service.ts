@@ -12,6 +12,8 @@ import {
   type TeamSeasonObjectiveSettlement,
 } from "@/lib/board/team-season-objectives-service";
 import { buildPlayerRatingContractMap } from "@/lib/foundation/player-rating-contract";
+import { ruhmRangwert, saisonMedaillenPunkte } from "@/lib/foundation/medaillen-punkte-saison";
+import { mvsErsatzFuer } from "@/lib/resolve/mvs-ersatz";
 import { buildPlayerSeasonPerformanceMap } from "@/lib/foundation/player-season-performance";
 import {
   buildMostImprovedRows,
@@ -22,6 +24,10 @@ import { ligaDerSaisonVon } from "@/lib/season/liga-raenge";
 import { isLeagueSplitActive } from "@/lib/season/league-split";
 import { resolveProjectedRankWithTiePolicy } from "@/lib/standings/standings-tiebreaker-policy";
 import { transfersBisSaisonAbschluss } from "@/lib/season/saison-abschluss-zeit";
+
+/** Die Auszeichnungen für die Anzeige: ohne die nach MVS vergebene Krone alter Spiele. */
+export const sichtbareAwards = <T extends { source?: string | null }>(awards: readonly T[]): T[] =>
+  awards.filter((award) => award.source !== "player-rating-contract.mvs");
 
 export type SeasonReviewAward = {
   awardId: string;
@@ -291,6 +297,14 @@ function sortiereValueKaeufe(kaeufe: readonly TransferHistoryEntry[]) {
     .sort((left, right) => right.marketValue / Math.max(1, right.fee) - left.marketValue / Math.max(1, left.fee));
 }
 
+/** Wer hat Medaillenpunkte, der Beste zuerst (bei Gleichstand die Saison-PP). */
+function saisonMedaillenRangfolge(gameState: GameState, ratings: ReturnType<typeof buildPlayerRatingContractMap>) {
+  return [...saisonMedaillenPunkte(gameState)]
+    .map(([playerId, punkte]) => ({ playerId, punkte, wert: ruhmRangwert(punkte, ratings.get(playerId)?.ppsSeason) }))
+    .filter((entry) => entry.punkte > 0)
+    .sort((left, right) => right.wert - left.wert);
+}
+
 /**
  * ZWISCHENSTAND DER RUECKBLICK-AUSZEICHNUNGEN (22.12., Reiter „Awards“ im Spielerprofil): dieselben Quellen und Sortierungen wie
  * `buildSeasonReview`, aber als volle Rangfolge der Spieler-IDs, der Erste zuerst. Dazu der Platz jedes Teams in seiner Liga
@@ -302,10 +316,7 @@ export function rueckblickRangfolgen(gameState: GameState) {
     .filter(([, p]) => isFiniteNumber(p.totalPoints) && p.totalPoints > 0)
     .sort((left, right) => right[1].totalPoints! - left[1].totalPoints!)
     .map(([id]) => id);
-  const mvs = [...buildPlayerRatingContractMap(gameState).values()]
-    .filter((entry) => entry.sourceStatus.mvs === "ready" && entry.mvs != null)
-    .sort((left, right) => (right.mvs ?? 0) - (left.mvs ?? 0))
-    .map((entry) => entry.playerId);
+  const medaillen = saisonMedaillenRangfolge(gameState, buildPlayerRatingContractMap(gameState)).map((entry) => entry.playerId);
   const resultIds = getSeasonMatchdayResultIds(gameState);
   const auftritte = (gameState.seasonState.playerDisciplinePerformances ?? [])
     .filter((entry) => resultIds.has(entry.matchdayResultId))
@@ -316,7 +327,7 @@ export function rueckblickRangfolgen(gameState: GameState) {
   );
   return {
     player_of_the_season: performances,
-    mvs_king: mvs,
+    mvs_king: medaillen,
     discipline_monster: spielerJeAward(auftritte),
     best_transfer: spielerJeAward(kaeufe),
     tabelle: new Map(buildFinalTable(gameState).map((zeile) => [zeile.id, zeile.rank ?? null] as const)),
@@ -588,7 +599,22 @@ export function buildSeasonReview(gameState: GameState): SeasonReview {
       source: topPlayers[0].source,
     }));
   }
-  if (mvsLeader) {
+  // Regel `mvsErsatz` (nur neue Spiele): die Krone geht an die meisten Medaillenpunkte. Alte Spiele vergeben sie weiter nach MVS
+  // (die Prägung liest sie), gezeigt wird sie dort nicht mehr (`sichtbareAwards`).
+  const medaillenLeader = mvsErsatzFuer(gameState) === "neu" ? saisonMedaillenRangfolge(gameState, playerRatings)[0] ?? null : null;
+  if (medaillenLeader) {
+    awards.push(makeAward({
+      awardId: "mvs_king",
+      label: "Medaillen-Krone",
+      category: "player",
+      winnerType: "player",
+      winnerId: medaillenLeader.playerId,
+      winnerName: playerLabel(playersById.get(medaillenLeader.playerId)),
+      value: medaillenLeader.punkte,
+      reason: `${zahlDe(medaillenLeader.punkte)} Medaillenpunkte`,
+      source: "medaillen-punkte",
+    }));
+  } else if (mvsLeader && mvsErsatzFuer(gameState) === "alt") {
     awards.push(makeAward({
       awardId: "mvs_king",
       label: "MVS-Krone",
