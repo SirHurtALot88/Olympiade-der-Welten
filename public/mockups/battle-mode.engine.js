@@ -83166,6 +83166,7 @@ function hypot(...werte) {
       gesamt:gesamt.map((x,k)=>({n:x.n,seite:x.seite,platz:k+1,zeit:bahnRealSek(x.sim),ab:bahnRealSek(x.sim-bestG),vorher:altRang?altRang.get(x.id)||null:null})),
       modus:zfRfModus(),
       ...(zfRfSolo()?{punkte:lauf.map(u=>({n:u.n,seite:u.seite,punkte:zfRfSoloPunkte.get(zfRfSchluessel(u))||0,id:u.id,ges:zfSrAn()?zfRfVorher.get(zfRfSchluessel(u))||0:0})).sort((a,b)=>b.punkte-a.punkte||a.ges-b.ges||a.id-b.id).map((x,k)=>({n:x.n,seite:x.seite,platz:k+1,punkte:x.punkte}))}:{}),
+      ...(zfRoAn()&&!zfRfSolo()?{punkte:lauf.map(u=>({n:u.n,seite:u.seite,punkte:zfRoZ.punkte.get(zfRfSchluessel(u))||0,id:u.id,ges:zfRfVorher.get(zfRfSchluessel(u))||0})).sort((a,b)=>b.punkte-a.punkte||a.ges-b.ges||a.id-b.id).map((x,k)=>({n:x.n,seite:x.seite,platz:k+1,punkte:x.punkte}))}:{}),
       naechste:null};
   }
   // Der Block `rundfahrt` im Anzeige-Stand (zfAnzeigeStand in 64-06): Etappe x von 3, die drei Etappen, "offen" vor der ersten Zeit, Etappensieger, die laufende Tafel.
@@ -83194,7 +83195,7 @@ function hypot(...werte) {
     // ETAPPENPUNKTE-SPALTE (02.01., nur Anzeige): Punkte je Etappe, aus denen die Summe rfPunkte besteht (laufende Etappe: Rest zur Summe; null = noch keine).
     if(solo){ for(const e of eintraege){ const u=LAEUFER.find(x=>x.id===e.id); if(!u)continue; const k=zfRfSchluessel(u), jetzt=e.rfPunkte!=null&&e.art!=="wartet"?e.rfPunkte-(zfRfSoloPunkte.get(k)||0):null;
       e.etPunkte=[0,1,2].map(i=>i<idx?((zfRfEtappenZeit[i]&&zfRfEtappenZeit[i].pkt&&zfRfEtappenZeit[i].pkt.get(k))||0):i===idx?jetzt:null); } }
-    if(zfRoAn()){ for(const e of eintraege){ const u=LAEUFER.find(x=>x.id===e.id); if(u)e.rfPunkte=zfRoPunkte(u); } }
+    if(zfRoAn()){ for(const e of eintraege){ const u=LAEUFER.find(x=>x.id===e.id); if(!u)continue; const k=zfRfSchluessel(u); e.rfPunkte=zfRoPunkte(u); const jetzt=e.art!=="wartet"?e.rfPunkte-(zfRoZ.punkte.get(k)||0):null; e.etPunkte=[0,1,2].map(i=>i<idx?((zfRoZ.etappen[i]&&zfRoZ.etappen[i][k])||0):i===idx?jetzt:null); } }
     return {etappe:idx+1,von:N,modus:zfRfModus(),...(zfRoAn()?{etappenpunkte:zfRoTeam(),gleichNachZeit:true}:{}),...(solo&&zfSrAn()?{gleichNachZeit:true}:{}),...(solo&&!zfSrAn()&&zfRfSatz[N-1].art==="zeitfahren"?{punkteNachZieleinlauf:true}:{}),
       satz:zfRfSatz.map((e,i)=>({...zfRfEtappenInfo(i),stufe:i<idx?"fertig":i===idx?(fertigAlle?"fertig":"laeuft"):"offen"})),
       offen:keinePlaetze, sieger,

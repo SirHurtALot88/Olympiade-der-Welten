@@ -86,9 +86,9 @@ type TabellenProps = {
   zusatz?: ReactNode;
 };
 
-function Zelle({ v, kursiv, gleich, titel }: { v: string; kursiv?: boolean; gleich?: string; titel?: string }) {
+function Zelle({ v, kursiv, gleich }: { v: string; kursiv?: boolean; gleich?: string }) {
   return (
-    <span className={`t ${kursiv ? "k" : ""}`} title={gleich ? `Zeitgleich mit ${gleich}` : titel}>
+    <span className={`t ${kursiv ? "k" : ""}`} title={gleich ? `Zeitgleich mit ${gleich}` : undefined}>
       {v}
       {gleich ? <i className="zgl" aria-label="zeitgleich">=</i> : null}
     </span>
@@ -125,7 +125,7 @@ export function ZfGesamtTabelle({ zf, teamName, teamKurz, portrait, impact, ende
       case "zt": return r.zeit ?? 1e9;
       case "ze": return r.zumErsten ?? 1e9;
       case "zv": return r.zumVorder ?? 1e9;
-      case "pu": return rf?.etappenpunkte ? (r.rfPunkte ?? 0) : r.punkte;
+      case "pu": return r.punkte;
       case "ep": return r.rfPunkte ?? -1;
       case "im": return impact(r.n, r.seite) ?? -1;
       default: return r.platz ?? 1e9;
@@ -142,7 +142,8 @@ export function ZfGesamtTabelle({ zf, teamName, teamKurz, portrait, impact, ende
       {sort.k === k ? (sort.dir > 0 ? " ▲" : " ▼") : ""}
     </span>
   );
-  const solo = rf?.modus === "solo";
+  // Etappenpunkte-Spalte auch im Team-Rennen mit Rollen (rennRollen): dort entscheiden die Punkte, nicht der Zeitabstand
+  const solo = rf?.modus === "solo" || !!rf?.etappenpunkte;
   // Solo-Wertung: statt "Zum Vordermann" (Zeitabstand, ordnet hier nichts) die Etappenpunkte als Rechnung; Reihenfolge = Summe dieser Punkte
   const spalten = `calc(2.2*var(--r)) minmax(0,1.9fr) calc(3.6*var(--r)) calc(4*var(--r)) repeat(2,calc(${solo ? 4.4 : 5}*var(--r))) calc(5.6*var(--r)) ${solo ? "calc(6.4*var(--r)) calc(5*var(--r))" : "calc(5*var(--r)) calc(5.4*var(--r))"} calc(4.6*var(--r)) calc(3.6*var(--r))`;
   const bester = (k: number) => zf.mpBest[k]?.zeit ?? null;
@@ -186,7 +187,7 @@ export function ZfGesamtTabelle({ zf, teamName, teamKurz, portrait, impact, ende
         ) : null}
         <Zelle v={r.zumErsten == null ? "–" : r.zumErsten === 0 ? "–" : mitVorzeichen(r.zumErsten)} />
         {solo ? null : <Zelle v={r.zumVorder == null ? "" : mitVorzeichen(r.zumVorder)} />}
-        <Zelle v={`${r.platz ? "" : "~"}${de1(rf?.etappenpunkte ? (r.rfPunkte ?? 0) : r.punkte)}`} kursiv={hoch || !r.platz} titel={rf?.etappenpunkte ? `Etappenpunkte (zählen fürs Team). Spielerpunkte: ${de1(r.punkte)}` : undefined} />
+        <Zelle v={`${r.platz ? "" : "~"}${de1(r.punkte)}`} kursiv={hoch || !r.platz} />
         <Zelle v={imp == null ? "–" : de1(imp)} />
       </div>
     );
@@ -223,7 +224,7 @@ export function ZfGesamtTabelle({ zf, teamName, teamKurz, portrait, impact, ende
         {solo ? kopf("ep", "Etappenpkt.", -1) : null}
         {kopf("ze", "Zum Ersten")}
         {solo ? null : kopf("zv", "Zum Vordermann")}
-        {kopf("pu", rf?.etappenpunkte ? "Etp.-Punkte" : "Punkte", -1)}
+        {kopf("pu", rf?.etappenpunkte ? "Spielerpkt." : "Punkte", -1)}
         {kopf("im", "Impact", -1)}
       </div>
       <div className="zt-liste">{reihe.map(zeile)}</div>
@@ -232,7 +233,7 @@ export function ZfGesamtTabelle({ zf, teamName, teamKurz, portrait, impact, ende
           <div key={s} className={`zt-team ${s ? "g" : ""}`}>
             <b>{teamName[s]}</b>
             <strong className="t">{de1(zf.seiten[s])}</strong>
-            <span className="t">= {summe(s).map((r) => de1(r.punkte)).join(" + ")}</span>
+            <span className="t" title={rf?.etappenpunkte ? "Etappenpunkte der Fahrer" : undefined}>= {summe(s).map((r) => (rf?.etappenpunkte ? r.rfPunkte ?? 0 : r.punkte)).sort((a, b) => b - a).map((v) => (rf?.etappenpunkte ? String(v) : de1(v))).join(" + ")}{rf?.etappenpunkte ? " Etappenpunkte" : ""}</span>
           </div>
         ))}
       </div>
