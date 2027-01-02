@@ -112,3 +112,19 @@ describe("Zeitfahren: Einbruch-Szene", () => {
     expect(E.merken(neu, l(0), 0, 0, 3, 0)).toBe(true);
   });
 });
+
+describe("Zeitfahren: keine Einblendung mit \"undefined\"", () => {
+  // chaNamenZahl ist eine 32-Bit-Pruefsumme und darf negativ sein: "-7 % 3" ergibt -1, also kein Satz.
+  it("Einbruch-Zeile ist bei jeder Namenszahl ein ganzer Satz", () => {
+    for (let wahl = -50; wahl <= 50; wahl++) {
+      E.neueEtappe();
+      const R = E.rennen() as unknown as { einbruch: { t: string } | null; gemeldet: Set<number> };
+      R.einbruch = null;
+      R.gemeldet.clear();
+      E.merken(R as never, { id: 1, n: "Tollim KS", pos: 0.5 } as never, 0, 10, 5, wahl);
+      const t = (R.einbruch as { t: string } | null)?.t;
+      expect(t).toBeDefined();
+      expect(t).not.toContain("undefined");
+    }
+  });
+});
