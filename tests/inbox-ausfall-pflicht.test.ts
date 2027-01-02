@@ -165,8 +165,8 @@ describe("alter Eintrag „Verletzter Spieler“: rot nur, wenn der Verletzte in
   };
   const alt = (gs: GameState) => baue(gs).find((item) => item.source === "player_health_injury" && item.playerId === "p-verletzt");
 
-  it("ohne Einsatzliste bleibt er kritisch wie bisher", () => {
-    expect(alt(aelter())?.severity).toBe("critical");
+  it("ohne Einsatzliste hält die Karte nicht auf (die fehlende Liste meldet sich selbst)", () => {
+    expect(alt(aelter())?.severity).toBe("info");
   });
   it("Verletzter in der Einsatzliste: kritisch; Einsatzliste ohne ihn: Info", () => {
     const mit = aelter();
@@ -182,6 +182,16 @@ describe("alter Eintrag „Verletzter Spieler“: rot nur, wenn der Verletzte in
     gs.seasonState.lineupDrafts = [entwurf("p-verletzt")] as never;
     gs.seasonState.matchdayResults = [...gs.seasonState.matchdayResults!, { id: "r3", seasonId: "s", matchdayId: "s-md-3", status: "preview_applied" }] as never;
     expect(alt(gs)?.severity).toBe("info");
+  });
+
+  it("Karriereende: Titel sagt es, ohne Rückkehr (01.01.)", () => {
+    const gs = aelter();
+    gs.seasonState.karriereBuch = {
+      seasonId: "s",
+      entscheidungen: [{ playerId: "p-verletzt", ende: true, verletzung: { matchdayId: "s-md-1" } }],
+    } as never;
+    expect(alt(gs)?.title).toMatch(/^Karriereende: /);
+    expect(alt(gs)?.description).not.toMatch(/bis Spieltag|fällt aus/);
   });
 
   it("neue Verletzung steht nur einmal im Postfach (23.12.)", () => {
