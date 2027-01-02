@@ -310,7 +310,10 @@ export function KlubGespraechFenster({ gegenTeamId, sende, onZu, onTransfertisch
 
   const folgen = [
     ...(kredit && (a.kredit?.folge || a.kredit?.fehler) ? [{ schluessel: "kredit", folge: (a.kredit.folge ?? a.kredit.fehler)! }] : []),
-    ...[...gewaehlt("gebe"), ...gewaehlt("bekomme")].flatMap((k) => (k.folge ? [{ schluessel: k.schluessel, folge: k.folge }] : [])),
+    ...[...gewaehlt("gebe"), ...gewaehlt("bekomme")].flatMap((k) => {
+      const folge = k.folgePaket && !nurLeihe ? k.folgePaket : k.folge;
+      return folge ? [{ schluessel: k.schluessel, folge }] : [];
+    }),
   ];
   const spruch = hinweis && antwort?.fehlt ? antwort.fehlt : gesendet ? "Liegt jetzt in der Klub-Akte der Gegenseite." : a.spruch;
   const kurz = a.partner.manager.split(" ")[0];

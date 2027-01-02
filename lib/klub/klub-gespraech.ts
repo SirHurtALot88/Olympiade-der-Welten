@@ -58,7 +58,7 @@ const KANDIDATEN_MAX = 8;
 
 export type Vorschlag = { gebe: GespraechPosten[]; bekomme: GespraechPosten[] };
 
-export type Karte = { posten: GespraechPosten; schluessel: string; titel: string; unter: string; folge: string | null; wert?: PostenPunkte | null; /** Darf neben einem Kredit liegen. */ zugabe?: boolean };
+export type Karte = { posten: GespraechPosten; schluessel: string; titel: string; unter: string; folge: string | null; wert?: PostenPunkte | null; /** Darf neben einem Kredit liegen. */ zugabe?: boolean; /** Statt `folge`, wenn neben der Leihe noch etwas liegt. */ folgePaket?: string };
 
 export type GespraechAnsicht = {
   partner: { teamId: string; name: string; manager: string; bild: string | null; logo: string | null; stufe: string; mensch: boolean };
@@ -132,7 +132,7 @@ function folgeSatz(gameState: GameState, ich: string, gegen: string, p: Gespraec
     case "leihe": {
       const kosten = leiheKosten(gameState, leiheAusPosten(spalte === "gebe" ? ich : gegen, spalte === "gebe" ? gegen : ich, p));
       const wer = spielerName(gameState, p.playerId);
-      return `${spalte === "gebe" ? `${wer} spielt für ${name}. Du bekommst ${geldText(kosten.gebuehr)} Leihgebühr` : `${wer} spielt für dich. Du zahlst ${geldText(kosten.gebuehr)} Leihgebühr`}. Kaufoption und andere Bedingungen: Knopf „Leihe“ in der Klub-Akte.${klubPaketAktivFuer(gameState) ? " Liegt noch etwas daneben, entfällt die Gebühr: sie steckt im Paket." : ""}`;
+      return `${spalte === "gebe" ? `${wer} spielt für ${name}. Du bekommst ${geldText(kosten.gebuehr)} Leihgebühr` : `${wer} spielt für dich. Du zahlst ${geldText(kosten.gebuehr)} Leihgebühr`}. Kaufoption und andere Bedingungen: Knopf „Leihe“ in der Klub-Akte.`;
     }
     case "schuetzenhilfe": {
       const tag = (gameState.season.matchdayIds ?? []).indexOf(p.matchdayId) + 1;
@@ -151,7 +151,11 @@ function folgeSatz(gameState: GameState, ich: string, gegen: string, p: Gespraec
 
 function karte(gameState: GameState, ich: string, gegen: string, posten: GespraechPosten, spalte: "gebe" | "bekomme", unter?: string): Karte {
   const t = postenText(gameState, posten);
-  return { posten, schluessel: postenSchluessel(posten), titel: t.titel, unter: unter ?? t.unter, folge: folgeSatz(gameState, ich, gegen, posten, spalte) };
+  const folgePaket =
+    posten.art === "leihe" && klubPaketAktivFuer(gameState)
+      ? `${spalte === "gebe" ? `${spielerName(gameState, posten.playerId)} spielt für ${teamName(gameState, gegen)}` : `${spielerName(gameState, posten.playerId)} spielt für dich`}, ohne Leihgebühr: sie steckt im Paket. Das Gehalt teilt ihr (${Math.round(posten.gehaltsAnteil * 100)} % beim Ausleiher).`
+      : undefined;
+  return { posten, schluessel: postenSchluessel(posten), titel: t.titel, unter: unter ?? t.unter, folge: folgeSatz(gameState, ich, gegen, posten, spalte), ...(folgePaket ? { folgePaket } : {}) };
 }
 
 const nachWert = (gameState: GameState, ids: string[]) => [...ids].sort((a, b) => marktwertFuerId(gameState, b) - marktwertFuerId(gameState, a));
