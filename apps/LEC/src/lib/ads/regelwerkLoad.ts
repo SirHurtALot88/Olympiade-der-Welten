@@ -150,6 +150,7 @@ export async function ladeRegelArtikel(prisma: PrismaClient, now: Date = new Dat
         daysSinceSale: tageSeitVerkaufVonZeile({ lastSoldAt: a.lastSoldAt ? a.lastSoldAt.toISOString() : null, windows: a.windows as never }, now),
         listedDays: a.listedDays ?? null,
         inTest: inTest.has(a.articleId),
+        packQty: a.packQty ?? 1,
       },
     });
   }
@@ -164,7 +165,7 @@ export async function ladeGrundgroesse(prisma: PrismaClient): Promise<Grundgroes
   return grundgroesseAus(row?.value);
 }
 
-export async function loadRegelwerk(prisma: PrismaClient, now: Date = new Date()): Promise<RegelwerkStand> {
+export async function loadRegelwerk(prisma: PrismaClient, now: Date = new Date(), opts: { vorziehen?: boolean } = {}): Promise<RegelwerkStand> {
   const heute = dayKey(now.toISOString());
   const [{ artikel, history }, grundgroesse] = await Promise.all([ladeRegelArtikel(prisma, now), ladeGrundgroesse(prisma)]);
   const byId = new Map(artikel.map((a) => [a.articleId, a]));
@@ -240,7 +241,7 @@ export async function loadRegelwerk(prisma: PrismaClient, now: Date = new Date()
   laufende.sort((a, b) => b.tag.localeCompare(a.tag) || a.name.localeCompare(b.name, "de"));
 
   // ---- Runde ----
-  const runde = planeRunde(heute, artikel, history, { bremse, bewertungen, grundgroesse });
+  const runde = planeRunde(heute, artikel, history, { bremse, bewertungen, grundgroesse, vorziehen: opts.vorziehen });
   const charge = chargeFuer(runde.rundenDatum);
   const schonUebernommen = (await prisma.adRate.count({ where: { batch: charge } })) > 0;
 
@@ -322,8 +323,8 @@ export type RundeErgebnis = { ok: true; batch: string; count: number } | { ok: f
  * „Runde übernehmen“: rechnet die Runde neu (nicht vom Browser übernommen) und schreibt alle Änderungen als eine Charge `runde-JJJJ-MM-TT`
  * (nur `AdRate`, nichts bei eBay). Nur an einem Montag ab `REGELWERK_AB`, je Runde einmal; zurücknehmbar über „Letzte Übernahme zurücknehmen“.
  */
-export async function uebernehmeRunde(prisma: PrismaClient, now: Date = new Date()): Promise<RundeErgebnis> {
-  const stand = await loadRegelwerk(prisma, now);
+export async function uebernehmeRunde(prisma: PrismaClient, now: Date = new Date(), opts: { vorziehen?: boolean } = {}): Promise<RundeErgebnis> {
+  const stand = await loadRegelwerk(prisma, now, opts);
   if (stand.vorschau) {
     const d = stand.rundenDatum;
     return { ok: false, status: 409, fehler: `Runden gibt es nur montags ab ${stand.ab.slice(8, 10)}.${stand.ab.slice(5, 7)}.${stand.ab.slice(0, 4)}; die nächste ist am ${d.slice(8, 10)}.${d.slice(5, 7)}.${d.slice(0, 4)}. Bis dahin ist es eine Vorschau.` };

@@ -16,6 +16,7 @@ import {
   type Bewertung,
   type WocheZahlen,
   ladenhueterDeckel,
+  tageOhneVerkauf,
 } from "./regelwerk";
 import type { RateEntry } from "./rates";
 
@@ -86,10 +87,10 @@ describe("Zielspanne", () => {
     const z = zielspanne(art({ price: 4.99, dbBeforeAds: 0.5, organicSold: 1, adSold: 9 }));
     expect(z.obergrenze).toBe(3.5);
     expect(z).toMatchObject({ min: 3.5, max: 3.5, margeTraegt: false });
-    const l = zielspanne(art({ price: 4.99, dbBeforeAds: 0.5, organicSold: 0, adSold: 0, daysSinceSale: 400 }));
+    const l = zielspanne(art({ price: 9.99, dbBeforeAds: 0.5, organicSold: 0, adSold: 0, daysSinceSale: 400 }));
     // Ladenhüter (Chris 12.12./31.12.2026): ohne Deckel beim DB; über 365 Tage 15–20 %, über 180 Tage 13–15 %.
     expect(l).toMatchObject({ stufe: "ladenhueter", obergrenze: 20, min: 15, max: 20, margeTraegt: true });
-    const l2 = zielspanne(art({ price: 4.99, dbBeforeAds: 0.5, organicSold: 0, adSold: 0, daysSinceSale: 300 }));
+    const l2 = zielspanne(art({ price: 9.99, dbBeforeAds: 0.5, organicSold: 0, adSold: 0, daysSinceSale: 300 }));
     expect(l2).toMatchObject({ obergrenze: 15, min: 13, max: 15 });
   });
   it("ohne eBay-Zahlen keine Einstufung", () => {
@@ -148,6 +149,18 @@ describe("Runde: Schritte", () => {
     expect([d(150, 20), d(150, 200), d(150, 400)]).toEqual([8, 8, 8]);
     expect(d(null, null)).toBe(13);
   });
+  const d2 = (preis: number | null, tage: number | null) => ladenhueterDeckel(preis, tage);
+  it("Tage ohne Verkauf: das spätere von letztem Verkauf und Einstellen zählt", () => {
+    expect(tageOhneVerkauf({ daysSinceSale: 2091, listedDays: 4 })).toBe(4);
+    expect(tageOhneVerkauf({ daysSinceSale: 30, listedDays: 400 })).toBe(30);
+    expect(zielspanne(art({ organicSold: 0, adSold: 0, daysSinceSale: 2091, listedDays: 4, price: 4.99, dbBeforeAds: 1 })).stufe).not.toBe("ladenhueter");
+  });
+  it("günstige Karte unter 5 € ab 90 Tagen ohne Verkauf: Ziel 20 % (Chris 02.01.2027)", () => {
+    expect([d2(4.99, 60), d2(4.99, 91), d2(4.99, 200), d2(5.99, 91)]).toEqual([13, 20, 20, 13]);
+    const z = zielspanne(art({ organicSold: 0, adSold: 0, daysSinceSale: null, listedDays: 100, price: 4.99, dbBeforeAds: 1 }));
+    expect(z).toMatchObject({ stufe: "ladenhueter", min: 20, max: 20 });
+    expect(zielspanne(art({ organicSold: 0, adSold: 0, daysSinceSale: null, listedDays: 100, price: 6.99, dbBeforeAds: 3 })).stufe).not.toBe("ladenhueter");
+  });
   it("teure Karte (ab 30 €), schwach: Runde hebt höchstens bis 9 % an; günstige bis in die Spanne", () => {
     const schwach = (price: number) => art({ organicSold: 0, adSold: 0, organicImpressions: 0, adImpressions: 0, lowQuartileImpressions: 5, daysSinceSale: 40, listedDays: 60, price, dbBeforeAds: price * 0.6 });
     const teuer = planeRunde("2026-12-14", [schwach(45)], verlaufOf(entry({ rate: 5, since: "2026-10-01" }))).vorschlaege[0];
@@ -185,7 +198,7 @@ describe("Runde: Schritte", () => {
     const eng = art({ organicSold: 0, adSold: 0, daysSinceSale: 300, price: 4.99, dbBeforeAds: 0.5 });
     expect(planeRunde("2026-12-14", [eng], verlaufOf(entry({ rate: 3, since: "2026-10-01" }))).vorschlaege[0]).toMatchObject({ aktion: "anheben", neuerSatz: 8 });
     // Schwach (kein Ladenhüter), Marge trägt es nicht: halten
-    const schwach = art({ organicSold: 0, adSold: 0, daysSinceSale: 100, price: 4.99, dbBeforeAds: 0.5, organicImpressions: 0, adImpressions: 0 });
+    const schwach = art({ organicSold: 0, adSold: 0, daysSinceSale: 60, price: 4.99, dbBeforeAds: 0.5, organicImpressions: 0, adImpressions: 0 });
     const re = planeRunde("2026-12-14", [schwach], verlaufOf(entry({ rate: 3, since: "2026-10-01" }))).vorschlaege[0];
     expect(re.aktion).toBe("halten");
     expect(re.grund).toContain("Marge");

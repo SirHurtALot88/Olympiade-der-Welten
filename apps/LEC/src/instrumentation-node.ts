@@ -17,6 +17,7 @@ import { runAdsSyncIfDue } from "./lib/ebay/adsSync";
 import { runAngeboteAbgleichIfDue } from "./lib/ebay/angeboteAbgleich";
 import { runWeekSyncIfDue } from "./lib/ads/weekSync";
 import { runAnzeigenAutomatikIfDue } from "./lib/ads/anzeigenAutomatik";
+import { runTrashRegelIfDue } from "./lib/ads/trashRegel";
 import { spartestAutostart } from "./lib/experiments/spartest";
 import { applyEndedFromStoredReport } from "./lib/traffic/endedApply";
 import { rankingJobs } from "./lib/ranking/widget";
@@ -29,6 +30,7 @@ import { repariereHaengende } from "./lib/einstellen/entwuerfe";
 import { starteSpeicherTakt } from "./lib/speicher/verlauf";
 import { starteLadezeitMessung } from "./lib/speicher/ladezeiten";
 import { erkenneErstattungen } from "./lib/orders/erstattungDb";
+import { autoLauf } from "./lib/verkaeufe/autoLauf";
 
 const HOUR_MS = 60 * 60 * 1000;
 
@@ -147,6 +149,29 @@ if (process.env.NODE_ENV === "production") {
       });
     }
   }, 5 * 60_000);
+  // Umsatz und Verkaufskosten des laufenden Monats (bis gestern) von eBay in „eBay Verkäufe“ (Chris 02.01.2027), jeden Morgen um 6 Uhr Berliner Zeit;
+  // in den ersten 7 Tagen auch der Vormonat noch einmal (eBay bucht nach). Handwerte bleiben unberührt.
+  let verkaeufeAutoDay: string | null = startLaufTag(new Date(), 6);
+  setInterval(() => {
+    const d = dailyRunDue(new Date(), verkaeufeAutoDay, 6);
+    if (d.due) {
+      verkaeufeAutoDay = d.day;
+      void protokolliere(prisma, "ebay-verkaeufe-auto", () => autoLauf(prisma), {
+        nichtsGetan: (r) => r.monate.length === 0,
+        ergebnis: (r) => r.monate.map((m) => `${m.monat}: ${m.b.toFixed(0)} € Umsatz, ${m.c.toFixed(0)} € Kosten bis ${m.standBis}`).join("; "),
+      });
+    }
+  }, 5 * 60_000);
+  // Nach einem Start ohne bisherigen Lauf (oder länger als 20 Stunden her) einmal nachholen.
+  setTimeout(() => {
+    void import("./lib/verkaeufe/autoLauf").then(async ({ ladeAutoDaten }) => {
+      const daten = await ladeAutoDaten(prisma);
+      const neuester = Object.values(daten).map((a) => a.at).sort().pop();
+      if (!neuester || Date.now() - Date.parse(neuester) > 20 * HOUR_MS) {
+        await protokolliere(prisma, "ebay-verkaeufe-auto", () => autoLauf(prisma), { nichtsGetan: (r) => r.monate.length === 0 });
+      }
+    }).catch(() => undefined);
+  }, 3 * 60_000);
   // Morgenbericht "LEC heute" (Paket P3): ein kurzer Takt prüft, ob die eingestellte Stunde läuft und heute noch kein Bericht war.
   setInterval(
     () => void protokolliere(prisma, "morgenbericht", () => runMorningReport(prisma), { nichtsGetan: (r) => !r.ran, ergebnis: (r) => `${r.entries} Einträge${r.pushed ? ", Meldung gesendet" : ""}` }),
@@ -194,6 +219,15 @@ if (process.env.NODE_ENV === "production") {
         nichtsGetan: (r) => r === null,
         fehlerAus: (r) => (r && r.zaehler.fehler > 0 ? `${r.zaehler.fehler} Angebote mit Fehler beim Setzen` : null),
         ergebnis: (r) => (r ? `${r.zaehler.gesetzt + r.zaehler.aktualisiert + r.zaehler.verschoben} Sätze gesetzt, ${r.zaehler.unveraendert} unverändert` : null),
+      }),
+    HOUR_MS
+  );
+  // Trash-Regel (Chris 02.01.2027): günstige Karten ohne Verkauf nachts auf 3,99 €; stündlich prüfen, ob etwas fällig ist (2 bis 5 Uhr, einmal je Tag, Schalter an).
+  setInterval(
+    () => void protokolliere(prisma, "trash-regel", () => runTrashRegelIfDue(prisma), {
+        nichtsGetan: (r) => r === null || (r.gesenkt.length === 0 && r.fehler.length === 0),
+        fehlerAus: (r) => (r && r.fehler.length > 0 ? `${r.fehler.length} Karten nicht gesenkt: ${r.fehler[0].meldung}` : null),
+        ergebnis: (r) => (r ? `${r.gesenkt.length} Karten auf 3,99 € gesenkt` : null),
       }),
     HOUR_MS
   );
