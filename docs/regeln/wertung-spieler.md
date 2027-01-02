@@ -293,6 +293,14 @@ Chris, 22.12.: „der ist ja genauso gestreckt wie der aktuelle Stärke wert als
 
 Neue Spiele behalten die Attribute aus der Datenbank; auf 1 bis 100 gestreckt wird nur die angezeigte Stärke. Die Streckung der Attribute selbst (Chris, 21.12.) gibt es nur noch mit `OLY_ATTRIBUT_SKALA=gestreckt` (Stempel `attributSkala`); schon gestreckt angelegte Spiele bleiben so. Alles Weitere: `docs/regeln/attribut-skala.md`.
 
+## MVS ist weg (Chris, 02.01.)
+
+Chris, 02.01.: „Ich denke beim MVS eigentlich hauptsächlich an die Brackets und die Angebote und das ist ja jetzt überholt. Für die Brackets ist es theoretisch noch relevant gewesen … Von mir aus kann er weg.“
+
+- **Anzeige (alle Spiele):** der MVS steht nirgends mehr. Die Liga-Bestenliste zeigt an seiner Stelle Medaillenpunkte. Alte, nach MVS vergebene Kronen bleiben gespeichert und werden nicht mehr gezeigt.
+- **Nur neue Spiele** (Stempel `seasonState.mvsErsatz`, `lib/resolve/mvs-ersatz.ts`, Rückweg `OLY_MVS_ERSATZ=alt`): Geld und KI lesen die PP (die internen Felder `mvs`/`mvsRank` werden aus den PP gefüllt, Betrag über `PP_BETRAG_FAKTOR`); Held der Marktwert-Klasse (Fans, Sponsor-Ziele) und die Medaillen-Krone gehen nach Medaillenpunkten, bei Gleichstand PP.
+- Laufende Spielstände rechnen weiter wie unten beschrieben.
+
 ## MVS über beide Ligen (Chris, 22.12.)
 
 Chris, 22.12.: „Jetzt wird ja der MVS über alle von unseren Ligen gemessen, also Liga 1 und 2 … Das heißt, es sind viel mehr Spieler drin.“ und „mach wirklich von Platz 1 mit 20 Punkten erstmal stärker abfallen und dann abflachen, so eine Kurve draus, dass man endet bei Platz 50 mit 0,5.“

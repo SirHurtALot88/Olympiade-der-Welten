@@ -12,6 +12,7 @@
  * KI-Zuschläge, Gehaltsvergleich), lesen ihn mit `MVS_BETRAG_FAKTOR` auf die alte Größenordnung gebracht (`mvsBetrag`).
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { stempleMvsErsatz } from "@/lib/resolve/mvs-ersatz";
 import { definiereRegelStempel, type RegelStempel, type RegelStempelQuelle, type RegelWechsel } from "@/lib/resolve/regel-stempel-kern";
 import { teamAnzahlFuer } from "@/lib/season/league-split";
 
@@ -86,7 +87,7 @@ function schreibe<T extends Pick<GameState, "seasonState" | "season">>(gameState
 /** LADE-MIGRATION, SAISONWECHSEL und SPIELTAG: führt den Wert fort, schaltet nie von `alt` auf `neu`. Rein und idempotent. */
 export function stempleMvsSkala<T extends Pick<GameState, "seasonState" | "season"> & { scenarioMeta?: { gameMode?: string | null } | null }>(gameState: T): T {
   if (!gameState?.seasonState) return gameState;
-  return schreibe(gameState, mvsSkalaStempelNachLaden(gameState as Quelle), istMvsSkalaSpiel(gameState as Quelle));
+  return stempleMvsErsatz(schreibe(gameState, mvsSkalaStempelNachLaden(gameState as Quelle), istMvsSkalaSpiel(gameState as Quelle)));
 }
 
 /** NEUES SPIEL (einziger Weg nach `neu`): stempelt ab Saison 1 mit dem Schalter des Servers. Rein und idempotent. */

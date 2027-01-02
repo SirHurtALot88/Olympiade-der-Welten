@@ -62,7 +62,6 @@ export type OwnTeamLeaderboardFootprint = {
 const SEASON_BEST_CATEGORY_CONFIG: Array<{ id: string; label: string; tone: NlTone }> = [
   { id: "pps", label: "Bester PP-Wert", tone: "good" },
   { id: "ovr", label: "Bestes OVR", tone: "accent" },
-  { id: "mvs", label: "Bester Marktwert-Score", tone: "warn" },
 ];
 
 export type TeamSquadMarketValueRow = {

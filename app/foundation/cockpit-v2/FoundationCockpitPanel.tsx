@@ -4,6 +4,7 @@ import type * as React from "react";
 import { memo, useMemo } from "react";
 import type { CSSProperties, Dispatch, SetStateAction } from "react";
 
+import { sichtbareAwards } from "@/lib/season/season-review-service";
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { getTeamLogoModel } from "@/lib/data/mediaAssets";
 import type {
@@ -3017,7 +3018,7 @@ function FoundationCockpitPanelComponent(props: FoundationCockpitPanelProps) {
                             </div>
                           </div>
                           <div className="season-review-awards">
-                            {seasonTransitionFeed.seasonReview.awards.slice(0, 8).map((award) => (
+                            {sichtbareAwards(seasonTransitionFeed.seasonReview.awards).slice(0, 8).map((award) => (
                               <div className="season-review-award-card" key={`review-award-${award.awardId}`}>
                                 <span>{award.label}</span>
                                 <strong>

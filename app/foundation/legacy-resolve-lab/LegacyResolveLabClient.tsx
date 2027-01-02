@@ -371,7 +371,7 @@ export default function LegacyResolveLabClient({
       mvsRank: null,
       mvsDelta: null,
       mvsDeltaSourceLabel: null,
-      mvsSourceLabel: "Keine belegte MVS-Quelle",
+      mvsSourceLabel: "Keine belegte Leistungsquelle",
       marketValue: player.marketValue,
       marketValueSource: player.marketValue == null ? "missing_source" : "preview_catalog",
       salary: player.salary,

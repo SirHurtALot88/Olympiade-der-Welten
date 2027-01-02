@@ -792,6 +792,7 @@ services:
       OLY_GELDVERLEIHER: ${OLY_GELDVERLEIHER:-}
       # mvs-skala (lib/resolve/mvs-skala.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_MVS_SKALA: ${OLY_MVS_SKALA:-}
+      OLY_MVS_ERSATZ: ${OLY_MVS_ERSATZ:-}
       # ausland-beste-freie (lib/resolve/ausland-beste-freie.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_AUSLAND_BESTE_FREIE: ${OLY_AUSLAND_BESTE_FREIE:-}
       # ki-markt-liste (lib/resolve/ki-markt-liste.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.

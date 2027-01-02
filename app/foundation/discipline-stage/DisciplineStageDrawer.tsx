@@ -569,11 +569,10 @@ function PlayerBody({
         ) : null}
       </Section>
 
-      {/* Kopfzahlen: OVR (groß, --accent), PP, MVS */}
+      {/* Kopfzahlen: OVR (groß, --accent), PP */}
       <div style={{ display: "flex", gap: 6 }}>
         <HeadlineTile label="OVR" value={ovr != null ? fmt1(ovr) : "–"} rank={leagueRankLabel(ovrRank)} role="primary" big />
         <HeadlineTile label="PP" value={pps != null ? fmt1(pps) : "–"} rank={leagueRankLabel(ppsRank)} />
-        <HeadlineTile label="MVS" value={mvs != null ? fmt1(mvs) : "–"} rank={mvs != null ? leagueRankLabel(mvsRank) : null} />
       </div>
 
       {/* Achsen (feste Töne, nie team-eingefärbt) */}

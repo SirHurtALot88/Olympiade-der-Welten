@@ -45,8 +45,8 @@ describe("Team-Seite: Karten", () => {
     expect(modern).toMatch(/vkSichtbar: eigenesTeam/);
   });
 
-  it("MVS (nur noch in der Liste, 27.12.), PP und Achsenwerte laufen über die gemeinsamen Formatierer", () => {
-    expect(modern).toContain("formatMvsKarte(s.mvs)");
+  it("PP und Achsenwerte laufen über die gemeinsamen Formatierer", () => {
+    expect(modern).not.toContain("MVS");
     expect(modern).toContain("formatPpKarte(s.pps)");
     expect(modern).toContain("formatAchsenWert(werte[a])");
   });

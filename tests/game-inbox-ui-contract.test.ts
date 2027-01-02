@@ -120,7 +120,6 @@ describe("game inbox UI contract", () => {
 
     expect(encyclopediaSource).toContain("GAME_ENCYCLOPEDIA_ENTRIES");
     expect(encyclopediaSource).toContain('term: "OVR"');
-    expect(encyclopediaSource).toContain('term: "MVS"');
     expect(encyclopediaSource).toContain('term: "PPs"');
     expect(termSource).toContain('foundation:open-game-term');
     expect(foundationSource).toContain("openEncyclopediaEntry");

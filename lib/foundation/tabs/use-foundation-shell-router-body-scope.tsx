@@ -1,5 +1,6 @@
 "use client";
 import { istAuslandKlubId } from "@/lib/market/ausland-direktkauf";
+import { saisonMedaillenPunkte } from "@/lib/foundation/medaillen-punkte-saison";
 import { uebernimmServerVersion } from "@/lib/foundation/server-version";
 import { merkeKlubAkteWahl } from "@/lib/foundation/klub-akte-ruf";
 import { angebotGrundText } from "@/lib/market/angebot-lesen";
@@ -8972,7 +8973,6 @@ export function useFoundationShellRouterBodyScope({
       { id: "race", label: "Rasse", dataKey: "race", defaultWidth: 120, minWidth: 96 },
       { id: "pps", label: "PPs", dataKey: "pps", defaultWidth: 96, minWidth: 78 },
       { id: "ovr", label: "OVR", dataKey: "ovr", defaultWidth: 96, minWidth: 78 },
-      { id: "mvs", label: "MVS", dataKey: "mvs", defaultWidth: 96, minWidth: 78 },
       { id: "mw", label: "MW", dataKey: "mw", defaultWidth: 120, minWidth: 100 },
       { id: "salary", label: "Gehalt", dataKey: "salary", defaultWidth: 120, minWidth: 100 },
       { id: "contract", label: "Vertrag", dataKey: "contract", defaultWidth: 96, minWidth: 80 },
@@ -12045,6 +12045,7 @@ export function useFoundationShellRouterBodyScope({
         .map((row, index) => ({ ...row, rank: index + 1 }));
     }
 
+    const medaillenPunkte = saisonMedaillenPunkte(gameState);
     const rosterByPlayerId = new Map(gameState.rosters.map((roster) => [roster.playerId, roster] as const));
 
     return gameState.players
@@ -12077,6 +12078,7 @@ export function useFoundationShellRouterBodyScope({
           ovr: rating?.ovrNormalized ?? null,
           ovrRank: rating?.ovrRank ?? null,
           mvs: rating?.mvs ?? null,
+          medaillenPunkte: medaillenPunkte.get(player.id) ?? null,
           marketValue,
           bracket: getTransfermarktBracket(marketValue),
           ppPow:
@@ -13009,7 +13011,6 @@ export function useFoundationShellRouterBodyScope({
     const watchReasons = watchPick
       ? [
           watchPick.item.ovr != null ? `OVR ${formatWholeNumber(watchPick.item.ovr)}` : null,
-          watchPick.item.mvs != null ? `MVS ${formatPpsValue(watchPick.item.mvs)}` : null,
           watchPick.item.marketValue != null ? formatTransfermarktCurrency(watchPick.item.marketValue) : null,
         ].filter((entry): entry is string => Boolean(entry)).slice(0, 3)
       : ["Kandidaten merken"];
