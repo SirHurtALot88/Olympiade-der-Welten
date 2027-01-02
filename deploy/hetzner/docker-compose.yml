@@ -621,6 +621,7 @@ services:
       # attribut-skala (lib/resolve/attribut-skala.ts, docs/regeln/attribut-skala.md): leer = neue Spiele mit echten Attributen, "gestreckt" = gestreckte Skala (nur NEUE Spiele).
       OLY_ATTRIBUT_SKALA: ${OLY_ATTRIBUT_SKALA:-}
       OLY_ATTRIBUT_VERTEILUNG: ${OLY_ATTRIBUT_VERTEILUNG:-}
+      OLY_START_RANG: ${OLY_START_RANG:-}
       # Matrix-Stand (docs/regeln/matrix-stand.md): leer = neue Spiele mit max30; tdm-power, speed-tdm oder alt = Rueckweg fuer neue Spiele.
       OLY_MATRIX_STAND: ${OLY_MATRIX_STAND:-}
       # marktwert-aufschlag (lib/resolve/marktwert-aufschlag.ts, nur NEUE Spiele): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag, "alt-sofort" = Notbremse.

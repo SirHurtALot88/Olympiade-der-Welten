@@ -15,3 +15,7 @@ Beim Anlegen eines Spiels, über Spielerliste plus freigeschaltete Werkstatt-Fig
 - Persönlichkeit: gerechnete Werte aus den alten Attributen, gestreckt (oben mal 1,2, unten je Wert 1,2 bis 1,9), als `Player.persoenlichkeitVersatz`. Festgelegte Zahlen bleiben. Die Schlitzohr-Schwelle wandert mit, Hitzkopf beginnt bei Aggressivität 82 statt 80 (bleibt bei rund 10 %).
 
 Stempel `seasonState.attributVerteilung = "gleich"`. Rückweg: `OLY_ATTRIBUT_VERTEILUNG=alt` (nur beim Anlegen gelesen). Laufende Spiele ändern sich nie.
+
+## Gemeinsamer Rang beim Anlegen (`lib/werkstatt/start-rang.ts`, 02.01.)
+
+Disziplinwerte, Marktwert und Gehalt sind Rangwerte. Kommen Werkstatt-Figuren dazu (oder sind Werte verstellt), wird vor der Verteilung die ganze Welt gemeinsam gerankt. Vorher waren Draftpreise und Startgehälter zu hoch und fielen am 1. Spieltag auf einen Schlag. Nur neue Spiele, Rückweg `OLY_START_RANG=alt` (nur beim Anlegen gelesen).
