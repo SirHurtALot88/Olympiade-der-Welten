@@ -13,10 +13,12 @@ const ARTEN: Array<[art: string, rang: number, muster: RegExp]> = [
   ["konflikt", 1, /^(H0|K15|K16|K07|K06|K05)/],
   ["transfer", 2, /^(T01|T02|T03|K13|K17(?!k)|Z31|Z32|Z45)/],
   ["verletzung", 3, /^(Z25|K12|Z23)/],
+  // Ansagen sind Aussagen, aber die leichtesten: erst nach den Spielern.
+  ["konflikt", 4.5, /^K09/],
   ["klub", 5, /^(K10|Z30|Z33|Z34|Z91)/],
 ];
 /** Reine Spiel- und Tabellenmeldungen: nie auf der Titelseite. */
-const NUR_SPIEL = /^(Z01|Z02|Z03|Z04|Z06|Z14|W01|K09|K17k)/;
+const NUR_SPIEL = /^(Z01|Z02|Z03|Z04|Z06|Z14|W01|K17k)/;
 
 function einordnung(m: Meldung) {
   for (const [art, rang, muster] of ARTEN) if (muster.test(m.z)) return { art, rang };
