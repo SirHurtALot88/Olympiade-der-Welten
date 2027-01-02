@@ -2,7 +2,7 @@ import type { PrismaClient } from "@prisma/client";
 import { BillbeeClient, type BillbeeConfig } from "./client";
 import { loadBillbeeConfig } from "./credentials";
 import { normalizeArticleName } from "../parsing/name";
-import { mapProduct, type MasterProduct } from "./map";
+import { mapProduct, titleOf, type MasterProduct } from "./map";
 import { pickBestMasters } from "./masters";
 import { BillbeeNotConfigured } from "./sync";
 import { applyStockChange } from "../orders/persist";
@@ -106,7 +106,7 @@ export async function reconcileStockFromBillbee(
   const rohNamen = new Set<string>();
   const rohIds = new Set<string>();
   for (const p of raw) {
-    const t = String(p.Title ?? p.Name ?? "").trim();
+    const t = titleOf(p.Title ?? p.Name);
     if (t) rohNamen.add(normalizeArticleName(t).normalized);
     if (p.Id !== undefined && p.Id !== null) rohIds.add(String(p.Id));
   }

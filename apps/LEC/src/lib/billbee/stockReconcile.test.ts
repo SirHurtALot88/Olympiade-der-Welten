@@ -69,7 +69,7 @@ describe("reconcileStockFromBillbee", () => {
     await seed();
     const alt = "Yu-Gi-Oh! ABCD-DE003 Gamma Rare NM";
     await db.prisma.article.create({ data: { packQty: 1, isCard: true, active: false, nameNormalized: normalizeArticleName(alt).normalized, nameRaw: alt, stock: 2 } });
-    const fetchFn = stamm([{ Id: 1, Title: A, StockCurrent: 2 }, { Id: 3, Title: alt, StockCurrent: 2, IsDeactivated: true }]);
+    const fetchFn = stamm([{ Id: 1, Title: A, StockCurrent: 2 }, { Id: 3, Title: [{ LanguageCode: "DE", Text: alt }], StockCurrent: 2, IsDeactivated: true }]);
     const r = await reconcileStockFromBillbee(db.prisma, { config: CONFIG, fetchFn, minGapMs: 0, sleep: async () => {} });
     expect(r.verwaistAufNull).toBe(0);
     expect((await db.prisma.article.findFirst({ where: { nameRaw: alt } }))!.stock).toBe(2);
