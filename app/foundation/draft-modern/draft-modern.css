@@ -687,3 +687,8 @@
 /* Warnung: der Pick greift die Rücklage des Vorstands an (01.01.). */
 .drf .vtr-frei .vtr-warn { flex-basis: 100%; color: var(--acht); }
 .drf .dsb-budget .dsb-ruecklage { grid-column: 1 / -1; font-size: calc(.84 * var(--u)); color: var(--acht); line-height: 1.3; }
+
+/* Hinweis der Assistentin: Vereinslose nach dem Draft (Chris, 02.01.). */
+.drf .folge.df > .drf-vhin { grid-column: 1 / -1; display: flex; align-items: center; gap: calc(.6 * var(--u)); margin-top: calc(.4 * var(--u)); font-size: calc(.86 * var(--u)); color: var(--tinte); min-width: 0; }
+.drf .drf-vhin img { width: calc(1.9 * var(--u)); height: calc(1.9 * var(--u)); border-radius: 50%; object-fit: cover; flex: none; }
+.drf .drf-vhin button { margin-left: auto; background: none; border: 0; color: var(--leise); font-size: calc(1.1 * var(--u)); cursor: pointer; }
