@@ -6439,6 +6439,8 @@ export type SeasonState = {
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** MINIDM_SCHUETZEN (02.01., lib/resolve/minidm-schuetzen.ts): Wechselliste der laufenden Saison. */
   minidmSchuetzen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** POD_KAMPFART (02.01., lib/resolve/pod-kampfart.ts): Wechselliste der laufenden Saison. */
+  podKampfart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** GEHALTS_FALLE (01.01., lib/resolve/gehalts-falle.ts): Wechselliste der laufenden Saison. */
   gehaltsFalle?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** CLIMBING_WERTUNG (01.01., lib/resolve/climbing-wertung.ts): Wechselliste der laufenden Saison. */

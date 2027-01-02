@@ -40,6 +40,7 @@ export function mitNeuenFormaten<T extends Quelle>(gameState: T): T {
       kampfRegel: { seasonId, regel: "neu" },
       arenaKern: wechsel("neu"),
       kampfartNachtrag: wechsel("neu"),
+      podKampfart: wechsel("neu"),   // 02.01.: Battlefield und Mini-DM mit Kampfart
       tdmFormat: wechsel("neu"),
       kampfLeicht: wechsel("neu"),   // 20.12.: Server-Standard OLY_KAMPF_LEICHT=neu; ohne diese Zeile zeigte die Testansicht den Knäuel mit Heiler mittendrin, den K2/K3 gerade beheben (Halt, Rückzug, Puste)
       tdmRollenAufstellung: wechsel("neu"),   // 20.12. (T2): die Testansicht zeigt die Rollen-Staffel wie ein neues Spiel mit Stempel

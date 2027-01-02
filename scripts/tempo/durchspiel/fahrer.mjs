@@ -439,7 +439,7 @@ async function handgriff(s, l) {
       if ((await b.count()) && (await b.first().isEnabled())) return tue(id, () => klick(b), 180000);
     }
   }
-  const werten = page.getByRole("button", { name: "Disziplin werten" }).filter({ visible: true });
+  const werten = page.getByRole("button", { name: /^(Disziplin|Ohne Spiel) werten$/ }).filter({ visible: true });
   if (l.url.includes("view=matchdayArena") && (await werten.count()) && (await werten.first().isEnabled())) return tue("Disziplin werten", () => klick(werten), 180000);
   if (/ERSTE TRANSFERS$/.test(l.takt) && !s.season.endsWith("-1") && !l.url.includes("view=lineup")) {
     merke(`SACKGASSE-Stelle: „Erste Transfers“ hält auf, Umweg über die Leiste (Spieltag ${s.spieltag})`);
