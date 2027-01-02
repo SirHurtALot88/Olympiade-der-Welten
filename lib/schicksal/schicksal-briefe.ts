@@ -143,7 +143,7 @@ function missernte(e: SchicksalEreignis, teamId: string, kader: Player[]): Omit<
     text,
     kacheln: [
       { label: "Dauer", wert: `Spieltag ${e.von} bis ${e.bis}` },
-      { label: "Müssen essen", wert: `${esser.length} von ${kader.length}` },
+      { label: "Esser bei Ankunft", wert: `${esser.length} von ${kader.length}` },
     ],
     optionen: [
       {

@@ -143,14 +143,20 @@ export default function AushaengeschildAnsicht({ gameState, teamId, onAktion, ka
             </div>
           ) : (
             <div className="ag-banner" data-testid="ag-offen">
-              <b>{delegiert ? "Delegiert: die KI wählt" : "Noch nicht gewählt."}</b>{" "}
-              {delegiert ? "Solange du nichts wählst, gilt die KI-Wahl" : "Ohne Wahl setzt die KI-Regel zum ersten Spieltag"}{" "}
-              <b>{ki ? (kader.get(ki)?.name ?? "") : ""}</b> (höchster Zusatzertrag fürs Team unter den besten sechs).{" "}
-              {botschafterWeg(gameState, teamId)
-                ? "Dein bisheriger Botschafter hat den Klub verlassen, du darfst neu wählen."
-                : spieltage > 0
-                  ? "Der erste Spieltag ist gespielt, die Wahl der KI gilt bis zum Saisonende."
-                  : "Du kannst bis zum ersten Spieltag überschreiben."}
+              {spieltage > 0 && !botschafterWeg(gameState, teamId) ? (
+                <>
+                  <b>Nicht gewählt.</b> Bis Saisonende gilt die KI-Wahl <b>{ki ? (kader.get(ki)?.name ?? "") : ""}</b>.
+                </>
+              ) : (
+                <>
+                  <b>{delegiert ? "Delegiert: die KI wählt" : "Noch nicht gewählt."}</b>{" "}
+                  {delegiert ? "Solange du nichts wählst, gilt die KI-Wahl" : "Ohne Wahl setzt die KI-Regel zum ersten Spieltag"}{" "}
+                  <b>{ki ? (kader.get(ki)?.name ?? "") : ""}</b> (höchster Zusatzertrag fürs Team unter den besten sechs).{" "}
+                  {botschafterWeg(gameState, teamId)
+                    ? "Dein bisheriger Botschafter hat den Klub verlassen, du darfst neu wählen."
+                    : "Du kannst bis zum ersten Spieltag überschreiben."}
+                </>
+              )}
             </div>
           )}
           <div className="ag-lupe">

@@ -81,6 +81,13 @@ export default function FoundationSidebar({
 }: FoundationSidebarProps) {
   const [navGroups, setNavGroups] = useState(FOUNDATION_NAV_GROUPS);
   const [pins, setPins] = useState<FoundationViewId[]>([]);
+  // Werkstatt ist ein Werkzeug zum Figuren-Prüfen, kein Teil des Spiels: den Punkt sieht nur, wer /werkstatt schon einmal geöffnet hat.
+  const [werkstattBekannt, setWerkstattBekannt] = useState(false);
+  useEffect(() => {
+    try {
+      setWerkstattBekannt(window.localStorage.getItem("oly:werkstatt") === "1");
+    } catch {}
+  }, []);
   const [offen, setOffen] = useState<FoundationNavGroup["id"] | null>(null);
   const [feldTop, setFeldTop] = useState(8);
   const [menueOffen, setMenueOffen] = useState(false);
@@ -353,7 +360,7 @@ export default function FoundationSidebar({
               );
             })}
             {/* Spieler-Werkstatt (26.12.): eigene Seite ohne Spielstand, deshalb ein Link statt einer Ansicht. */}
-            {group.id === "system" ? (
+            {group.id === "system" && werkstattBekannt ? (
               <li className="oly-menue-zeile">
                 <a className="foundation-sidebar-item" data-testid="foundation-werkstatt-link" href="/werkstatt" title="Neue Figuren prüfen: Ramonas Charaktere mit vollem Profil.">
                   <span className="foundation-sidebar-item-label">Werkstatt</span>

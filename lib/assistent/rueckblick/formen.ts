@@ -378,14 +378,14 @@ export const BOGEN = {
 /** „Seit dem letzten Mal“: nur Ereignisse, keine Leistungsurteile. */
 export type SeitBogen = { tage: number; siege: number; vor: number | null; jetzt: number | null };
 const tageWort = (n: number) => (n === 0 ? "Kein neuer Spieltag" : n === 1 ? "Ein Spieltag" : `${gross(wort(n))} Spieltage`);
-const siegWort = (n: number) => (n === 0 ? "kein Sieg" : n === 1 ? "ein Sieg" : `${wort(n)} Siege`);
+const siegWort = (n: number) => (n === 0 ? "kein Disziplinsieg" : n === 1 ? "ein Disziplinsieg" : `${wort(n)} Disziplinsiege`);
 const wohin = (f: SeitBogen) =>
   f.jetzt == null ? "die Tabelle ist noch offen" : f.vor == null ? `ihr steht auf Platz ${f.jetzt}` : f.vor === f.jetzt ? `ihr haltet Platz ${f.jetzt}` : `ihr seid von Platz ${f.vor} auf Platz ${f.jetzt} ${f.jetzt < f.vor ? "geklettert" : "gerutscht"}`;
 export const SEIT_BOGEN: Form<SeitBogen>[] = [
   (f) => s`${tageWort(f.tage)}, ${siegWort(f.siege)}, und ${wohin(f)}.`,
   (f) => s`Kurz gesagt: ${tageWort(f.tage)}, ${siegWort(f.siege)}, ${wohin(f)}.`,
   (f) => s`Das Neueste: ${tageWort(f.tage)}, ${siegWort(f.siege)}, und ${wohin(f)}.`,
-  (f) => s`${tageWort(f.tage)} weiter, ${siegWort(f.siege)} im Gepäck, und ${wohin(f)}.`,
+  (f) => s`${tageWort(f.tage)} weiter, ${siegWort(f.siege)}, und ${wohin(f)}.`,
   (f) => s`Seitdem: ${tageWort(f.tage)}, ${siegWort(f.siege)}, ${wohin(f)}.`,
   (f) => s`${tageWort(f.tage)} und ${siegWort(f.siege)} später: ${wohin(f)}.`,
 ];
@@ -395,7 +395,7 @@ const dazu = (f: SeitSpiele) => {
     f.pleiten ? (f.pleiten === 1 ? "eine Niederlage" : `${wort(f.pleiten)} Niederlagen`) : null,
     f.remis ? (f.remis === 1 ? "ein Unentschieden" : `${wort(f.remis)} Unentschieden`) : null,
   ].filter(Boolean);
-  return teile.length ? ` Dazu ${teile.join(" und ")}.` : "";
+  return teile.length ? ` Außerdem ${teile.join(" und ")}.` : "";
 };
 const paare = (f: SeitSpiele, gut: string, schlecht: string): Stueck[] => [
   ...(f.schoenster ? s`${gut}: ${f.schoenster}` : []),

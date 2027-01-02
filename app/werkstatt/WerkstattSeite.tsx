@@ -192,6 +192,12 @@ export function WerkstattSeite() {
       setFehler(grund instanceof Error ? grund.message : "laden_fehlgeschlagen");
     }
   }, []);
+  // Merken, damit das Spielmenü den Weg hierher wieder zeigt (`FoundationSidebar`).
+  useEffect(() => {
+    try {
+      window.localStorage.setItem("oly:werkstatt", "1");
+    } catch {}
+  }, []);
   useEffect(() => {
     void laden();
   }, [laden]);

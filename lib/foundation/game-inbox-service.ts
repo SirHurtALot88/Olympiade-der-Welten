@@ -1,4 +1,5 @@
 import { gebaeudeWerte, kurzmeldung } from "@/lib/text/kurzmeldung";
+import { kalenderHaltStand } from "@/lib/season/kalender-halt";
 import { sponsorWartetAufDraft } from "@/lib/resolve/sponsor-nach-draft";
 import { istFrischVerlaengert } from "@/lib/market/verlaengert-sperre";
 import { verletzungsQuoteWirksam } from "@/lib/resolve/verletzungs-quote";
@@ -761,7 +762,10 @@ function buildTeamTasks(input: BuildGameInboxInput, visibleTeamIds: Set<string>,
       hasLineup: isTeamMatchdayLineupComplete(input.gameState, team.teamId, lineupDraft),
       isSubmitted: isTeamMatchdayLineupSubmitted(lineupDraft),
     };
-    if (rosterCount > 0 && controlMode === "manual") {
+    // In Winterpause und Postseason steht kein Spieltag an: keine Aufstellung anmahnen.
+    const halt = kalenderHaltStand(input.gameState, null);
+    const ohneSpiel = halt != null && halt.woche.art !== "preseason";
+    if (rosterCount > 0 && controlMode === "manual" && !ohneSpiel) {
       const lineupSet = lineupStatus.hasLineup;
       items.push(
         createItem({
@@ -778,7 +782,9 @@ function buildTeamTasks(input: BuildGameInboxInput, visibleTeamIds: Set<string>,
           // den Ergebnis-Meldungen (`resolveMatchdayDisplayLabel`).
           description: lineupSet
             ? `${team.name}: Taktik für ${resolveMatchdayDisplayLabel(input.gameState, input.gameState.matchdayState.matchdayId)} ist gesetzt.`
-            : `${team.name}: Taktik ist noch leer.`,
+            : lineupDraft?.entries?.length
+              ? `${team.name}: In der Taktik sind noch Plätze frei.`
+              : `${team.name}: Taktik ist noch leer.`,
           targetView: "lineup",
           targetParams: { team: team.teamId },
           ctaLabel: "Taktik öffnen",
@@ -789,7 +795,7 @@ function buildTeamTasks(input: BuildGameInboxInput, visibleTeamIds: Set<string>,
     }
 
     const lineupComplete = lineupStatus.hasLineup;
-    if (rosterCount > 0 && lineupComplete && controlMode === "manual") {
+    if (rosterCount > 0 && lineupComplete && controlMode === "manual" && !ohneSpiel) {
       const lineupSubmitted = lineupStatus.isSubmitted;
       items.push(
         createItem({
@@ -814,7 +820,7 @@ function buildTeamTasks(input: BuildGameInboxInput, visibleTeamIds: Set<string>,
       );
     }
     const formCardFlow = getFormCardFlowStatus(input.gameState, team.teamId);
-    if (rosterCount > 0 && lineupComplete && controlMode === "manual") {
+    if (rosterCount > 0 && lineupComplete && controlMode === "manual" && !ohneSpiel) {
       const formCardsReady = formCardFlow.hasPool;
       items.push(
         createItem({
