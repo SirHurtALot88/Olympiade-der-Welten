@@ -105,3 +105,19 @@ describe("Tabelle „eBay Verkäufe“", () => {
     expect(logs.length).toBe(3);
   });
 });
+
+describe("Umsatzsteuer ab 2027", () => {
+  const zeile = (monat: string) => ({ monat, b: "1190", c: "119", m: null, o: null, p: null, q: null, r: null, s: null, t: null, tage: null, marge: true });
+  it("zieht die Steuer ab Januar 2027 ab, davor nicht", () => {
+    expect(berechneZeile(zeile("2026-12"), null, "2027-02-01").e).toBe(1071);
+    const r = berechneZeile(zeile("2027-01"), null, "2027-02-01");
+    expect(r.ust).toBeCloseTo(190);
+    expect(r.e).toBeCloseTo(900);
+    expect(r.g).toBeCloseTo(0.1);
+  });
+  it("nimmt den Steueranteil aus den Bestellungen, wenn vorhanden", () => {
+    const r = berechneZeile(zeile("2027-01"), null, "2027-02-01", { "2027-01": 0.1 });
+    expect(r.ust).toBeCloseTo(119);
+    expect(r.e).toBeCloseTo(971);
+  });
+});
