@@ -7,6 +7,7 @@
  * `baueSterneUebersicht` (gezeigt = gebucht). Geschrieben wird nur ueber `POST /api/sponsor/choose` (Marke, Art, Laufzeit, zweite Farbe) und
  * `POST /api/sponsor/event` (Sponsorentermin), beide hinter `authorizeServerRoomWrite`. Einheit C, gross je Saison, klein je Spieltag.
  */
+import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
 import LigaGeldKnopf from "@/app/foundation/liga-geld/LigaGeldDialog";
 import { formatPunkte } from "@/lib/standings/punkte-format";
 import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
@@ -74,7 +75,7 @@ function meldungText(message: string): string {
 
 export default function SponsorenSterne(props: SponsorenSterneProps) {
   const { gameState, teamId, teamName, u } = props;
-  const [ansicht, setAnsicht] = useState<SterneAnsicht>(props.startAnsicht ?? (u.vertrag ? "saison" : "angebote"));
+  const [ansicht, setAnsicht] = useSeitenStand<SterneAnsicht>("sponsoren:reiter", props.startAnsicht ?? (u.vertrag ? "saison" : "angebote"));
   const kiOffer = u.kiWahl?.offerId ?? u.angebote[1]?.offerId ?? u.angebote[0]?.offerId ?? null;
   const [gewaehlt, setGewaehlt] = useState<string | null>(kiOffer);
   // Vorausgewählt ist nur der Vorschlag; „Ausgewählt“ heißt es erst nach einem eigenen Klick.

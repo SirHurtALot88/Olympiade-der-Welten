@@ -50,6 +50,7 @@ import { wochenKopfDaten, WOCHEN_PHASE_NAME } from "@/lib/foundation/saison-woch
 import { kalenderFuer } from "@/lib/season/saison-kalender";
 import { offenerSaisonstartSchritt, type SaisonstartSchritt, type SaisonstartWahl } from "@/lib/foundation/saisonstart-wahlen";
 import { fordereSeitenReiterAn, hoereAufSeitenReiter } from "@/lib/foundation/seiten-reiter-anfrage";
+import { HISTORIE_REITER, TAKTIK_REITER, scoutingReiterFuer } from "@/lib/foundation/suche-ziele";
 import { sponsorWahlVorSpieltagEinsOffen } from "@/lib/foundation/game-flow-controller";
 import { sponsorNachDraftFuer } from "@/lib/resolve/sponsor-nach-draft";
 import { SCHRITT_NAME, anderesOffenesTeam, eigeneOffenText, startOffen, wartetAufText, type StartSchrittOffen } from "@/app/foundation/draft-modern/start-offen";
@@ -1781,13 +1782,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
             // Historie (Mockup 18.11.): drei Reiter im Regieband statt zwei Schienenpunkten unter Markt und Team.
             <FoundationSubNav
               className="foundation-shell-subnav"
-              items={[
-                { id: "archiv", label: "Saison-Archiv" },
-                { id: "transfers", label: "Transfers" },
-                { id: "ewig", label: "Team-Historie" },
-                { id: "rekorde", label: "Rekorde & Legenden" },
-                { id: "fotos", label: "Erinnerungsfotos" },
-              ]}
+              items={HISTORIE_REITER.map(({ id, label }) => ({ id, label }))}
               activeId={activeView === "erinnerungsfotos" ? "fotos" : activeView === "seasonArchive" ? "archiv" : activeView === "allTimeTable" ? "ewig" : activeView === "recordsLegends" ? "rekorde" : "transfers"}
               onSelect={(id) =>
                 setFoundationView(
@@ -1800,10 +1795,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
           ) : activeView === "lineup" || activeView === "lineupV2" ? (
             <FoundationSubNav
               className="foundation-shell-subnav"
-              items={[
-                { id: "lineup", label: "Taktik" },
-                { id: "formBilanz", label: "Form-Bilanz" },
-              ]}
+              items={TAKTIK_REITER}
               activeId={lineupDraftBoardView}
               onSelect={(id) => {
                 const nextView = id === "formBilanz" ? "formBilanz" : "lineup";
@@ -1825,20 +1817,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
             <FoundationSubNav
               tasten
               className="foundation-shell-subnav"
-              // Neue Spiele mit Scout-Kraft (22.12.): der Scout-Plan ersetzt Übersicht, Aufträge und Report.
-              items={
-                scoutKraftAktivFuer(gameState)
-                  ? [
-                      { id: "overview", label: "Scout-Plan" },
-                      { id: "merkliste", label: "Merkliste" },
-                    ]
-                  : [
-                      { id: "overview", label: "Übersicht" },
-                      ...(scoutAuftraegeAktivFuer(gameState) ? [{ id: "auftraege", label: "Aufträge" }] : []),
-                      { id: "reports", label: "Scouting Report" },
-                      { id: "merkliste", label: "Merkliste" },
-                    ]
-              }
+              items={scoutingReiterFuer(gameState)}
               activeId={scoutKraftAktivFuer(gameState) && scoutingCenterTab !== "merkliste" ? "overview" : scoutingCenterTab}
               onSelect={(id) => {
                 setScoutingCenterTab(id as typeof scoutingCenterTab);
@@ -2110,9 +2089,9 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
             }
           }}
         >
-          <section className="foundation-command-palette" role="dialog" aria-modal="true" aria-label="Foundation Schnellzugriff">
+          <section className="foundation-command-palette" role="dialog" aria-modal="true" aria-label="Suche">
             <div className="foundation-command-search">
-              <span className="foundation-command-kicker">Schnellzugriff</span>
+              <span className="foundation-command-kicker">Suche</span>
               <input
                 ref={commandSearchInputRef}
                 className="input"
@@ -2125,7 +2104,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                     runFoundationCommand(visibleFoundationCommandItems[0]);
                   }
                 }}
-                placeholder="Ansicht, Team, Spieler, Aktion oder Begriff suchen"
+                placeholder="Seite, Reiter, Spieler, Klub oder Begriff suchen"
               />
             </div>
             <div className="foundation-command-list">
@@ -2146,7 +2125,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
               {visibleFoundationCommandItems.length === 0 ? (
                 <div className="foundation-command-empty">
                   <strong>Kein Treffer</strong>
-                  <span>Suchbegriff kuerzen oder direkt einen Tab nutzen.</span>
+                  <span>Suchbegriff kürzen oder über das Menü gehen.</span>
                 </div>
               ) : null}
             </div>

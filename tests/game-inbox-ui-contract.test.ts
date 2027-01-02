@@ -69,11 +69,11 @@ describe("game inbox UI contract", () => {
     expect(source).toContain('section: "Spieler"');
     expect(source).toContain("openPlayerDrawerById(player.id");
     expect(source).toContain("openTeamDrawerById(team.teamId)");
-    expect(source).toContain("Ansicht, Team, Spieler, Aktion oder Begriff suchen");
+    expect(source).toContain("Seite, Reiter, Spieler, Klub oder Begriff suchen");
     expect(source).toContain('section: "Lexikon"');
     expect(source).toContain('data-testid="foundation-encyclopedia"');
     expect(source).toContain('window.addEventListener("foundation:open-game-term"');
-    expect(source).toContain('command.section === "Lexikon" ? 1000 : 0');
+    expect(source).toContain("ART_RANG[command.section]");
     expect(officeSource).toContain('data-testid="foundation-hq-gm-story"');
     expect(source).toContain("resolveFoundationPanelScrollTarget");
     expect(source).toContain("FoundationSponsorsPanel");
@@ -83,7 +83,6 @@ describe("game inbox UI contract", () => {
     ).toContain("team-sponsor-choice");
     expect(pageModuleHelpersSource).toContain("team-board-objectives");
     expect(source).toContain("marketFocusPlayerId");
-    expect(source).toContain("exactLabelMatch");
     expect(source).toContain("handleHumanLineupSaved");
     expect(source).toContain("reloadLiveSeasonState");
     expect(source).toContain('item.itemId.startsWith("lineup_missing:")');
@@ -94,8 +93,7 @@ describe("game inbox UI contract", () => {
       readFileSync(join(root, "components/foundation/FoundationTableUi.tsx"), "utf8"),
     ).toContain("Alle anzeigen");
     expect(source).toContain("ColumnVisibilityManager");
-    expect(source).toContain('label: "Entscheidungen"');
-    expect(source).toContain('label: "Chronik"');
+    expect(source).toContain("baueSucheZiele(");
     expect(source).toContain("activeTeamDecisionInboxItems");
     expect(source).toContain("filterInboxItemsByMode");
     expect(

@@ -127,7 +127,7 @@ export type FoundationCommandItem = {
   id: string;
   label: string;
   detail: string;
-  section: "Flow" | "Ansicht" | "Team" | "Spieler" | "Aktion" | "Lexikon";
+  section: "Flow" | "Seite" | "Reiter" | "Team" | "Spieler" | "Aktion" | "Lexikon";
   keywords: string;
   tone?: "ready" | "warning" | "blocked";
   run: () => void;
