@@ -67,13 +67,23 @@ Tutorial: Der Satz „Der erste Auftrag ist gratis, jeder weitere kostet je Spie
 „fehlt hier nicht noch die Scout Note von 1+ bis 6? wo aber natürlcih auch preis leistung etc berücksichtigt werden?“ und „stats >100 zu zeigen
 ist auch unseriös weil mehr als 100 ja nicht geht in einer diszi“.
 
-- **Note** (`lib/scouting/scout-plan-note.ts`, Spalte in der Mappe, groß im Spielerbericht), seit 02.01. fester Maßstab je Klub: Stärke bis 45,
-  Nutzen im eigenen Kader bis 30, Zukunft bis 15, Kabine bis 10 Punkte, Abzug ab 32; feste Schwellen (`SCOUT_NOTE_SCHWELLEN`), nie ein Rang
-  innerhalb der Mappe. Der Preis zählt nicht mit, er steht daneben („Bezahlbar“). 1+ nur ab 50 % Wissen, Fit ab 0 und mit drei klar
-  verbesserten Disziplinen. Gemiedene Rasse höchstens eine 5, unter 20 % Wissen keine Note. Unter der Note steht der Grund.
-  Chris, 02.01.: „es gibt natürlich nur wenig Spieler, die wirklich mal eine 1 haben. Also es soll jetzt nicht sein, dass einfach nur der Best
-  Guess direkt eine 1+ kriegt und der Schlechteste hat eine 6. […] dass auch mal Spieler die Chance hat, eine 1+ für ein Team zu bekommen.
-  Das muss ja dann auch begründet sein.“
+- **Note** (`lib/scouting/scout-plan-note.ts`, Spalte in der Mappe, groß im Spielerbericht, Draft-Brett), seit 02.01. **Nutzen für DIESES Team**.
+  Chris, 02.01. 19:01: „nicht ist der Spieler insgesamt geil, sondern wie gut passt der in dein Team. […] der kann irgendwas besonders gut, hat ein
+  krasses Potenzial oder hat wirklich eine gute Breite, in der er uns in mehreren Disziplinen hilft. […] Nicht so ein absolutes Scoring, dass dann
+  plötzlich immer nur die teuersten Spieler da oben sind. […] Preis-Leistung, auch ein Faktor […] Und dann soll es auch wirklich mal ein paar Leute
+  geben, die eine 1 haben. Und je stärker dein Team ja schon ist, desto weniger wird es wahrscheinlich geben.“
+  - Vier Wege, gemessen am eigenen Kader: **Lücke** (hebt uns in schwachen Disziplinen um Ligaplätze), **Spitze** (weit besser als unsere Nummer 1),
+    **Breite** (über unserem Startplatz in vielen Disziplinen), **Zukunft** (Potenzial über unseren Leistungsträgern, bis 25 Jahre). Der stärkste
+    Weg zählt bis rund 78 Punkte, die anderen zusammen höchstens 16: ein Weg allein reicht für eine 1.
+  - **Preis** ±10 nach Preis-Leistung (Gehalt und Ablöse, ablösefrei zählt als 0), dazu bis −30, wenn Gehalt oder Ablöse mehr als 10 % unseres
+    Gehaltsrahmens bzw. Kaderwerts ist. Kabine ±5, Abzug ab 32 Jahren. „Bezahlbar“ (reicht das Geld heute?) bleibt eine eigene Spalte.
+  - Messlatten nie unter dem Niveau der eigenen Liga; im Draft (unter 8 Spielern) ein ordentlicher Spieler der Welt. Feste Schwellen, kein
+    Kontingent, nie ein Rang innerhalb der Mappe (Chris, 02.01.: „es gibt natürlich nur wenig Spieler, die wirklich mal eine 1 haben […] Das muss
+    ja dann auch begründet sein“). 1+ nur ab 50 % Wissen und Fit ab 0. Gemiedene Rasse höchstens eine 5, unter 20 % Wissen keine Note.
+  - Unter der Note steht der Grund (stärkster Weg, dazu das Geld, wenn es auffällt), im Hover die Punkte je Teil.
+  - Gemessen am Live-Stand 02.01. (Einser unter den benoteten Spielern der Mappe): Late Bloomers 8 von 233, Pitch Invaders (schwach) 35 von 410,
+    Golden Gladiators (bestes Team) 2 von 427; von den 40 teuersten bekommt bei Late Bloomers keiner eine 1. Draft mit leerem Kader: 11 von 242.
+  - Nur Anzeige: keine KI-Entscheidung liest die Note, darum kein Stempel.
 - **Genau eine Note** (Chris, 22.12.: „ich will ne eindeutige note nciht 1-3^^ da muss der scout sich schon festlegen ich erwarte ja nichts
   perfektes“): nie ein Bereich, auf keiner Seite. Gerechnet aus dem, was der Scout zeigt, plus seinem persönlichen Irrtum
   (`lib/scouting/scout-irrtum.ts`: je Klub und Spieler fest, bis ±16 Notenpunkte, mit dem Wissen kleiner, bei 100 % null); daneben steht
