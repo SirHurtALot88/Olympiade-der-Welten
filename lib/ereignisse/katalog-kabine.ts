@@ -10,6 +10,7 @@ import type { GameState, Team } from "@/lib/data/olyDataTypes";
 import { freundTexte } from "@/lib/ereignisse/freund-texte";
 import { gedaechtnisVon } from "@/lib/text/textbausteine";
 import { istLetzteSaison } from "@/lib/alter/karriere-ende";
+import { bandZwischen, familienWort, meinFamilienWort } from "@/lib/beziehungen/familie";
 import { passungVon, type Passung } from "@/lib/beziehungen/passung";
 import { tippAktiv } from "@/lib/ereignisse/tipp-regel";
 import { BEZIEHUNG_STUFE_NAME, beziehungFuer, beziehungenVon, spielerBeziehungenVon, stufeFuerWert } from "@/lib/beziehungen/spieler-beziehungen";
@@ -141,6 +142,17 @@ const WEG_KACHEL: Record<WegZumFreund["art"], (klub: string) => string> = {
   ausland: (klub) => `Herauskauf, ${klub}`,
 };
 
+/** S36 fuer Verwandte: dieselbe Form wie `freundTexte`, aber ohne ein Wort von Freundschaft. */
+function familienTexte(name: string, wen: string, mein: string): ReturnType<typeof freundTexte> {
+  return {
+    absaetze: [`${name} bleibt nach dem Training in der Tür stehen.`, `„Ich will ${mein} ${wen} hier haben. Familie spielt zusammen. Holst du ${wen}?“`],
+    titel: `${name}: Es geht um ${wen}`,
+    satz: () => undefined,
+    reaktion: () => undefined,
+    ids: [],
+  };
+}
+
 const S36: EreignisVorlage = {
   nr: "S36",
   ebene: "spieler",
@@ -193,7 +205,9 @@ const S36: EreignisVorlage = {
       neutral: "hätte es sich anders gewünscht",
     });
     const absagePunkte = { mag: -2, neutral: -3, stoert: -5 }[absage.haltung];
-    const texte = freundTexte(
+    // Verwandte nie als Freund erzaehlen (2.1.): eigener Wortlaut mit „meine Tochter“ statt der Freund-Bausteine.
+    const verwandt = bandZwischen(p.id, freundId) ? meinFamilienWort(p.id, freundId, "akk") : null;
+    const texte = verwandt ? familienTexte(p.name, freund, verwandt) : freundTexte(
       {
         saat: `${ctx.saveId}|${ctx.seasonId}|${spieltag}|${p.id}|${freundId}`,
         player: p.player,
@@ -219,7 +233,7 @@ const S36: EreignisVorlage = {
       text: texte.absaetze,
       textIds: texte.ids,
       kacheln: [
-        { label: "Beziehung", wert: BEZIEHUNG_STUFE_NAME[stufe] },
+        { label: "Beziehung", wert: familienWort(p.id, freundId) ?? BEZIEHUNG_STUFE_NAME[stufe] },
         { label: "Zu haben", wert: WEG_KACHEL[weg.art](weg.klub ?? "") },
         { label: "Wichtigkeit", wert: WICHTIGKEIT_WORT[wichtigkeitVon(gameState, teamId, p.id)] },
       ],
@@ -234,7 +248,7 @@ const S36: EreignisVorlage = {
         {
           id: "zusagen",
           label: `Zusagen: Wir holen ${freund}`,
-          detail: "Ein Wort unter Vertrauten, das du halten musst.",
+          detail: verwandt ? "Es geht um Familie, dieses Wort musst du halten." : "Ein Wort unter Vertrauten, das du halten musst.",
           folgen: [moral(p, KABINE.zusageMoral), zusage("kader", KABINE.zusageGehalten, KABINE.zusageGebrochen[wichtigkeitVon(gameState, teamId, p.id)])],
         },
         {
@@ -397,9 +411,9 @@ const S37: EreignisVorlage = {
       spielerId: a.id,
       partnerId: b.id,
       titel: `${a.name} hat genug von ${b.name}`,
-      text: [`${a.name} hat dich nach dem letzten Spiel abgefangen: In einem Team mit ${b.name}, das geht so nicht weiter.`, grund ? `${anlass} Dazu kommt: ${grund}.` : anlass],
+      text: [`${a.name} hat dich nach dem letzten Spiel abgefangen: In einem Team mit ${meinFamilienWort(a.id, b.id, "dat") ? `${meinFamilienWort(a.id, b.id, "dat")} ` : ""}${b.name}, das geht so nicht weiter.`, grund ? `${anlass} Dazu kommt: ${grund}.` : anlass],
       kacheln: [
-        { label: "Beziehung", wert: BEZIEHUNG_STUFE_NAME[stufeFuerWert(wert)] },
+        { label: "Beziehung", wert: familienWort(a.id, b.id) ?? BEZIEHUNG_STUFE_NAME[stufeFuerWert(wert)] },
         { label: `Verzeiht: ${a.name}`, wert: verzeihenVon(a) },
         { label: `Verzeiht: ${b.name}`, wert: verzeihenVon(b) },
       ],

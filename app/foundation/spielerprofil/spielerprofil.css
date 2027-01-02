@@ -416,6 +416,9 @@ select.spr-kn option { background: var(--bc-flaeche-3); color: var(--bc-tinte); 
 .spr-bz-spalte h3 { margin: 0; padding-bottom: 0.3em; border-bottom: 1px solid var(--bc-linie); font-size: 0.72em; letter-spacing: 0.16em; text-transform: uppercase; font-weight: 700; color: var(--bc-leise); }
 .spr-bz-spalte.is-freund h3 { color: var(--bc-gut); }
 .spr-bz-spalte.is-rivale h3 { color: var(--bc-warn); }
+.spr-bz-familie { display: flex; flex-direction: column; gap: 0.55em; min-width: 0; }
+.spr-bz-familie h3 { margin: 0; padding-bottom: 0.3em; border-bottom: 1px solid var(--bc-linie); font-size: 0.72em; letter-spacing: 0.16em; text-transform: uppercase; font-weight: 700; color: #f08bb4; }
+.spr-bz-familie-karten { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.55em 1.1em; }
 .spr-bz-karte { display: grid; grid-template-columns: 3.4em minmax(0, 1fr); grid-template-areas: "por kopf" "por stufe" "satz satz"; column-gap: 0.7em; row-gap: 0.15em; padding: 0.6em 0.75em; text-align: left; background: var(--bc-flaeche-2); border: 1px solid var(--bc-linie); border-left: 3px solid var(--bc-linie-2); border-radius: 0.4em; color: var(--bc-tinte); min-width: 0; }
 button.spr-bz-karte:hover { border-color: var(--bc-gold); }
 .spr-bz-por { grid-area: por; width: 3.4em; height: 3.4em; border-radius: 0.4em; overflow: hidden; display: grid; place-items: center; background: var(--bc-flaeche-3); border: 1px solid var(--bc-linie-2); font-weight: 700; position: relative; }

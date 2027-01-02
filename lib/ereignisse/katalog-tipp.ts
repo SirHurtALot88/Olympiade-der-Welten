@@ -5,15 +5,16 @@
  * `takt-kabine.ts`; ob der Tipp gut war, rechnet `takt-tipp.ts`. Laeuft nur auf dem Server.
  */
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
+import { bandZwischen, meinFamilienWort } from "@/lib/beziehungen/familie";
 import { loreAnlass } from "@/lib/beziehungen/lore-beziehungen";
-import { beziehungFuer, beziehungenVon, spielerBeziehungenVon } from "@/lib/beziehungen/spieler-beziehungen";
+import { beziehungFuer, spielerBeziehungenVon } from "@/lib/beziehungen/spieler-beziehungen";
 import { ereignisEintraege } from "@/lib/ereignisse/buch";
 import { WICHTIGKEIT_WORT, wichtigkeitVon } from "@/lib/ereignisse/charakter";
 import { hatZug, kader, moralVon, saat, type KaderSpieler } from "@/lib/ereignisse/helfer";
 import type { EreignisKontext, EreignisVorlage, EreignisBrief } from "@/lib/ereignisse/katalog";
 import { KABINE, fensterNah, wegZumFreund, type WegZumFreund } from "@/lib/ereignisse/katalog-kabine";
 import { haltungNach, moral } from "@/lib/ereignisse/katalog-spieler";
-import { TIPP, tippAktiv } from "@/lib/ereignisse/tipp-regel";
+import { TIPP, tippAktiv, tippKontakte } from "@/lib/ereignisse/tipp-regel";
 import { mitTippWissen, tippLage, tippPreis } from "@/lib/ereignisse/tipp-aussicht";
 import type { EreignisFolge, EreignisOption, SpielerTipp, TippTyp, TippUrteil } from "@/lib/ereignisse/typen";
 import { EREIGNIS_FRIST_SPIELTAGE } from "@/lib/ereignisse/typen";
@@ -47,10 +48,11 @@ export function tippUrteil(typ: TippTyp, wert: number, bester: number, sechster:
 }
 
 /**
- * DIE EINE Stelle, die das Wort fuer die Beziehung liefert (Satzteil nach „Mein“ bzw. „Meine“). Familie (eigener Auftrag, festes Feld je
- * Spielerpaar) haengt spaeter hier ein: „meine Tochter“, nie „Freund“.
+ * DIE EINE Stelle, die das Wort fuer die Beziehung liefert. Verwandte (`familie.ts`) heissen wie in der Familie („meine Tochter“), nie „Freund“.
  */
-export function beziehungsWort(freund: Pick<Player, "gender">, wert: number): string {
+export function beziehungsWort(sprecherId: string, freund: Pick<Player, "id" | "gender">, wert: number): string {
+  const familie = meinFamilienWort(sprecherId, freund.id, "nom");
+  if (familie) return familie;
   const p = pronomen(freund);
   const w = p.key === "f";
   const mein = w ? "meine" : "mein";
@@ -69,9 +71,9 @@ export function tippAnlass(a: string, b: string): string | null {
 
 const vorname = (name: string) => name.split(" ")[0]!.toLowerCase();
 
-export function tippSatz(typ: TippTyp, urteil: TippUrteil, disziplin: string, wort: string, name: string, sprecher = ""): string {
+export function tippSatz(typ: TippTyp, urteil: TippUrteil, disziplin: string, wort: string, name: string, sprecher = "", verwandt = false): string {
   // Namensvetter (Johnny Smoke und Johnny): der Grund ist der Name selbst, im Ton des Tipps.
-  if (sprecher && vorname(sprecher) === vorname(name)) {
+  if (!verwandt && sprecher && vorname(sprecher) === vorname(name)) {
     const kurz = name.split(" ")[0]!;
     const urteilKurz = urteil === "beste" ? "Einer der Besten bei uns!" : urteil === "sofort" ? "Spielt bei uns sofort!" : "Guter Ersatz.";
     return `„Bei ${disziplin} sind wir zu schwach. Ich kenne da jemanden, der heißt auch ${kurz}. Gutes Zeichen. ${urteilKurz}“`;
@@ -137,7 +139,6 @@ function bezahlbar(gameState: GameState, teamId: string, freund: Player, weg: We
 /** Wer wen empfehlen kann: je Spieler hoechstens ein Vorschlag. */
 export function tippFaelle(ctx: EreignisKontext, liste: readonly Disziplin[]): Fall[] {
   const { gameState, teamId, spieltag } = ctx;
-  const stand = spielerBeziehungenVon(gameState)!;
   const eigene = kader(gameState, teamId);
   const imKader = new Set(eigene.map((p) => p.id));
   const genannt = new Set(ereignisEintraege(gameState).filter((e) => (e.katalogNr === "S36" || e.katalogNr === "S38") && e.teamId === teamId).map((e) => e.partnerId));
@@ -146,9 +147,7 @@ export function tippFaelle(ctx: EreignisKontext, liste: readonly Disziplin[]): F
   return eigene.flatMap((p) => {
     if (moralVon(gameState, p.id) < TIPP.wunschMoral) return [];
     const typ = tippTyp(p.player);
-    const freunde = beziehungenVon(stand, p.id)
-      .filter((b) => b.wert >= TIPP.bekanntAb && !imKader.has(b.zu) && !genannt.has(b.zu))
-      .sort((a, b) => b.wert - a.wert || (a.zu < b.zu ? -1 : 1));
+    const freunde = tippKontakte(gameState, p.id).filter((b) => !imKader.has(b.zu) && !genannt.has(b.zu));
     // Der Stille redet nur ueber seinen besten Freund.
     const kandidaten = typ === "still" ? freunde.slice(0, 1) : freunde;
     const moegliche = kandidaten.flatMap((b) => {
@@ -292,7 +291,7 @@ const S38: EreignisVorlage = {
       vorab: [{ art: "scoutWissen", spielerId: freund.id, ziel: TIPP.wissen, wer: freund.name }],
       ...(fenster === "mitte" ? { fristSpieltage: Math.max(1, Math.min(EREIGNIS_FRIST_SPIELTAGE, bis - spieltag + 1)) } : {}),
       titel: "Ich kenne da jemanden",
-      text: [tippSatz(typ, urteil, hilfe.name, beziehungsWort(freund, beziehungFuer(spielerBeziehungenVon(gameState)!, p.id, freund.id) || wert), freund.name, p.name)],
+      text: [tippSatz(typ, urteil, hilfe.name, beziehungsWort(p.id, freund, beziehungFuer(spielerBeziehungenVon(gameState)!, p.id, freund.id) || wert), freund.name, p.name, bandZwischen(p.id, freund.id) != null)],
       kacheln: [{ label: "Wichtigkeit", wert: WICHTIGKEIT_WORT[wichtigkeitVon(gameState, teamId, p.id)] }],
       standardOptionId: "ablehnen",
       optionen,

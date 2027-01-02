@@ -95,6 +95,8 @@ export type SpielerFakten = {
   bindungJetzt?: number | null;
   /** Freunde minus Rivalen im Kader, neu und jetzt. */
   freundeNeu?: number | null;
+  /** „Tochter“ usw., wenn im neuen Kader Familie wartet. */
+  familieNeu?: string | null;
   freundeJetzt?: number | null;
   saisonsAmOrt?: number | null;
   moral?: number | null;
@@ -206,7 +208,7 @@ export function spielerGruende(f: SpielerFakten): Grund[] {
   }
   if (!ohne(f.freundeNeu)) {
     const b = bleiben ? f.freundeNeu! : f.freundeNeu! - (f.freundeJetzt ?? 0);
-    add("freunde", b, schwer(w.TEA, 0.5), bleiben ? "In der Kabine sitzen seine Freunde." : "Dort spielen Freunde von ihm.", bleiben ? "Mit Leuten in der Kabine kommt er nicht aus." : "Dort wartet Ärger in der Kabine.");
+    add("freunde", b, schwer(w.TEA, 0.5), f.familieNeu ? `Familie: ${f.familieNeu} ist dort.` : bleiben ? "In der Kabine sitzen seine Freunde." : "Dort spielen Freunde von ihm.", bleiben ? "Mit Leuten in der Kabine kommt er nicht aus." : "Dort wartet Ärger in der Kabine.");
   }
   if (((w.LOY ?? 50) <= 44 || f.weltenbummler) && (f.saisonsAmOrt ?? 0) >= 3) {
     const drang = f.weltenbummler ? 2.5 : 1.5;

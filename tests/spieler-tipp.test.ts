@@ -11,6 +11,8 @@ import { ereignisEintraege } from "@/lib/ereignisse/buch";
 import { EREIGNIS_VORLAGEN, type EreignisKontext } from "@/lib/ereignisse/katalog";
 import { beziehungsWort, tippSatz, tippTyp } from "@/lib/ereignisse/katalog-tipp";
 import { kabineKandidaten } from "@/lib/ereignisse/katalog-kabine";
+import { familienPaare } from "@/lib/beziehungen/familie";
+import { tippKontakte } from "@/lib/ereignisse/tipp-regel";
 import { tippErgebnis } from "@/lib/ereignisse/takt-tipp";
 import { stelleBriefZu } from "@/lib/ereignisse/takt";
 
@@ -111,6 +113,19 @@ describe("S38 Ich kenne da jemanden", () => {
   });
 });
 
+describe("Familie (Teil „familie“)", () => {
+  const paar = familienPaare().find((x) => x.band === "eltern-kind")!;
+
+  it("Verwandte heissen wie in der Familie und zaehlen auch ohne Beziehungseintrag", () => {
+    const wort = beziehungsWort(paar.a, { id: paar.b, gender: "female" } as never, 70);
+    expect(wort).toMatch(/^meine? /);
+    expect(wort).not.toMatch(/Freund|Bekannt/);
+    const mit = spielstand({ teile: [...TEILE, "familie"] });
+    expect(tippKontakte(mit, paar.a)).toContainEqual(expect.objectContaining({ zu: paar.b, familie: true }));
+    expect(tippKontakte(spielstand(), paar.a).some((k) => k.familie)).toBe(false);
+  });
+});
+
 describe("Typ, Satz, Urteil", () => {
   it("Typ folgt den Eigenschaften", () => {
     const p = (...traits: string[]) => ({ traitsPositive: traits, traitsNegative: [] }) as never;
@@ -123,8 +138,8 @@ describe("Typ, Satz, Urteil", () => {
   it("Namensvetter bekommen ihren eigenen Satz, ein Wort für die Beziehung an einer Stelle", () => {
     expect(tippSatz("ehrlich", "sofort", "Gewichtheben", "mein alter Freund", "Johnny", "Johnny Smoke")).toContain("heißt auch Johnny");
     expect(tippSatz("ehrlich", "sofort", "Sprint", "mein alter Freund", "Vex", "Johnny Smoke")).toContain("Mein alter Freund Vex würde bei uns sofort spielen.");
-    expect(beziehungsWort({ gender: "female" } as never, 70)).toBe("meine beste Freundin");
-    expect(beziehungsWort({ gender: "male" } as never, 15)).toBe("mein Bekannter");
+    expect(beziehungsWort("p1", { id: "f1", gender: "female" } as never, 70)).toBe("meine beste Freundin");
+    expect(beziehungsWort("p1", { id: "f1", gender: "male" } as never, 15)).toBe("mein Bekannter");
   });
 
   it("Tipp gut, mäßig oder enttäuschend nach PP je Spiel", () => {

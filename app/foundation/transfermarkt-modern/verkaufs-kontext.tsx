@@ -115,9 +115,9 @@ export function AbschiedZeile(props: { gameState: UseMarketSellDerivationsInput[
     <div
       className="hin w"
       data-testid="tm-verkauf-freunde"
-      title={`Moralpunkte, klingt über ${ABSCHIED_DAUER} Spieltage aus. Auch der Bonus für den Freund im Kader fällt weg.\n${treffer.map((t) => `${t.name} ${punkte(t.punkte)}`).join("\n")}`}
+      title={`Moralpunkte, klingt über ${ABSCHIED_DAUER} Spieltage aus. Auch der Bonus für Freund oder Familie im Kader fällt weg.\n${treffer.map((t) => `${t.name} ${punkte(t.punkte)}`).join("\n")}`}
     >
-      <b>Abschied kostet Moral:</b> {gezeigt.map((t) => `${t.name}${t.stufe === "bund" ? " (Bund)" : ""} ${punkte(t.punkte)}`).join(", ")}
+      <b>Abschied kostet Moral:</b> {gezeigt.map((t) => `${t.name}${t.familie ? ` (${t.familie})` : t.stufe === "bund" ? " (Bund)" : ""} ${punkte(t.punkte)}`).join(", ")}
       {treffer.length > gezeigt.length ? ` und ${treffer.length - gezeigt.length} weitere` : ""}
     </div>
   );

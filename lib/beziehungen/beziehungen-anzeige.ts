@@ -14,6 +14,7 @@
  * sie auch auf Einsatzliste und Transfermarkt); die Spielerakte lädt `loreAnlass` nach und reicht es als `loreGrund` herein.
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { FAMILIE_FARBE, familienWort, familieVon } from "@/lib/beziehungen/familie";
 import {
   BEZIEHUNG_STUFE_FARBE,
   BEZIEHUNG_STUFE_NAME,
@@ -45,8 +46,13 @@ export type BeziehungsZeile = {
   /** Sicht dieses Spielers auf den anderen (gerichtet). Nur fuer Sortierung und Stufe, wird nie als Zahl gezeigt. */
   wert: number;
   stufe: BeziehungsStufe;
+  /** Bei Verwandten das Familienwort („Tochter“), sonst die Stufe. */
   stufeName: string;
   farbe: string;
+  /** „Tochter“, „Ehemann“ …: was der andere fuer diesen Spieler ist; `null` ohne Verwandtschaft. */
+  familie: string | null;
+  /** true: Familie, aber zerstritten. */
+  zoff: boolean;
   /** Position auf der Leiste: -3 (Erzfeind) bis +3 (Bund), 0 = Mitte. */
   leiste: number;
   /** Narbe vorhanden: "alt" fuer negativ ("bleibt"), "gut" fuer positiv; null ohne Narbe. */
@@ -62,6 +68,8 @@ export type BeziehungsZeile = {
 export type BeziehungenAnzeige = {
   /** true: der Spieler ist nicht voll gescoutet, die Akte zeigt nur den Hinweis. */
   verdeckt: boolean;
+  /** Verwandte und Ehepartner, vor Freunden und Rivalen; sie stehen dort nicht noch einmal. */
+  familie: BeziehungsZeile[];
   freunde: BeziehungsZeile[];
   rivalen: BeziehungsZeile[];
   /** Wer diesen Spieler als Freund/Rivale sieht, ohne dass er es erwidert (kein Eintrag in seine Richtung oder deutlich anders). */
@@ -134,6 +142,7 @@ function baueZeile(stand: SpielerBeziehungenStand, tabelle: Map<string, SpielerK
   const gegen = eintragVon(stand, zu, von);
   const gegenWert = gegen ? Math.round((gegen.laufend + gegen.narbe) * 100) / 100 : null;
   const gegenStufe = gegenWert != null && Math.abs(gegenWert) >= 10 ? stufeFuerWert(gegenWert) : null;
+  const familie = familienWort(von, zu);
   return {
     spielerId: zu,
     name: ziel.name,
@@ -142,13 +151,15 @@ function baueZeile(stand: SpielerBeziehungenStand, tabelle: Map<string, SpielerK
     portraitUrl: ziel.portraitUrl,
     wert,
     stufe,
-    stufeName: BEZIEHUNG_STUFE_NAME[stufe],
-    farbe: BEZIEHUNG_STUFE_FARBE[stufe],
+    stufeName: familie ?? BEZIEHUNG_STUFE_NAME[stufe],
+    farbe: familie ? FAMILIE_FARBE : BEZIEHUNG_STUFE_FARBE[stufe],
+    familie,
+    zoff: Boolean(familie) && wert <= -ANZEIGE_SCHWELLE,
     leiste: leistenPosition(stufe),
     narbe: narbe < 0 ? "alt" : narbe > 0 ? "gut" : null,
     imEigenenTeam,
-    gegenStufeName: gegenStufe ? BEZIEHUNG_STUFE_NAME[gegenStufe] : null,
-    gegenFarbe: gegenStufe ? BEZIEHUNG_STUFE_FARBE[gegenStufe] : null,
+    gegenStufeName: gegenStufe && !familie ? BEZIEHUNG_STUFE_NAME[gegenStufe] : null,
+    gegenFarbe: gegenStufe && !familie ? BEZIEHUNG_STUFE_FARBE[gegenStufe] : null,
     anlass: anlassText(stand, von, zu, imEigenenTeam, stufe, loreGrund),
   };
 }
@@ -161,12 +172,22 @@ export function beziehungenAnzeigeFuer(
 ): BeziehungenAnzeige | null {
   const stand = spielerBeziehungenVon(gameState);
   if (!gameState || !stand) return null;
-  if (optionen.nebel) return { verdeckt: true, freunde: [], rivalen: [], eingehend: [] };
+  if (optionen.nebel) return { verdeckt: true, familie: [], freunde: [], rivalen: [], eingehend: [] };
   const maxJeSeite = optionen.maxJeSeite ?? ANZEIGE_MAX_JE_SEITE;
   const tabelle = spielerTabelle(gameState);
   const ausgehend = beziehungenVon(stand, spielerId);
+  const verwandte = familieVon(spielerId);
+  const familie = [...verwandte.keys()]
+    .map((zu) => {
+      const eintrag = eintragVon(stand, spielerId, zu);
+      const wert = eintrag ? Math.round((eintrag.laufend + eintrag.narbe) * 100) / 100 : 0;
+      return baueZeile(stand, tabelle, spielerId, zu, wert, eintrag?.narbe ?? 0, optionen.loreGrund);
+    })
+    .filter((z): z is BeziehungsZeile => z != null)
+    .sort((a, b) => a.name.localeCompare(b.name, "de"));
   const zeilen = (positiv: boolean) =>
     ausgehend
+      .filter((b) => !verwandte.has(b.zu))
       .filter((b) => (positiv ? b.wert >= ANZEIGE_SCHWELLE : b.wert <= -ANZEIGE_SCHWELLE))
       .map((b) => baueZeile(stand, tabelle, spielerId, b.zu, b.wert, b.narbe, optionen.loreGrund))
       .filter((z): z is BeziehungsZeile => z != null)
@@ -175,7 +196,7 @@ export function beziehungenAnzeigeFuer(
   const bekannteZiele = new Set(ausgehend.filter((b) => Math.abs(b.wert) >= ANZEIGE_SCHWELLE).map((b) => b.zu));
   const eingehend: BeziehungsZeile[] = [];
   for (const [von, zeile] of Object.entries(stand.von)) {
-    if (von === spielerId || bekannteZiele.has(von)) continue;
+    if (von === spielerId || bekannteZiele.has(von) || verwandte.has(von)) continue;
     const e = zeile[spielerId];
     if (!e) continue;
     const wert = Math.round((e.laufend + e.narbe) * 100) / 100;
@@ -189,12 +210,12 @@ export function beziehungenAnzeigeFuer(
   }
   eingehend.sort((a, b) => Math.abs(b.wert) - Math.abs(a.wert) || a.name.localeCompare(b.name, "de"));
   if (!optionen.alleEingehend) eingehend.splice(maxJeSeite * 2);
-  return { verdeckt: false, freunde: zeilen(true), rivalen: zeilen(false), eingehend };
+  return { verdeckt: false, familie, freunde: zeilen(true), rivalen: zeilen(false), eingehend };
 }
 
 /** Hat der Spieler irgendeine anzeigbare Beziehung (fuer den Reiter-Punkt)? */
 export function hatBeziehungen(a: BeziehungenAnzeige | null): boolean {
-  return Boolean(a && (a.freunde.length > 0 || a.rivalen.length > 0 || a.eingehend.length > 0));
+  return Boolean(a && (a.familie.length > 0 || a.freunde.length > 0 || a.rivalen.length > 0 || a.eingehend.length > 0));
 }
 
 export type ZusammenhaltPaar = {
@@ -253,8 +274,8 @@ export function zusammenhaltFuer(
         aName: tabelle.get(x)?.name ?? x,
         bName: tabelle.get(y)?.name ?? y,
         stufe,
-        stufeName: BEZIEHUNG_STUFE_NAME[stufe],
-        farbe: BEZIEHUNG_STUFE_FARBE[stufe],
+        stufeName: familienWort(x, y) ? "Familie" : BEZIEHUNG_STUFE_NAME[stufe],
+        farbe: familienWort(x, y) ? FAMILIE_FARBE : BEZIEHUNG_STUFE_FARBE[stufe],
         freund,
         einseitig,
       });

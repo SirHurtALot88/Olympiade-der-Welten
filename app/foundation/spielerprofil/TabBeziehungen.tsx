@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { NamenText } from "@/app/foundation/shared/NamenText";
 import type { BeziehungenAnzeige, BeziehungsZeile } from "@/lib/beziehungen/beziehungen-anzeige";
+import { FamilieZeichen } from "@/app/foundation/shared/FamilieZeichen";
 import { SpielerKreis } from "@/app/foundation/legacy-lineup-lab/SpielerKreis";
 import { Tafel } from "./bausteine";
 import { TeamLink } from "@/components/foundation/broadcast";
@@ -44,8 +45,11 @@ function Karte({ zeile, onOpenPlayer, eingehendFuer }: { zeile: BeziehungsZeile;
         <small>{zeile.teamName ? <TeamLink id={zeile.teamId} als="span">{zeile.teamName}</TeamLink> : "Vertragslos"}</small>
       </span>
       <span className="spr-bz-stufe">
-        <strong style={{ color: zeile.farbe }} data-testid={`bz-stufe-${zeile.spielerId}`}>{zeile.stufeName}</strong>
-        <Leiste zeile={zeile} />
+        <strong style={{ color: zeile.farbe }} data-testid={`bz-stufe-${zeile.spielerId}`}>
+          {zeile.familie ? <FamilieZeichen /> : null}
+          {zeile.stufeName}
+        </strong>
+        {zeile.familie ? zeile.zoff ? <span className="spr-bz-narbe is-alt">zerstritten</span> : null : <Leiste zeile={zeile} />}
         {zeile.narbe ? (
           <span className={`spr-bz-narbe is-${zeile.narbe}`} title="Eine Narbe bleibt über die Saisons und baut sich nur durch große Gegenereignisse ab">
             Narbe
@@ -122,7 +126,7 @@ export function BeziehungenTafeln({ name, anzeige, onOpenPlayer, eingebettet = f
       </Huelle>
     );
   }
-  const leer = anzeige.freunde.length === 0 && anzeige.rivalen.length === 0 && anzeige.eingehend.length === 0;
+  const leer = anzeige.familie.length === 0 && anzeige.freunde.length === 0 && anzeige.rivalen.length === 0 && anzeige.eingehend.length === 0;
   return (
     <Huelle eingebettet={eingebettet} geschichte={geschichte}>
       <Tafel titel="Beziehungen" klein={<span title={WIRKUNG_HOVER}>Freunde und Rivalen aus Vorgeschichte und Spielen</span>} testId="spielerprofil-beziehungen" koerperClass="spr-bz-koerper">
@@ -131,6 +135,13 @@ export function BeziehungenTafeln({ name, anzeige, onOpenPlayer, eingebettet = f
             Noch keine Beziehung. Sie entsteht nur aus Begegnungen in echter Nähe: Windschatten, Hilfe, Rempler, Heilung und Ausschalten. Alles beginnt bei null.
           </div>
         ) : (
+          <>
+          {anzeige.familie.length > 0 ? (
+            <section className="spr-bz-familie" data-testid="beziehungen-familie">
+              <h3>Familie</h3>
+              <div className="spr-bz-familie-karten">{anzeige.familie.map((z) => <Karte key={z.spielerId} zeile={z} onOpenPlayer={onOpenPlayer} />)}</div>
+            </section>
+          ) : null}
           <div className="spr-bz-spalten">
             <section className="spr-bz-spalte is-freund" data-testid="beziehungen-freunde">
               <h3>Freunde</h3>
@@ -141,6 +152,7 @@ export function BeziehungenTafeln({ name, anzeige, onOpenPlayer, eingebettet = f
               {anzeige.rivalen.length > 0 ? anzeige.rivalen.map((z) => <Karte key={z.spielerId} zeile={z} onOpenPlayer={onOpenPlayer} />) : <div className="spr-leer">Noch kein Rivale.</div>}
             </section>
           </div>
+          </>
         )}
       </Tafel>
       <Tafel titel="Sicht der anderen" klein={anzeige.eingehend.length > 0 ? `${anzeige.eingehend.length} deutlich, aber nicht erwidert` : "deutlich, aber nicht erwidert"} testId="spielerprofil-beziehungen-eingehend">

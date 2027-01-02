@@ -3,6 +3,7 @@
  * Wer und welche Freunde: `lib/morale/liste-aufstand.ts`. Hoechstens ein Aufstand je Klub und Halbserie, je Spieler einer je Saison.
  * Moral-Zahlen sind Vorschlaege und ungemessen.
  */
+import { bandZwischen } from "@/lib/beziehungen/familie";
 import { beziehungFuer, spielerBeziehungenVon } from "@/lib/beziehungen/spieler-beziehungen";
 import type { GameState, Team } from "@/lib/data/olyDataTypes";
 import { ereignisEintraege, halbserieVon } from "@/lib/ereignisse/buch";
@@ -76,7 +77,7 @@ function baue(ctx: EreignisKontext): ReturnType<EreignisVorlage["baue"]> {
   });
   if (rebell) {
     if (kapitaenName && optionen.length < 4) {
-      optionen.push({ id: "kapitaen", label: "Den Kapitän schlichten lassen", detail: `${kapitaenName} redet mit ${p.ihm} und den Freunden.`, folgen: selbst(AUFSTAND_MORAL.kapitaen) });
+      optionen.push({ id: "kapitaen", label: "Den Kapitän schlichten lassen", detail: `${kapitaenName} redet mit ${p.ihm} und ${freunde.some((x) => bandZwischen(player.id, x.id)) ? "den Vertrauten" : "den Freunden"}.`, folgen: selbst(AUFSTAND_MORAL.kapitaen) });
     }
     optionen.push({ id: "aussitzen", label: "Aussitzen", detail: "Du gibst keine Antwort.", folgen: [...selbst(AUFSTAND_MORAL.aussitzen), ...clique(AUFSTAND_MORAL.aussitzenFreunde)] });
   } else {
