@@ -51,6 +51,7 @@ import { minidmFallenUmschlag } from "@/lib/resolve/minidm-fallen";
 import { battlefieldBundUmschlag } from "@/lib/resolve/battlefield-bund";
 import { zeitfahrenStreckeFuer } from "@/lib/resolve/zeitfahren-strecke";
 import { zeitfahrenRundfahrtUmschlag } from "@/lib/resolve/zeitfahren-rundfahrt";
+import { zeitfahrenSoloRangUmschlag } from "@/lib/resolve/zeitfahren-solo-rang";
 import { streckenAbschnitteUmschlag } from "@/lib/resolve/strecken-abschnitte";
 import { staffelStreckeUmschlag } from "@/lib/resolve/staffel-strecke";
 import { zeitfahrenEtappenProfilUmschlag } from "@/lib/resolve/zeitfahren-etappen-profil";
@@ -272,6 +273,7 @@ export function berechneArenaEingabeHash(input: {
       ...(input.disciplineId === "time-trial" ? zeitfahrenTypUmschlag(input.gameState, input.matchdayId) : {}),
       // ZEITFAHREN-RUNDFAHRT (14.12., lib/resolve/zeitfahren-rundfahrt.ts): nur in einer Rundfahrt (Satz aus drei Etappen) -- ohne bleibt der Hash wie vorher.
       ...(input.disciplineId === "time-trial" ? zeitfahrenRundfahrtUmschlag(input.gameState, input.matchdayId) : {}),
+      ...(input.disciplineId === "time-trial" ? zeitfahrenSoloRangUmschlag(input.gameState, input.matchdayId) : {}),
       // STRECKEN-ABSCHNITTE (14.12., lib/resolve/strecken-abschnitte.ts): nur in einer Rundfahrt mit Stempel an -- sonst bleibt der Hash wie vorher.
       ...(input.disciplineId === "time-trial" ? streckenAbschnitteUmschlag(input.gameState, input.matchdayId) : {}),
       // ZEITFAHREN-ETAPPEN-PROFIL (19.12., lib/resolve/zeitfahren-etappen-profil.ts): nur in einer Rundfahrt mit Stempel an -- sonst bleibt der Hash wie vorher.

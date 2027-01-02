@@ -133,6 +133,7 @@ import { stempleCharakterAnweisungenNeuesSpiel } from "@/lib/resolve/charakter-a
 import { stempleZurufWirkung } from "@/lib/resolve/zuruf-wirkung";
 import { stempleZurufSchutzNeuesSpiel } from "@/lib/resolve/zuruf-schutz";
 import { stempleRennRollenNeuesSpiel } from "@/lib/resolve/renn-rollen";
+import { stempleZeitfahrenSoloRangNeuesSpiel } from "@/lib/resolve/zeitfahren-solo-rang";
 import { stempleEingriffeRegelNeuesSpiel } from "@/lib/resolve/eingriffe-regel";
 import { stempleAngebotsStreuungNeuesSpiel } from "@/lib/resolve/angebots-streuung";
 import { stempleKiFehlkaufNeuesSpiel } from "@/lib/resolve/ki-fehlkauf";
@@ -404,7 +405,7 @@ const TAKESHI_TEXT = { alt: "Takeshi alt", lang: "Takeshi lang", weit: "Takeshi 
  * (Ausschnitt aus `save-repository.ts`, nur die reinen Stempel, ohne Persistenz). Danach lesen die Resolver wie im echten Spiel.
  */
 function mitLadeStempeln(eingang: GameState): GameState {
-  const gameState = stempleWettessenKoennenNeuesSpiel(stempleWettessenGerichteNeuesSpiel(stempleStreitZeitNeuesSpiel(stempleAusweichen(stempleEinsatzPpNeuesSpiel(stempleDirtySportNeuesSpiel(stempleTauziehenNeuesSpiel(stempleZurufSchutzNeuesSpiel(stempleRennRollenNeuesSpiel(eingang)))))))));
+  const gameState = stempleWettessenKoennenNeuesSpiel(stempleWettessenGerichteNeuesSpiel(stempleStreitZeitNeuesSpiel(stempleAusweichen(stempleEinsatzPpNeuesSpiel(stempleDirtySportNeuesSpiel(stempleTauziehenNeuesSpiel(stempleZeitfahrenSoloRangNeuesSpiel(stempleZurufSchutzNeuesSpiel(stempleRennRollenNeuesSpiel(eingang))))))))));
   return stempleSpielzeitRegel(
     stempleDauerRegel(
       stempleKaderRegel(

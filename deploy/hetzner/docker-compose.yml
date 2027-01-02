@@ -1081,6 +1081,8 @@ services:
       OLY_CLIMBING_WERTUNG: ${OLY_CLIMBING_WERTUNG:-}
       # renn-rollen (lib/resolve/renn-rollen.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_RENN_ROLLEN: ${OLY_RENN_ROLLEN:-}
+      # zeitfahren-solo-rang (lib/resolve/zeitfahren-solo-rang.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_ZEITFAHREN_SOLO_RANG: ${OLY_ZEITFAHREN_SOLO_RANG:-}
     volumes:
       - oly-data:/app/data/persistence
       # Bug-Meldungen MUESSEN ein eigenes Volume haben. Ohne dieses Mount schreibt die Flagge nach

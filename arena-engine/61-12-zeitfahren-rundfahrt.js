@@ -93,7 +93,7 @@
       const neu=gesamt==null?alt:gesamt;
       z.set(k,neu-alt); zfRfVorher.set(k,neu);
     }
-    if(zfRfSolo()){ const N=LAEUFER.length; LAEUFER.filter(u=>!u.raus&&z.get(zfRfSchluessel(u))!=null).sort((a,b)=>z.get(zfRfSchluessel(a))-z.get(zfRfSchluessel(b))||a.id-b.id).forEach((u,i)=>{ const k=zfRfSchluessel(u); zfRfSoloPunkte.set(k,(zfRfSoloPunkte.get(k)||0)+N-i); }); }   // R5: Platz 1 = N Punkte (12) bis Platz N = 1
+    if(zfRfSolo()){ const N=LAEUFER.length; LAEUFER.filter(u=>!u.raus&&z.get(zfRfSchluessel(u))!=null).sort((a,b)=>z.get(zfRfSchluessel(a))-z.get(zfRfSchluessel(b))||a.id-b.id).forEach((u,i)=>{ const k=zfRfSchluessel(u); zfRfSoloPunkte.set(k,(zfRfSoloPunkte.get(k)||0)+N-i); (z.pkt||(z.pkt=new Map())).set(k,N-i); }); }   // R5: Platz 1 = N Punkte (12) bis Platz N = 1
     zfRoEtappeBuchen();   // Rollen (61-12c): Etappenpunkte, solange Rennuhr und Zieleinlauf dieser Etappe stehen
     zfRfEtappenZeit.push(z); zfRfDauer.push(rennT);
     const tafel=stumm?null:zfRfTafelDaten(z,zfRfIdx);   // R2: Daten der gelaufenen Etappe, solange LAEUFER noch das alte Rennen ist
@@ -325,7 +325,7 @@
       etappe:etappe.map((x,k)=>({n:x.n,seite:x.seite,platz:k+1,zeit:bahnRealSek(x.sim),ab:bahnRealSek(x.sim-bestE)})),
       gesamt:gesamt.map((x,k)=>({n:x.n,seite:x.seite,platz:k+1,zeit:bahnRealSek(x.sim),ab:bahnRealSek(x.sim-bestG),vorher:altRang?altRang.get(x.id)||null:null})),
       modus:zfRfModus(),
-      ...(zfRfSolo()?{punkte:lauf.map(u=>({n:u.n,seite:u.seite,punkte:zfRfSoloPunkte.get(zfRfSchluessel(u))||0,id:u.id})).sort((a,b)=>b.punkte-a.punkte||a.id-b.id).map((x,k)=>({n:x.n,seite:x.seite,platz:k+1,punkte:x.punkte}))}:{}),
+      ...(zfRfSolo()?{punkte:lauf.map(u=>({n:u.n,seite:u.seite,punkte:zfRfSoloPunkte.get(zfRfSchluessel(u))||0,id:u.id,ges:zfSrAn()?zfRfVorher.get(zfRfSchluessel(u))||0:0})).sort((a,b)=>b.punkte-a.punkte||a.ges-b.ges||a.id-b.id).map((x,k)=>({n:x.n,seite:x.seite,platz:k+1,punkte:x.punkte}))}:{}),
       naechste:null};
   }
   // Der Block `rundfahrt` im Anzeige-Stand (zfAnzeigeStand in 64-06): Etappe x von 3, die drei Etappen, "offen" vor der ersten Zeit, Etappensieger, die laufende Tafel.
@@ -349,9 +349,13 @@
     }
     const keinePlaetze=!eintraege.some(e=>e.platz!=null);
     const solo=zfRfSolo();
-    if(solo){ const Nn=LAEUFER.length; for(const e of eintraege){ const u=LAEUFER.find(x=>x.id===e.id); if(!u||e.rfPunkte!=null)continue; const pl=rennFertig.indexOf(u)+1; e.rfPunkte=(zfRfSoloPunkte.get(zfRfSchluessel(u))||0)+(pl>0?Nn+1-pl:0); } }
+    // Am Ende stehen ueberall die Punkte, nach denen zfRfWertZeit sortiert (ohne SOLO-RANG: letzte Etappe nach Zieleinlauf) -- nicht die Live-Hochrechnung nach Zeit.
+    if(solo){ const Nn=LAEUFER.length; for(const e of eintraege){ const u=LAEUFER.find(x=>x.id===e.id); if(!u||(e.rfPunkte!=null&&!fertigAlle&&!done))continue; const pl=zfRfEtappenPlatz(u); e.rfPunkte=(zfRfSoloPunkte.get(zfRfSchluessel(u))||0)+(pl>0?Nn+1-pl:0); } }
+    // ETAPPENPUNKTE-SPALTE (02.01., nur Anzeige): Punkte je Etappe, aus denen die Summe rfPunkte besteht (laufende Etappe: Rest zur Summe; null = noch keine).
+    if(solo){ for(const e of eintraege){ const u=LAEUFER.find(x=>x.id===e.id); if(!u)continue; const k=zfRfSchluessel(u), jetzt=e.rfPunkte!=null&&e.art!=="wartet"?e.rfPunkte-(zfRfSoloPunkte.get(k)||0):null;
+      e.etPunkte=[0,1,2].map(i=>i<idx?((zfRfEtappenZeit[i]&&zfRfEtappenZeit[i].pkt&&zfRfEtappenZeit[i].pkt.get(k))||0):i===idx?jetzt:null); } }
     if(zfRoAn()){ for(const e of eintraege){ const u=LAEUFER.find(x=>x.id===e.id); if(u)e.rfPunkte=zfRoPunkte(u); } }
-    return {etappe:idx+1,von:N,modus:zfRfModus(),...(zfRoAn()?{etappenpunkte:zfRoTeam()}:{}),
+    return {etappe:idx+1,von:N,modus:zfRfModus(),...(zfRoAn()?{etappenpunkte:zfRoTeam(),gleichNachZeit:true}:{}),...(solo&&zfSrAn()?{gleichNachZeit:true}:{}),...(solo&&!zfSrAn()&&zfRfSatz[N-1].art==="zeitfahren"?{punkteNachZieleinlauf:true}:{}),
       satz:zfRfSatz.map((e,i)=>({...zfRfEtappenInfo(i),stufe:i<idx?"fertig":i===idx?(fertigAlle?"fertig":"laeuft"):"offen"})),
       offen:keinePlaetze, sieger,
       tafel:zfRfTafelHalt()?{rest:+Math.max(0,zfRfTafel.bis-zfRfJetzt()).toFixed(2),...zfRfTafel.daten}:null};
@@ -431,13 +435,28 @@
     }
     return aus;
   }
-  // Pseudo-Zeit fuer die Rangordnung im Solo-Modus (kleiner = besser): fehlende Punkte zur Hoechstzahl, dazu ein Hundertstel je Platz der laufenden Etappe als Gleichstandsregel.
+  // SOLO-RANG (02.01., Stempel zeitfahrenSoloRang, lib/resolve/zeitfahren-solo-rang.ts): die laufende Etappe zaehlt nach ETAPPENZEIT wie die gelaufenen, Gleichstand nach Punkten nach GESAMTZEIT.
+  // Ohne Feld im Umschlag die alte Regel: Reihenfolge beim Ueberfahren der Linie (bei versetztem Start nicht die Etappenzeit), Gleichstand nach diesem Platz.
+  let ZF_SR_QA=null;                       // nur Messhebel/Test: true|false, null = Umschlag
+  const zfSrAn=()=>ZF_SR_QA!=null?ZF_SR_QA:!!(echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.zeitfahrenSoloRang==="neu");
+  // 1 + Anzahl der im Ziel stehenden Fahrer, deren Wert `t` kleiner ist (Gleichstand: Laeufer-id, wie beim Buchen der Etappenpunkte in zfRfEtappenEnde).
+  function zfSrRang(u,t){
+    const mein=t(u);
+    return 1+LAEUFER.filter(o=>o!==u&&!o.raus&&o.fertig!=null&&(t(o)<mein||(t(o)===mein&&o.id<u.id))).length;
+  }
+  // Platz der laufenden Etappe (0 = noch nicht im Ziel bzw. vom Platz gestellt)
+  function zfRfEtappenPlatz(u){
+    if(!zfSrAn())return rennFertig.indexOf(u)+1;
+    if(u.fertig==null||u.raus)return 0;
+    return zfSrRang(u,o=>bahnZeit(o)-zfRfVorherVon(o));
+  }
+  // Pseudo-Zeit fuer die Rangordnung im Solo-Modus (kleiner = besser): fehlende Punkte zur Hoechstzahl, dazu ein Hundertstel je Platz als Gleichstandsregel.
   function zfRfWertZeit(u){
     const z=bahnZeit(u);
-    if(z!=null&&zfRoAn())return zfRoWertZeit(u);   // Rollen (61-12c): Etappenpunkte statt Gesamtzeit
+    if(z!=null&&zfRoAn())return zfRoWertZeit(u,zfSrRang(u,bahnZeit));   // Rollen (61-12c): Etappenpunkte statt Gesamtzeit, Gleichstand wie Solo nach Gesamtzeit
     if(z==null||!zfRfSolo())return z;
-    const N=LAEUFER.length, pl=rennFertig.indexOf(u)+1, p=(zfRfSoloPunkte.get(zfRfSchluessel(u))||0)+(pl>0?N+1-pl:0);
-    return (3*N-p)+0.01*pl;
+    const N=LAEUFER.length, pl=zfRfEtappenPlatz(u), p=(zfRfSoloPunkte.get(zfRfSchluessel(u))||0)+(pl>0?N+1-pl:0);
+    return (3*N-p)+0.01*(zfSrAn()?zfSrRang(u,bahnZeit):pl);
   }
   // BILD (nur Anzeige, Chris 15.12.: "dezent, leichte Windschatten-Animation am Laeufer, der ihn nutzt"): feine weisse Luftstriche neben dem Nutzer und seinem Vordermann, die
   // langsam nach vorn wandern und ausblenden (vier Striche neben den beiden Figuren, weiss bis 0,8 bzw. 1,0 im Feld, ein Pixelblock dick, mit kuehlem Schatten darunter, damit sie auf Schnee zu sehen sind). Sie liegen auf der Linie zum Vordermann und reichen nie ueber ihn hinaus.
@@ -878,7 +897,8 @@
     const N=LAEUFER.length;
     const et=mit.map(r=>({r,e:r.sim-zfRfVorherVon(r.u)})).sort((a,b)=>a.e-b.e||a.r.u.id-b.r.u.id);
     et.forEach((q,i)=>{ q.r.etPlatz=i+1; q.r.rfp=(zfRfSoloPunkte.get(zfRfSchluessel(q.r.u))||0)+N-i; });
-    mit.sort((a,b)=>b.rfp-a.rfp||a.etPlatz-b.etPlatz||a.u.id-b.u.id);
+    const gleich=zfSrAn()?(a,b)=>a.sim-b.sim:(a,b)=>a.etPlatz-b.etPlatz;   // Gleichstand: Gesamtzeit (SOLO-RANG), sonst Platz dieser Etappe
+    mit.sort((a,b)=>b.rfp-a.rfp||gleich(a,b)||a.u.id-b.u.id);
   }
   // NACHLAUF (20.12.): Aufruf am Anfang von stepSpurt (64-02). Hat die Spitze einer Feld-Etappe das Ziel erreicht und ist der Nachlauf (ZF_EL_NACHLAUF_S Anzeige-Sekunden) um, rechnet diese Funktion den Rest
   // der Etappe mit EXAKT denselben Schritten (stepSpurt(dt)) im Hintergrund zu Ende, mit dem Ton aus wie beim Quick-Sim (schnelldurchAktiv). Dasselbe Ergebnis wie ohne: derselbe Schritt, dieselbe Reihenfolge, nur ohne

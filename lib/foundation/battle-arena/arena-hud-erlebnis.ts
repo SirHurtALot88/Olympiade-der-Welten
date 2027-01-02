@@ -118,6 +118,8 @@ export type HudZfEintrag = {
   etappen?: Array<number | null>;
   /** Rundfahrt, Solo-Modus (R5): Punkte bis jetzt (abgeschlossene Etappen plus Platz dieser Etappe, falls im Ziel); sonst fehlt das Feld. */
   rfPunkte?: number;
+  /** Solo-Modus: Punkte je Etappe, deren Summe `rfPunkte` ist (null = noch nicht gewertet). Nur Anzeige. */
+  etPunkte?: Array<number | null>;
   /** Strecken-Abschnitte (S3, nur mit Stempel): Kapitaen (Slot 1) und Spezialitaet (Berg, Sprint, schlechter Untergrund); sonst fehlt das Feld. Nur Anzeige. */
   rolle?: HudZfRolle | null;
   /** Rundfahrt: Persönlichkeitswort (Draufgänger, Duellant, Schleicher, Beschützer, Bollwerk, Opportunist), nur Anzeige im Hover. */
@@ -161,6 +163,10 @@ export type HudZfRundfahrt = {
   modus?: "solo" | "team";
   /** Rollen (Stempel rennRollen): das Team-Ergebnis sind Etappenpunkte, diese Zahlen stehen je Seite; ohne das Feld gilt die Gesamtzeit. */
   etappenpunkte?: [number, number];
+  /** Solo-Modus mit Stempel zeitfahrenSoloRang: Gleichstand der Etappenpunkte entscheidet die Gesamtzeit. */
+  gleichNachZeit?: boolean;
+  /** Solo-Modus ohne den Stempel, letzte Etappe ein Zeitfahren: deren Punkte gingen nach Zieleinlauf, nicht nach Etappenzeit (laufende Spiele). */
+  punkteNachZieleinlauf?: boolean;
   satz: HudZfEtappe[];
   /** Noch keine Zeit und kein Platz in dieser Rundfahrt: die Anzeige schreibt „offen“ statt einer Hochrechnung. */
   offen: boolean;

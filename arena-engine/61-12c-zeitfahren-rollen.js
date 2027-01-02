@@ -102,8 +102,8 @@
     zfRoZ.etappen.push(e); zfRoZ.pause.clear(); zfRoZ.beine.clear(); zfRoCache=null;
   }
   const zfRoTeam=()=>{ const s=[0,0]; for(const u of LAEUFER)s[u.seite]+=zfRoPunkte(u); return s; };
-  // Rangordnung der Wertung: Pseudo-Zeit aus Etappenpunkten (kleiner = besser), Gleichstand nach Platz der letzten Etappe
-  function zfRoWertZeit(u){ const s=zfRoStand(), v=s.get(zfRfSchluessel(u))||{summe:0,platz:99}; let max=0; for(const x of s.values())if(x.summe>max)max=x.summe; return (max-v.summe+1)+0.01*v.platz; }
+  // Rangordnung der Wertung: Pseudo-Zeit aus Etappenpunkten (kleiner = besser), Gleichstand nach Rang der Gesamtzeit (rang)
+  function zfRoWertZeit(u,rang){ const s=zfRoStand(), v=s.get(zfRfSchluessel(u))||{summe:0}; let max=0; for(const x of s.values())if(x.summe>max)max=x.summe; return (max-v.summe+1)+0.01*rang; }
   // HELFERLOHN, nur Spielerpunkte (nie das Teamergebnis), erst wenn alle im Ziel sind: wer im Wind gearbeitet hat, bekommt mindestens die nach Eignung erwarteten Punkte,
   // und gewinnt sein Schuetzling, bis zu 40 % von dessen Punkten dazu, nach geleisteter Arbeit.
   function zfRoLohn(reihe,punkte){

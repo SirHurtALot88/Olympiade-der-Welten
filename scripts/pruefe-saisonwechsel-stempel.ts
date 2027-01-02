@@ -256,6 +256,7 @@ import { sozialBausteinFuer } from "@/lib/resolve/sozial-baustein";
 import { zurufWirkungFuer } from "@/lib/resolve/zuruf-wirkung";
 import { zurufSchutzFuer } from "@/lib/resolve/zuruf-schutz";
 import { rennRollenFuer } from "@/lib/resolve/renn-rollen";
+import { zeitfahrenSoloRangFuer } from "@/lib/resolve/zeitfahren-solo-rang";
 import { eingriffeRegelFuer } from "@/lib/resolve/eingriffe-regel";
 import { charakterAnweisungenFuer } from "@/lib/resolve/charakter-anweisungen";
 import { normalPreisFuer } from "@/lib/resolve/normal-preis";
@@ -618,6 +619,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("zurufWirkung", "zurufWirkung", zurufWirkungFuer(gs, md)),
     z("zurufSchutz", "zurufSchutz", zurufSchutzFuer(gs, md)),
     z("rennRollen", "rennRollen", rennRollenFuer(gs, md)),
+    z("zeitfahrenSoloRang", "zeitfahrenSoloRang", zeitfahrenSoloRangFuer(gs, md)),
     z("charakterAnweisungen", "charakterAnweisungen", charakterAnweisungenFuer(gs, md)),
     z("normalPreis", "normalPreis", normalPreisFuer(gs, md)),
     z("geldVerteilung", "geldVerteilung", geldVerteilungFuer(gs, md)),
