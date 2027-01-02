@@ -44,7 +44,7 @@ export function sommerUrteilFuer(gameState: GameState, teamId: string): SommerUr
   const stand = berechneVorstandBudgetStand(gameState, teamId);
   const kasse = gameState.teams.find((t) => t.teamId === teamId)?.cash ?? 0;
   const reserve = stand.kaderpflicht.notruecklage;
-  const basis = stand.investition.frei;
+  const basis = stand.investition.frei - (stand.investition.kredit?.frei ?? 0);
   const gehalt = getTeamApronSalaryBase(gameState, teamId);
   const linie = resolveSeasonApronLinesForTeam(gameState, teamId).line1;
   const ueber = linie > 0 ? Math.max(0, gehalt - linie) : 0;

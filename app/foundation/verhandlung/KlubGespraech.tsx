@@ -30,19 +30,16 @@ const zahl = (wert: number) => new Intl.NumberFormat("de-DE", { minimumFractionD
 const artSchluessel = (p: GespraechPosten) => (p.art === "schuetzenhilfe" ? `schuetzenhilfe` : p.art === "gefallen" ? `gefallen:${p.groesse}` : p.art === "einloesen" ? `einloesen:${p.gefallenId}` : p.art);
 
 const PUNKTE_WORT = { gebe: { gruen: "will sie", gelb: "hilft etwas" }, bekomme: { gruen: "hilft dir", gelb: "hilft etwas" } };
-/** Eingeklappt: bringt nichts, oder (laufende Spiele) der Klub will den Spieler nicht. */
-const nebensache = (k: Karte) => k.wert != null && (k.wert.punkte === 0 || Boolean(k.wert.wenig));
-const punkteText = (w: NonNullable<Karte["wert"]>) => (w.wenig && w.punkte === 0 ? "<1" : String(w.punkte));
-const farbe = (k: Karte) => (k.wert && (k.wert.punkte || k.wert.wenig) ? k.wert.farbe : "");
+const farbe = (k: Karte) => (k.wert?.punkte ? k.wert.farbe : "");
 /** Erklärungen stehen nur im Hover. */
 const hover = (k: Karte) => [k.unter, k.folge].filter(Boolean).join(" · ");
 
 function Zeile({ k, seite, zeichen }: { k: Karte; seite: Seite; zeichen: "+" | "−" }) {
   return (
     <>
-      <span><b>{k.titel}</b><small>{k.wert ? k.wert.grund || "Bringt nichts." : k.unter}</small></span>
+      <span><b>{k.titel}</b><small>{k.wert ? k.wert.grund : k.unter}</small></span>
       {k.wert ? (
-        <i className="punkte"><b>{punkteText(k.wert)}</b><small>{k.wert.wenig ? "nicht gewollt" : k.wert.punkte ? PUNKTE_WORT[seite][k.wert.farbe] : "nichts"}</small></i>
+        <i className="punkte"><b>{k.wert.punkte}</b><small>{PUNKTE_WORT[seite][k.wert.farbe]}</small></i>
       ) : (
         <i>{zeichen}</i>
       )}
@@ -200,9 +197,7 @@ export function KlubGespraechFenster({ gegenTeamId, sende, onZu, onTransfertisch
     const zugabeSeite = kredit != null && !kreditHier && (kredit.seite === "bekomme" || a.partner.mensch);
     const offen = karten(seite).filter((k) => !wahl[seite].includes(k.schluessel) && (!kredit || (zugabeSeite && !wahl[seite].length && k.zugabe)));
     const arten = new Map<string, Karte[]>();
-    // Was nichts bringt, liegt eingeklappt darunter.
-    const leer = offen.filter(nebensache).sort((a, b) => (b.wert?.punkte ?? 0) - (a.wert?.punkte ?? 0));
-    for (const k of offen.filter((k) => !nebensache(k)).sort((a, b) => (b.wert?.punkte ?? 0) - (a.wert?.punkte ?? 0))) {
+    for (const k of [...offen].sort((a, b) => (b.wert?.punkte ?? 0) - (a.wert?.punkte ?? 0))) {
       // Je Art eine Zeile (mit Auswahl, wenn es mehrere gibt); schon Gewähltes derselben Art bleibt wählbar.
       const art = artSchluessel(k.posten);
       arten.set(art, [...(arten.get(art) ?? []), k]);
@@ -278,7 +273,7 @@ export function KlubGespraechFenster({ gegenTeamId, sende, onZu, onTransfertisch
                   andere
                   <select value="" aria-label={`Anderes wählen statt ${liste[0].titel}`} onChange={(e) => e.target.value && dazu(seite, e.target.value)}>
                     <option value="">wählen</option>
-                    {liste.slice(1).map((k) => <option key={k.schluessel} value={k.schluessel}>{k.titel}{k.wert ? ` (${punkteText(k.wert)} P.)` : ""}</option>)}
+                    {liste.slice(1).map((k) => <option key={k.schluessel} value={k.schluessel}>{k.titel}{k.wert ? ` (${k.wert.punkte} P.)` : ""}</option>)}
                   </select>
                 </label>
               ) : null}
@@ -292,18 +287,6 @@ export function KlubGespraechFenster({ gegenTeamId, sende, onZu, onTransfertisch
             </div>
           ) : null}
         </div>
-        {leer.length ? (
-          <details className="nutzlos" data-testid={`nutzlos-${seite}`}>
-            <summary>{leer.some((k) => k.wert?.wenig) ? "Wollen sie nicht, zählt aber noch" : seite === "gebe" ? "Bringt ihnen nichts" : "Bringt dir nichts"} ({leer.length})</summary>
-            <div>
-              {leer.map((k) => (
-                <button type="button" key={k.schluessel} title={hover(k)} onClick={() => dazu(seite, k.schluessel)}>
-                  <span>{k.titel}</span><b>{k.wert ? punkteText(k.wert) : 0}</b>
-                </button>
-              ))}
-            </div>
-          </details>
-        ) : null}
       </div>
     );
   };

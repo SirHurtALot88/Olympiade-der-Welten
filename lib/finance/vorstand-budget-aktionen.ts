@@ -98,7 +98,7 @@ export function setzeUmschichtung(gameState: GameState, teamId: string, betrag: 
   const next = mitZustand(gameState, teamId, zustand);
   const nachher = berechneVorstandBudgetStand(next, teamId);
   // Der Zieltopf muss das Geld auch frei haben: sonst ginge Umschichten ueber noch Nicht-Vorhandenes.
-  if (wert > 0 && nachher.investition.gesamt + 1e-9 < nachher.investition.ausgegeben) {
+  if (wert > 0 && nachher.investition.gesamt - (nachher.investition.kredit?.frei ?? 0) - (nachher.investition.kredit?.ueberzug ?? 0) + 1e-9 < nachher.investition.ausgegeben) {
     return fehler(gameState, "transfertopf_zu_klein", "Im Transfertopf ist nicht mehr genug frei, um das zu verschieben.");
   }
   if (wert < 0 && nachher.gehalt.gesamt + 1e-9 < nachher.gehalt.ausgegeben) {

@@ -38,11 +38,6 @@
 .kgespraech i.punkte small { font-size: calc(var(--u) * 0.85); font-weight: 700; }
 .kgespraech .gruen i.punkte b, .kgespraech .gruen i.punkte small { color: var(--gruen); }
 .kgespraech .gelb i.punkte b, .kgespraech .gelb i.punkte small { color: var(--gold); }
-.kgespraech .nutzlos { flex: none; margin-top: calc(var(--u) * 0.4); border: 1px dashed var(--linie2); border-radius: calc(var(--u) * 0.4); color: var(--leise); }
-.kgespraech .nutzlos summary { cursor: pointer; padding: calc(var(--u) * 0.45) calc(var(--u) * 0.8); font-weight: 700; }
-.kgespraech .nutzlos > div { max-height: calc(var(--u) * 14); overflow: auto; display: grid; gap: calc(var(--u) * 0.2); padding: 0 calc(var(--u) * 0.5) calc(var(--u) * 0.5); }
-.kgespraech .nutzlos button { display: flex; justify-content: space-between; gap: var(--u); text-align: left; padding: calc(var(--u) * 0.2) calc(var(--u) * 0.4); border-radius: calc(var(--u) * 0.3); }
-.kgespraech .nutzlos button:hover { background: #151c29; color: var(--text, #fff); }
 .kgespraech .wortbruch { cursor: help; margin-top: calc(var(--u) * 0.6); }
 
 .kgespraech .waage { display: grid; grid-template-columns: repeat(3, 1fr); gap: calc(var(--u) * 0.6); margin: calc(var(--u) * 0.8) 0 calc(var(--u) * 0.6); }

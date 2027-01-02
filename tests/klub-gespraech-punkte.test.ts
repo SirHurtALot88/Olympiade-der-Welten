@@ -2,21 +2,22 @@ import { describe, expect, it } from "vitest";
 
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { postenPunkte } from "@/lib/klub/klub-gespraech-punkte";
-import { postenWert } from "@/lib/klub/klub-handel-bewertung";
+import { kandidaten } from "@/lib/klub/klub-gespraech";
+import { berichtNutzen } from "@/lib/klub/klub-handel-bewertung";
 
-function spielstand(stufe: number | null, regel = true): GameState {
+function spielstand(stufe: number | null): GameState {
   return {
     season: { id: "season-1", currentMatchday: 3, matchdayIds: [] },
     matchdayState: { matchdayId: "md3" },
     players: [{ id: "p1", name: "Eins", marketValue: 43.7, disciplineRatings: {} }],
     rosters: [{ id: "r1", teamId: "T-G", playerId: "p1", salary: 2, contractLength: 3 }],
+    disciplines: [],
     teams: ["H-T", "T-G"].map((teamId) => ({ teamId, name: teamId, cash: 20, humanControlled: teamId === "T-G" })),
     teamIdentities: [],
     seasonState: {
       seasonId: "season-1",
       matchdayResults: [],
       schedule: [],
-      ...(regel ? { klubNutzen: { seasonId: "season-1", wechsel: [{ ab: null, format: "neu" }], ursprung: "neu" } } : {}),
       transferWishlist: stufe == null ? [] : [{ teamId: "H-T", playerId: "p1", ki: { stufe } }],
     },
   } as unknown as GameState;
@@ -25,18 +26,20 @@ function spielstand(stufe: number | null, regel = true): GameState {
 const recht = { art: "vorkaufsrecht", playerId: "p1" } as const;
 
 describe("Klubgespräch: Punkte je Posten", () => {
-  it("will der KI-Klub den Spieler nicht, sind es 0 Punkte und er zahlt nichts dafür", () => {
+  it("will der KI-Klub den Spieler nicht, liegt der Posten gar nicht zur Wahl", () => {
     for (const stufe of [null, 1]) {
-      const gs = spielstand(stufe);
-      expect(postenPunkte(gs, "T-G", "H-T", recht, "gebe")?.punkte).toBe(0);
-      expect(postenWert(gs, "T-G", "H-T", recht, "gebe").nutzen).toBe(0);
+      expect(kandidaten(spielstand(stufe), "T-G", "H-T").gebe.some((k) => k.posten.art === "vorkaufsrecht")).toBe(false);
     }
+    expect(kandidaten(spielstand(2), "T-G", "H-T").gebe.some((k) => k.posten.art === "vorkaufsrecht")).toBe(true);
   });
 
-  it("laufendes Spiel ohne Regel: die KI gibt noch etwas, also nie „0 / nichts“", () => {
-    const gs = spielstand(null, false);
-    expect(postenWert(gs, "T-G", "H-T", recht, "gebe").nutzen).toBeGreaterThan(0);
-    expect(postenPunkte(gs, "T-G", "H-T", recht, "gebe")).toMatchObject({ wenig: true });
+  it("Bericht: Wunschziel 3, interessiert 2, sonst nichts", () => {
+    for (const [stufe, punkte] of [[3, 3], [2, 2], [1, 0], [null, 0]] as const) {
+      const gs = spielstand(stufe);
+      gs.rosters = [{ ...gs.rosters[0]!, teamId: "X-X" }];
+      gs.seasonState.scoutIntelByTeamId = { "T-G": [{ playerId: "p1", certainty: 80 }] } as never;
+      expect(berichtNutzen(gs, "T-G", "H-T", "p1")).toBe(punkte);
+    }
   });
 
   it("will er ihn, sind es ganze Punkte in Grün (nie Nachkommastellen, sonst verrät sich der Marktwert)", () => {

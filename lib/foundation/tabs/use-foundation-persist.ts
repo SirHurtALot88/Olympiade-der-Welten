@@ -63,7 +63,12 @@ export type FoundationPersistPutBody = {
   compactPut?: boolean;
   skipMaterializeIfUnchanged?: boolean;
   materializeSeasonDerivations?: boolean;
+  schreibId?: string;
+  offeneSchreibIds?: string[];
 };
+
+/** Ein beschäftigter Server (Spieltag, KI) braucht länger als die 30 s fürs Lesen; ein Abbruch verliert nur die Antwort. */
+const SPEICHERN_ZEITLIMIT_MS = 90_000;
 
 export function buildFoundationPersistPutBody(input: {
   saveId: string;
@@ -114,7 +119,7 @@ export async function putFoundationGameState(
       headers: upload.headers,
       body: upload.body,
     },
-    options,
+    { timeoutMs: SPEICHERN_ZEITLIMIT_MS, ...options },
   );
   if (!result.ok) {
     if (result.response) {

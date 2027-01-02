@@ -1,8 +1,8 @@
 /**
  * REGEL KLUB_NUTZEN (02.01., Klubgespräch S1, Doku `docs/regeln/klub-gespraech.md`).
  *
- * Ein KI-Klub gibt für Berichte, Vorkaufsrechte und „Nicht bieten“ zu Spielern, die er nicht will, nichts mehr; ein Bericht über eine
- * Spitze seines nächsten Gegners zählt, und die KI liest Gesprächs-Berichte bei der Formkarten-Wahl.
+ * Die KI liest die Berichte aus Klubgesprächen bei der Formkarten-Wahl. (Welche Posten es gibt und was sie zählen, ist keine Regel
+ * mit Stempel, das gilt sofort.)
  *
  * NUR NEUE SPIELE: nur der Weg „neues Spiel“ stempelt `neu`; Laden, Saisonwechsel und Spieltag führen den Wert fort und schalten nie von `alt` auf `neu`.
  * Rückweg `OLY_KLUB_NUTZEN=alt` (ab dem nächsten gewerteten Spieltag), Notbremse `alt-sofort`. Abfrage nur `klubNutzenAktivFuer(gameState)`.

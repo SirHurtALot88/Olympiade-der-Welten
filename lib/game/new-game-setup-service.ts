@@ -1,4 +1,3 @@
-import { stempleKlubNutzenNeuesSpiel } from "@/lib/resolve/klub-nutzen";
 import { stempleKlubPaketNeuesSpiel } from "@/lib/resolve/klub-paket";
 import { stempleSponsorZielTauschNeuesSpiel } from "@/lib/resolve/sponsor-ziel-tausch";
 import { stempleAbstiegsKlauselNeuesSpiel } from "@/lib/resolve/abstiegs-klausel";
@@ -85,6 +84,7 @@ import { stempleKiDraftAlterNeuesSpiel } from "@/lib/resolve/ki-draft-alter";
 import { stempleKlubGedaechtnisNeuesSpiel } from "@/lib/resolve/klub-gedaechtnis";
 import { stempleVermittlerBieterNeuesSpiel } from "@/lib/resolve/vermittler-bieter";
 import { stempleKlubGespraechNeuesSpiel } from "@/lib/resolve/klub-gespraech";
+import { stempleKlubNutzenNeuesSpiel } from "@/lib/resolve/klub-nutzen";
 import { stempleKreditGespraechNeuesSpiel } from "@/lib/resolve/kredit-gespraech";
 import { stempleKlubAbmachungenNeuesSpiel } from "@/lib/resolve/klub-abmachungen";
 import { stempleKlauselRueckkaufNeuesSpiel } from "@/lib/resolve/klausel-rueckkauf";
