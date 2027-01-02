@@ -155,3 +155,7 @@
 .stt-bringt li small{text-align:right;color:#f0c35a;font-size:calc(15 * var(--s))}
 .stt-bringt p{margin-top:calc(6 * var(--s));color:#c6ccd8}
 .stt-bringt .stt-bringt-fuss{color:#9aa3b4;font-size:calc(15 * var(--s))}
+/* Was die Wahl am verlangten Gehalt aendert (Chris 2.1.). */
+.stt-tisch .stt-proz{display:block;font-size:.75em;line-height:1.1;font-weight:700;color:#a9b0bf}
+.stt-tisch .stt-proz.ab{color:#63d68b}
+.stt-tisch .stt-proz.auf{color:#ff7a6b}

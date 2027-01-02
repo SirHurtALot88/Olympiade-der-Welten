@@ -3,7 +3,7 @@
  * „Zusage ab“-Zahl, keine Karrierejahre, kein Potenzial, keine Vorschau und kein Spielstand. Server-seitig; der Browser importiert nur die Typen.
  */
 import { tischBringt, type TischBringt } from "@/lib/contracts/spieler-tisch-bringt";
-import { spielerTischLesen, type SpielerTischAngebot, type SpielerTischGrund } from "@/lib/contracts/spieler-tisch";
+import { spielerTischLesen, type SpielerTischAlternativen, type SpielerTischAngebot, type SpielerTischGrund } from "@/lib/contracts/spieler-tisch";
 import { SPIELER_TISCH, FENSTER_NAME, type SpielerTischAntwort, type SpielerTischStand } from "@/lib/contracts/spieler-tisch-kern";
 import { spielerTischLage } from "@/lib/contracts/spieler-tisch-stand";
 import { AUFSCHLAG_IN_ICH_FORM, eroeffnungsSatz, grundInIchForm, inGeschlecht, tischGeld } from "@/lib/contracts/spieler-tisch-texte";
@@ -50,6 +50,8 @@ export type TischAnsichtDaten = {
   /** Sein erster Wunsch, wenn er feststeht (Gehaltsgespraech); sonst merkt ihn sich die Oberflaeche. */
   ersterWunsch?: number;
   laufzeiten: Array<{ laufzeit: number; forderung: number | null; nurZumVollenPreis: boolean; gesperrt: string[] }>;
+  /** Forderung bei anderer Rolle oder Verteilung, Rest wie gewaehlt. */
+  alternativen: SpielerTischAlternativen;
   vertragsPunkte: VertragsPunkteAnsicht | null;
   /** Nur mit der Regel `spielerWuensche`. */
   wuensche: TischWuensche | null;
@@ -140,7 +142,7 @@ export function tischAnsicht(e: { save: PersistedSaveGame; teamId: string; playe
   }
   const antwort = lese(wahl, true);
   if (!antwort.ok) return antwort;
-  const { lage, optionen, verlangt, vorschau } = antwort.ansicht;
+  const { lage, optionen, alternativen, verlangt, vorschau } = antwort.ansicht;
   const stand = lage.stand;
   const eintrag = gameState.rosters.find((r) => r.teamId === teamId && r.playerId === playerId)!;
   const spieler = gameState.players.find((p) => p.id === playerId);
@@ -156,11 +158,6 @@ export function tischAnsicht(e: { save: PersistedSaveGame; teamId: string; playe
   const wuensche = vorschau.negotiationPreview?.wuensche
     ? tischWuensche(vorschau.negotiationPreview.wuensche, { alter: spieler ? alterVonSpieler(gameState, spieler.id) : null, traits, geschlecht })
     : null;
-  // Kostet die gewuenschte Laufzeit trotz Wunsch mehr als die gewaehlte, steht das als Haken da.
-  for (const w of wuensche?.liste ?? []) {
-    const dort = w.saisons != null && !w.erfuellt ? optionen.find((o) => o.laufzeit === w.saisons)?.forderung : null;
-    if (dort != null && verlangt != null && dort > verlangt + 0.005) w.haken = `Bei ${w.saisons} Saisons verlangt ${inGeschlecht("er", geschlecht)} trotzdem ${tischGeld(dort)} statt ${tischGeld(verlangt)}.`;
-  }
   return {
     ok: true,
     daten: {
@@ -191,6 +188,7 @@ export function tischAnsicht(e: { save: PersistedSaveGame; teamId: string; playe
       paket: { laufzeit, wahl, werbeklausel, form },
       verlangt,
       laufzeiten: optionen.map((o) => ({ ...o, gesperrt: o.gesperrt.filter((g) => !ANGEBOT_ODER_ER.has(g)) })),
+      alternativen,
       vertragsPunkte: vorschau.vertragsPunkte ?? null,
       wuensche,
       werbeklauselWaehlbar:

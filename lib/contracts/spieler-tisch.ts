@@ -90,12 +90,17 @@ export type SpielerTischOption = {
   gesperrt: string[];
 };
 
+/** Schluessel der Rolle „keine Zusage“ ist "keine". */
+export type SpielerTischAlternativen = { rolle: Record<string, number | null>; form: Record<string, number | null> };
+
 export type SpielerTischAnsicht = {
   lage: SpielerTischLage;
   spieltag: number;
   /** Seine Forderung fuer dieses Paket, jetzt (gebucht wird genau das Gebot). */
   verlangt: number | null;
   optionen: SpielerTischOption[];
+  /** Was er bei anderer Rolle oder Verteilung verlangte (sonst gleiches Paket), fuer die Prozente am Knopf. */
+  alternativen: SpielerTischAlternativen;
   interessenten: SpielerTischInteressent[];
   vorschau: ContractActionPreview;
 };
@@ -116,10 +121,10 @@ export function spielerTischLesen(e: Eingabe & { angebot: SpielerTischAngebot; m
   const lage = spielerTischLage(gameState, e.teamId, e.playerId);
   const interessenten = interessentenFuer(gameState, e.playerId);
   const boden = interessentenBoden(interessenten);
-  const verlangtBei = (laufzeit: number, vorschau: ContractActionPreview) => {
+  const verlangtBei = (angebot: SpielerTischAngebot, vorschau: ContractActionPreview) => {
     const forderung = vorschau.negotiationPreview?.expectedSalary;
     if (forderung == null) return null;
-    return verlangtFuer(lage.stand, paketVon(e.angebot, laufzeit), forderung, Math.max(boden, vorschau.gehaltsBoden ?? 0));
+    return verlangtFuer(lage.stand, paketVon(angebot), forderung, Math.max(boden, vorschau.gehaltsBoden ?? 0));
   };
   const vorschau = vorschauFuer(e, e.angebot, null);
   const optionen = e.mitOptionen === false
@@ -128,12 +133,29 @@ export function spielerTischLesen(e: Eingabe & { angebot: SpielerTischAngebot; m
         const v = laufzeit === e.angebot.laufzeit ? vorschau : vorschauFuer(e, { ...e.angebot, laufzeit }, null);
         return {
           laufzeit,
-          forderung: verlangtBei(laufzeit, v),
+          forderung: verlangtBei({ ...e.angebot, laufzeit }, v),
           nurZumVollenPreis: laufzeit > 2 && v.negotiationPreview?.laufzeitForderung?.star === true,
           gesperrt: v.blockingReasons.filter((g) => !SPIELER_SPERREN.includes(g) && g !== VERDIKT_ABGELEHNT_BLOCKER),
         };
       });
-  return { ok: true, ansicht: { lage, spieltag: aktuellesFenster(gameState).spieltag, verlangt: verlangtBei(e.angebot.laufzeit, vorschau), optionen, interessenten, vorschau } };
+  const verlangt = verlangtBei(e.angebot, vorschau);
+  const alternativen: SpielerTischAlternativen = { rolle: {}, form: {} };
+  if (e.mitOptionen !== false) {
+    const dort = (angebot: SpielerTischAngebot) => verlangtBei(angebot, vorschauFuer(e, angebot, null));
+    const wahl = e.angebot.wahl;
+    const rolle = vorschau.vertragsPunkte?.rolle;
+    if (wahl && rolle) {
+      for (const key of [...(rolle.offen ? [null] : []), ...rolle.optionen.map((o) => o.key)]) {
+        alternativen.rolle[key ?? "keine"] = key === wahl.rolle ? verlangt : dort({ ...e.angebot, wahl: { ...wahl, rolle: key } });
+      }
+    }
+    if (e.angebot.laufzeit >= 2) {
+      for (const form of ["front_loaded", "balanced", "back_loaded"] as const) {
+        alternativen.form[form] = form === (e.angebot.form ?? "balanced") ? verlangt : dort({ ...e.angebot, form });
+      }
+    }
+  }
+  return { ok: true, ansicht: { lage, spieltag: aktuellesFenster(gameState).spieltag, verlangt, optionen, alternativen, interessenten, vorschau } };
 }
 
 function paketVon(a: SpielerTischAngebot, laufzeit: number = a.laufzeit): string {

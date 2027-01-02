@@ -61,6 +61,20 @@ const FEHLER: Record<string, string> = {
 };
 const fehlerText = (code: string | undefined) => (code ? (FEHLER[code] ?? formatNegotiationSignalLabel(code)) : "Das hat gerade nicht geklappt.");
 
+/** Was der Knopf am verlangten Gehalt aendert, gegenueber dem gerade gewaehlten Paket (netto, mit Wunschnachlass). */
+function aenderung(dort: number | null | undefined, jetzt: number | null): ReactNode {
+  const prozent = dort != null && jetzt ? Math.round((dort / jetzt - 1) * 100) : 0;
+  return (
+    <small className={`stt-proz${prozent < 0 ? " ab" : prozent > 0 ? " auf" : ""}`}>
+      {prozent < 0 ? `−${-prozent} %` : prozent > 0 ? `+${prozent} %` : "\u00a0"}
+    </small>
+  );
+}
+const SPERRE_KURZ: Record<string, string> = {
+  in_season_renewal_min_length_2: "Geht nicht: Die laufende Saison zählt mit, es müssen mindestens 2 Saisons sein.",
+  early_renewal_must_extend: "Geht nicht: Er hat noch länger Vertrag, der neue muss darüber hinausgehen.",
+};
+const sperrText = (code: string) => SPERRE_KURZ[code] ?? formatNegotiationSignalLabel(code);
 const saisons = (n: number) => `${n} ${n === 1 ? "Saison" : "Saisons"}`;
 const runde2 = (x: number) => Math.round(x * 100) / 100;
 
@@ -146,9 +160,8 @@ export default function SpielerTisch(props: SpielerTischProps) {
     const neu = { ...paket, ...teil };
     setPaket(neu);
     setFehler(null);
-    // Die Laufzeit ist schon gerechnet (alle fuenf); Rolle, Klauseln, Form und Werbung aendern seine Forderung und lesen neu.
-    // Mit Wuenschen haengt auch an der Laufzeit, was erfuellt ist.
-    if (ansicht?.wuensche || Object.keys(teil).some((k) => k !== "laufzeit")) void lies(neu);
+    // Jede Aenderung liest neu: auch die Prozente an den Knoepfen gehoeren zum gewaehlten Paket.
+    void lies(neu);
   };
   const aendereWahl = (teil: Partial<VertragsPunkteWahl>) => {
     if (paket?.wahl) aendere({ wahl: { ...paket.wahl, ...teil } });
@@ -211,6 +224,19 @@ export default function SpielerTisch(props: SpielerTischProps) {
   const t = (satz: string) => inGeschlecht(satz, ge);
   const rede = vertrag ? satz : (satz ?? (ansicht?.offen ? ansicht.eroeffnung : ansicht?.schlussSatz));
 
+  /** Prozente nur zeigen, wenn der Server schon mit demselben Rest gerechnet hat (ausser dem Feld, das der Knopf selbst aendert). */
+  const passtOhne = (feld: "laufzeit" | "rolle" | "form") => {
+    if (!paket || !ansicht) return false;
+    const rest = (p: Paket) => JSON.stringify(feld === "rolle" ? { ...p, wahl: p.wahl ? { ...p.wahl, rolle: null } : null } : { ...p, [feld]: null });
+    return rest(ansicht.paket) === rest(paket);
+  };
+  const dortBei = (feld: "rolle" | "form", key: string) => {
+    if (!passtOhne(feld) || !ansicht) return null;
+    const alle = ansicht.alternativen[feld];
+    const jetzt = alle[feld === "rolle" ? (ansicht.paket.wahl?.rolle ?? "keine") : ansicht.paket.form];
+    return aenderung(alle[key], jetzt ?? null);
+  };
+
   const wunschPunkt = <i className="stt-wunsch" title={t("Sein Wunsch")}>★</i>;
   const knopfReihe = (titel: string, unter: ReactNode, kinder: ReactNode) => (
     <div className="stt-zeile">
@@ -228,6 +254,11 @@ export default function SpielerTisch(props: SpielerTischProps) {
   );
 
   const wuensche = ansicht?.wuensche ?? null;
+  /** Laufzeit- und Verteilungswuensche stehen als Stern am Knopf, nicht als eigene Zeile. */
+  const wunschZeilen = wuensche?.liste.filter((w) => !["lang", "kurz", "geld_vorne", "gleich"].includes(w.key)) ?? [];
+  const sternLaufzeit = (l: number) =>
+    wuensche?.liste.some((w) => (w.key === "lang" || w.key === "kurz") && l === (w.saisons ?? (w.key === "lang" ? 3 : 2))) ? wunschPunkt : null;
+  const sternForm = (f: Form) => (gewuenscht(f === "front_loaded" ? "geld_vorne" : f === "balanced" ? "gleich" : "-") ? wunschPunkt : null);
   const gewuenscht = (key: string) => Boolean(wuensche?.liste.some((w) => w.key === key));
   /** Die Rechnung gehoert zum gelesenen Paket; waehrend einer neuen Abfrage nicht zeigen, was nicht passt. */
   const rechnungPasst = Boolean(wuensche && paket && ansicht?.paket.laufzeit === paket.laufzeit);
@@ -237,7 +268,9 @@ export default function SpielerTisch(props: SpielerTischProps) {
   const rollenWahl = () =>
     rolle ? (
       <>
-        {rolle.offen ? wahlKnopf("keine", paket?.wahl?.rolle == null, "keine Zusage", () => aendereWahl({ rolle: null })) : null}
+        {rolle.offen
+          ? wahlKnopf("keine", paket?.wahl?.rolle == null, <>keine Zusage{dortBei("rolle", "keine")}</>, () => aendereWahl({ rolle: null }))
+          : null}
         {rolle.optionen.map((o) =>
           wahlKnopf(
             o.key,
@@ -245,6 +278,7 @@ export default function SpielerTisch(props: SpielerTischProps) {
             <>
               {rollenNameFuer(o.name, ge)}
               {o.key === rolle.erwartet && !rolle.offen && !gewuenscht("rolle") ? wunschPunkt : null}
+              {dortBei("rolle", o.key)}
             </>,
             () => aendereWahl({ rolle: o.key }),
             false,
@@ -334,19 +368,6 @@ export default function SpielerTisch(props: SpielerTischProps) {
         return ausstiegWahl();
       case "praemie":
         return praemieWahl();
-      case "lang":
-      case "kurz": {
-        if (w.erfuellt) return <span className="stt-stand">Passt mit {saisons(paket.laufzeit)}</span>;
-        const grenze = w.saisons ?? (w.key === "lang" ? 3 : 2);
-        const passend = ansicht?.laufzeiten.filter((l) => !l.gesperrt.length && (w.key === "lang" ? l.laufzeit >= grenze : l.laufzeit <= grenze)) ?? [];
-        const ziel = w.key === "lang" ? passend[0]?.laufzeit : passend.at(-1)?.laufzeit;
-        if (ziel == null) return <span className="stt-stand">Bei diesem Vertrag nicht möglich</span>;
-        return wahlKnopf("ziel", false, `${saisons(ziel)} wählen`, () => aendere({ laufzeit: ziel }));
-      }
-      case "geld_vorne":
-        return wahlKnopf("vorne", w.erfuellt, "Am Anfang mehr zahlen", () => aendere({ form: "front_loaded" }), paket.laufzeit < 2);
-      case "gleich":
-        return wahlKnopf("gleich", w.erfuellt, "Gleich verteilen", () => aendere({ form: "balanced" }));
       case "titel":
         return <span className="stt-stand">{w.erfuellt ? "Ihr spielt vorne mit" : "Gerade seid ihr nicht vorne dabei"}</span>;
     }
@@ -503,17 +524,45 @@ export default function SpielerTisch(props: SpielerTischProps) {
                 wahlKnopf(
                   l.laufzeit,
                   paket.laufzeit === l.laufzeit,
-                  saisons(l.laufzeit),
+                  <>
+                    {saisons(l.laufzeit)}
+                    {sternLaufzeit(l.laufzeit)}
+                    {l.gesperrt.length ? (
+                      <small className="stt-proz">geht nicht</small>
+                    ) : passtOhne("laufzeit") ? (
+                      aenderung(l.forderung, verlangt)
+                    ) : (
+                      aenderung(null, null)
+                    )}
+                  </>,
                   () => aendere({ laufzeit: l.laufzeit }),
                   l.gesperrt.length > 0,
-                  l.gesperrt.length ? l.gesperrt.map(formatNegotiationSignalLabel).join(" ") : l.nurZumVollenPreis ? "Länger als 2 Saisons nur zum vollen Preis." : undefined,
+                  l.gesperrt.length ? l.gesperrt.map(sperrText).join(" ") : l.nurZumVollenPreis ? "Länger als 2 Saisons nur zum vollen Preis." : undefined,
                 ),
               ),
             )}
             {rolle && !gewuenscht("rolle") ? knopfReihe("Rolle", rolle.optionen.find((o) => o.key === paket.wahl?.rolle)?.satz ?? null, rollenWahl()) : null}
             {ausstieg && !gewuenscht("ausstieg") ? knopfReihe("Ausstiegsklausel", t("für diese Summe darf er gehen"), ausstiegWahl()) : null}
             {praemie && !gewuenscht("praemie") ? knopfReihe("Einsatzprämie", praemie.neu ? `${praemie.einsaetze} Einsätze je Saison sicher` : `bei ${praemie.einsaetze} Einsätzen`, praemieWahl()) : null}
-            {nurGehalt ? null : knopfReihe("Verteilung", null, FORMEN.map((f) => wahlKnopf(f.wert, paket.form === f.wert, f.name, () => aendere({ form: f.wert }), paket.laufzeit < 2)))}
+            {nurGehalt
+              ? null
+              : knopfReihe(
+                  "Verteilung",
+                  null,
+                  FORMEN.map((f) =>
+                    wahlKnopf(
+                      f.wert,
+                      paket.form === f.wert,
+                      <>
+                        {f.name}
+                        {sternForm(f.wert)}
+                        {paket.laufzeit < 2 ? null : dortBei("form", f.wert)}
+                      </>,
+                      () => aendere({ form: f.wert }),
+                      paket.laufzeit < 2,
+                    ),
+                  ),
+                )}
             {nurGehalt ? null : gehaltsPlan()}
             {ansicht.werbeklauselWaehlbar?.length
               ? knopfReihe(
@@ -523,10 +572,10 @@ export default function SpielerTisch(props: SpielerTischProps) {
                 )
               : null}
 
-            {wuensche ? (
+            {wunschZeilen.length ? (
               <div className="stt-wuensche" data-testid="spieler-tisch-wuensche">
                 <h3>{t("Was er sich wünscht")}</h3>
-                {wuensche.liste.map((w) => (
+                {wunschZeilen.map((w) => (
                   <div key={w.key} className={`stt-wunschzeile${w.erfuellt ? " erfuellt" : ""}`} title={w.grund}>
                     <i aria-label={w.erfuellt ? "erfüllt" : "offen"}>{w.erfuellt ? "✓" : ""}</i>
                     <div>
@@ -534,7 +583,7 @@ export default function SpielerTisch(props: SpielerTischProps) {
                       <small>Haken: {w.haken}</small>
                     </div>
                     <div className="stt-knoepfe">{wunschKnoepfe(w)}</div>
-                    <output>{w.prozent > 0 ? `−${w.prozent} %` : wuensche.untergrenze ? "−0 %" : "im Preis"}</output>
+                    <output>{w.prozent > 0 ? `−${w.prozent} %` : wuensche?.untergrenze ? "−0 %" : "im Preis"}</output>
                   </div>
                 ))}
               </div>

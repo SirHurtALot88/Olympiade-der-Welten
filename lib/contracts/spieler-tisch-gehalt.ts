@@ -154,6 +154,7 @@ export function gehaltsGespraechAnsicht(e: Eingabe): { ok: true; daten: TischAns
       paket: { laufzeit: rest, wahl: null, werbeklausel: 0, form: "balanced" },
       verlangt,
       laufzeiten: [],
+      alternativen: { rolle: {}, form: {} },
       vertragsPunkte: null,
       wuensche: null,
       werbeklauselWaehlbar: null,
