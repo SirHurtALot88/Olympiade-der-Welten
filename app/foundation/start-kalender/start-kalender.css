@@ -163,6 +163,32 @@
   .skal .skal-grosskarten { grid-template-rows: none; grid-auto-rows: minmax(9em, auto); }
 }
 
+/* Roter Brief, zwei Porträts, Paarungsliste (02.01.) */
+.skal button.skal-kurz.is-rot, .skal .skal-gross.is-rot { border-color: #c9574b; box-shadow: inset 0.28em 0 0 #c9574b; }
+.skal .skal-bildfeld.is-paar { flex-basis: 34%; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: minmax(0, 1fr); align-items: stretch; gap: 0.15em; }
+.skal .skal-bildfeld.is-paar > span { position: relative; min-width: 0; min-height: 0; }
+.skal .skal-bildfeld.is-paar .skal-kartenbild.skal-leer { position: absolute; width: 100%; height: 100%; }
+.skal .skal-bildfeld.is-paar em { position: absolute; left: 0; right: 0; bottom: 0; padding: 0.1em 0.2em; background: rgba(6, 8, 12, 0.82); color: var(--skal-creme); font-style: normal; font-weight: 700; font-size: 0.82em; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.skal .skal-gross .skal-bildfeld.is-paar { flex-basis: 38%; }
+.skal .skal-paartafel { flex: 1 1 0; --bl-creme: var(--skal-creme); --bl-gold: var(--skal-gold); --bl-linie-2: var(--skal-linie2); }
+.skal .skal-paartafel > header { justify-content: space-between; }
+.skal .skal-paare { display: flex; flex-direction: column; flex: 1; min-height: 0; font-size: 0.97em; }
+.skal .skal-paare .bl-wp { object-fit: cover; border-radius: 0.2em; flex: none; }
+/* Zeilen nie unter ihre zwei Balkenreihen stauchen, lieber rollen. */
+.skal .skal-paare .ssn-paare { grid-auto-rows: minmax(1.75em, 1fr); }
+.skal .skal-paare .ssn-paar > span { min-height: 0; }
+.skal .skal-paare .ssn-torzeile .ssn-di img { width: 0.78em; height: 0.78em; }
+.skal .skal-paare .ssn-tor { gap: 0; }
+.skal .skal-paare .ssn-torzeile .ssn-di { height: 0.85em; }
+/* Die Karten nehmen nur ihren Platz, den Rest bekommt die Paarungsliste. */
+.skal .skal-mitte-spalte > .skal-braucht { flex: 0 1 auto; }
+.skal .skal-mitte-spalte .skal-kurzkarten { flex: 0 1 auto; grid-template-rows: none; grid-auto-rows: auto; gap: 0.4em; }
+.skal .skal-mitte-spalte button.skal-kurz { height: 4.5em; }
+.skal .skal-mitte-spalte .skal-braucht { gap: 0.35em; }
+.skal .skal-mitte-spalte .skal-braucht .skal-mitte { margin: 0.2em auto; font-size: 1em; }
+.skal .skal-mitte-spalte > .skal-braucht.is-leer { flex: 0 0 auto; }
+.skal .skal-braucht.is-leer .skal-mitte { margin: 0.4em auto; }
+
 /* Deine Ansage (Mockup Ansicht 3, linke Spalte) */
 .skal .skal-ansagetafel { overflow: auto; }
 .skal .skal-ansagen { display: flex; flex-direction: column; gap: 0.5em; flex: 0 1 auto; min-height: 0; }
@@ -233,7 +259,18 @@
 .skal .skal-spiel.is-vorschau .skal-diszi { padding: 0.4em 0.6em; gap: 0.28em; }
 .skal .skal-spiel.is-vorschau .skal-diszis { gap: 0.4em; }
 .skal .skal-spiel.is-vorschau { gap: 0.4em; }
-.skal .skal-spiel.is-vorschau .skal-reihe .skal-kopf { width: 2.1em; height: 2.1em; }
+.skal .skal-spiel.is-vorschau .skal-reihe .skal-kopf { width: 1.75em; height: 1.75em; }
+/* In 1920×1080 muessen beide Gegner-Aufstellungen ganz zu sehen sein (6 Namen im TDM). */
+.skal .skal-spiel.is-vorschau .skal-wappen { width: 3.5em; height: 3.5em; }
+.skal .skal-spiel.is-vorschau .skal-starbild { width: 3.2em; height: 3.2em; }
+.skal .skal-spiel.is-vorschau button.skal-star { padding: 0.25em 0.6em; }
+.skal .skal-spiel.is-vorschau .skal-diszi { padding: 0.25em 0.6em; gap: 0.18em; }
+.skal .skal-spiel.is-vorschau .skal-gegnerblock { gap: 0.18em; }
+.skal .skal-spiel.is-vorschau .skal-namen { gap: 0.12em 0.6em; }
+.skal .skal-spiel.is-vorschau .skal-namenbild { width: 1.6em; height: 1.6em; }
+.skal .skal-spiel.is-vorschau .skal-reihe { padding-top: 0.15em; }
+.skal .skal-spiel.is-vorschau .skal-diszis { gap: 0.3em; }
+.skal .skal-spiel.is-vorschau { gap: 0.3em; }
 .skal .skal-dulabel { color: var(--skal-leise); font-size: 0.92em; font-weight: 700; }
 .skal .skal-gegnerfuss { flex: none; line-height: 1.3; }
 .skal .skal-sotreten { flex: none; font-weight: 700; color: var(--skal-creme); }
@@ -245,10 +282,11 @@
 
 /* Kasse und Sponsorziel (27.12.): unter „Das braucht dich“, in der bisher freien Fläche. */
 .skal .skal-mitte-spalte { display: flex; flex-direction: column; gap: 0.7em; min-width: 0; min-height: 0; }
-.skal .skal-mitte-spalte > .skal-braucht { flex: 1.35; }
+/* Breite Spalte: die Hoehe verteilen die Regeln bei der Paarungsliste. */
 .skal .skal-geldreihe { flex: 1; min-height: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0.7em; }
 .skal button.skal-geld { display: flex; flex-direction: column; align-items: stretch; text-align: left; background: var(--skal-tafel); border: 1px solid var(--skal-linie); border-radius: 0.55em; padding: 0.65em 0.9em 0.75em; }
 .skal button.skal-geld:hover { border-color: var(--skal-gold); }
+.skal .skal-mitte-spalte:has(.skal-paartafel) .skal-geldreihe { flex: 0 0 11.2em; }
 .skal .skal-linie-feld { position: relative; flex: 1; min-height: 3em; }
 .skal .skal-linie-feld svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .skal .skal-linie-feld path { fill: none; stroke: var(--skal-gold); stroke-width: 2.5; vector-effect: non-scaling-stroke; }

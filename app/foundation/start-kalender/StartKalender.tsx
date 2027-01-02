@@ -13,6 +13,8 @@ import GeldKacheln from "@/app/foundation/start-kalender/GeldKacheln";
 import { URTEIL_WORT, VorschauDisziplinBlock, VorschauFuss, VorschauStar } from "@/app/foundation/start-kalender/GegnerVorschau";
 import { KalenderWochen } from "@/app/foundation/start-kalender/KalenderWochen";
 import { Bild, punkteText } from "@/app/foundation/start-kalender/teile";
+import { BalkenSchild, PaarListe } from "@/app/foundation/season-v2/saisonstand/PaarListe";
+import { PaarTip } from "@/app/foundation/season-v2/saisonstand/SpielTip";
 import { SaisonLauf } from "@/app/foundation/start-kalender/SaisonLauf";
 import type { KartenAktion, KartenInhalt } from "@/app/foundation/start-kalender/karten-inhalt";
 import type { AngestossenZeile } from "@/lib/foundation/start-kalender/angestossen";
@@ -21,11 +23,15 @@ import type { StartKalenderModell } from "@/lib/foundation/start-kalender/modell
 import { zonenKlasse, ZONEN_WORT, type LigaZeile, type NaechsterSpieltag } from "@/lib/foundation/startseite-modern";
 import type { StartseiteNeu, StartSpieler } from "@/lib/foundation/startseite-neu";
 
+import "@/app/foundation/bestenliste/bestenliste.css";
+import "@/app/foundation/season-v2/saisonstand-neu.css";
 import "./start-kalender.css";
 
 export type StartSicht = "start" | "woche";
 
 export type StartKalenderProps = {
+  /** Die Zeile „Was ansteht“ ganz oben. */
+  oben?: ReactNode;
   sicht: StartSicht;
   onSicht: (sicht: StartSicht) => void;
   modell: StartKalenderModell;
@@ -255,22 +261,69 @@ function DeineAnsage({ props, a }: { props: StartKalenderProps; a: AnsageAnzeige
   );
 }
 
+/** Das Bild einer Karte: ein Motiv, oder zwei Spieler einander gegenüber mit Namen darunter. */
+function KartenBildfeld({ k }: { k: KartenInhalt }) {
+  if (k.paar) {
+    return (
+      <span className="skal-bildfeld is-paar">
+        {k.paar.map((p) => (
+          <span key={p.name}>
+            <Bild src={p.bild.src} kuerzel={p.bild.kuerzel} className="skal-kartenbild is-spieler" />
+            <em>{p.name}</em>
+          </span>
+        ))}
+      </span>
+    );
+  }
+  return (
+    <span className="skal-bildfeld">
+      <Bild src={k.bild.src} kuerzel={k.bild.kuerzel} className={`skal-kartenbild is-${k.bild.art}`} />
+    </span>
+  );
+}
+
+/** Alle Paarungen des Spieltags, kompakt, das eigene Spiel oben (dieselbe Liste wie im Saisonstand). */
+function Paarungen({ props }: { props: StartKalenderProps }) {
+  const n = props.naechstes;
+  const liga = n?.liga;
+  if (!n || !liga || liga.paarungen.length === 0) return null;
+  const nachId = new Map(liga.teams.map((t) => [t.id, t] as const));
+  const disziplinen = n.karten.map((k) => ({ id: k.disciplineId, name: k.name, kurz: k.name, punkte: k.siegPunkte }));
+  return (
+    <section className="skal-tafel skal-paartafel" data-testid="start-paarungen" aria-label="Paarungen des Spieltags">
+      <header>
+        <h2>Spieltag {n.nummer}</h2>
+        <BalkenSchild disziplinen={disziplinen} />
+      </header>
+      <div className="skal-paare">
+        <PaarListe
+          paarungen={liga.paarungen}
+          nachId={nachId}
+          groesse={liga.teams.length}
+          disziplinen={disziplinen}
+          wahlId={props.tabelle.find((z) => z.istEigen)?.teamId ?? null}
+          tip={(a, b) => <PaarTip nr={n.nummer} a={a} b={b} disziplinen={disziplinen} />}
+          waehle={props.onTeam}
+        />
+      </div>
+    </section>
+  );
+}
+
 function Braucht({ props }: { props: StartKalenderProps }) {
   return (
-    <section className="skal-tafel skal-braucht" data-testid="start-braucht-dich" aria-label="Das braucht dich">
+    <section className={`skal-tafel skal-braucht${props.karten.length === 0 ? " is-leer" : ""}`} data-testid="start-braucht-dich" aria-label="Das braucht dich">
       <header>
         <h2>Das braucht dich</h2>
         <small>höchstens drei Karten je Spieltag</small>
       </header>
       {props.karten.length === 0 ? (
-        <p className="skal-still skal-mitte">{props.erledigtePlaetze > 0 ? "Alles erledigt. Der Rest liegt im Postfach." : "Diese Woche braucht dich nichts."}</p>
+        <p className="skal-still skal-mitte">{props.erledigtePlaetze > 0 ? "Hier ist alles erledigt. Der Rest steht oben und im Postfach." : "Diese Woche braucht dich nichts."}</p>
       ) : (
         <div className="skal-kurzkarten">
           {props.karten.map((k) => (
-            <button type="button" key={k.karte.schluessel} className="skal-kurz" data-testid={`start-karte-${k.karte.bereich}`} onClick={() => props.onSicht("woche")}>
-              <span className="skal-bildfeld">
-                <Bild src={k.bild.src} kuerzel={k.bild.kuerzel} className={`skal-kartenbild is-${k.bild.art}`} />
-              </span>
+            <button type="button" key={k.karte.schluessel} className={`skal-kurz${k.rot ? " is-rot" : ""}`} data-testid={`start-karte-${k.karte.bereich}`} onClick={() => props.onSicht("woche")}>
+              <KartenBildfeld k={k} />
               <span className="skal-text">
                 <small>{k.kategorie}</small>
                 <b>{k.titel}</b>
@@ -354,10 +407,8 @@ function Rechts({ props }: { props: StartKalenderProps }) {
 
 function GrossKarte({ inhalt, props }: { inhalt: KartenInhalt; props: StartKalenderProps }) {
   return (
-    <article className="skal-gross" data-testid={`woche-karte-${inhalt.karte.bereich}`}>
-      <span className="skal-bildfeld">
-        <Bild src={inhalt.bild.src} kuerzel={inhalt.bild.kuerzel} className={`skal-kartenbild is-${inhalt.bild.art}`} />
-      </span>
+    <article className={`skal-gross${inhalt.rot ? " is-rot" : ""}`} data-testid={`woche-karte-${inhalt.karte.bereich}`}>
+      <KartenBildfeld k={inhalt} />
       <div className="skal-text">
         <small>{inhalt.kategorie}</small>
         <h3>{inhalt.titel}</h3>
@@ -391,11 +442,13 @@ export default function StartKalender(props: StartKalenderProps) {
     <div className={`skal is-${props.sicht}`} ref={wurzel} data-testid="start-kalender-seite">
       {props.sicht === "start" ? (
         <>
+          {props.oben}
           <Kalender modell={props.modell} offeneKarten={props.karten.length} kurzVorschau={props.kurzVorschau} tabelle={props.tabelle} />
           <div className={`skal-raster${props.vorschau ? " is-vorschau" : ""}`}>
             <NaechstesSpiel props={props} />
             <div className="skal-mitte-spalte">
               <Braucht props={props} />
+              <Paarungen props={props} />
               {props.geld ? <GeldKacheln {...props.geld} onKasse={props.onKasse} onSponsor={props.onSponsor} /> : null}
             </div>
             <Rechts props={props} />
@@ -407,13 +460,12 @@ export default function StartKalender(props: StartKalenderProps) {
           <section className="skal-tafel skal-deine" data-testid="deine-woche" aria-label="Deine Woche">
             <header>
               <h2>Das braucht dich</h2>
-              <small>Offene Karten kannst du liegen lassen</small>
               <button type="button" className="skal-mehr" onClick={() => props.onSicht("start")}>
                 ‹ zum Kalender
               </button>
             </header>
             {props.karten.length === 0 ? (
-              <p className="skal-still skal-mitte">{props.erledigtePlaetze > 0 ? "Alles erledigt. Der Rest liegt im Postfach." : "Diese Woche braucht dich nichts."}</p>
+              <p className="skal-still skal-mitte">{props.erledigtePlaetze > 0 ? "Hier ist alles erledigt. Der Rest steht oben und im Postfach." : "Diese Woche braucht dich nichts."}</p>
             ) : (
               <div className="skal-grosskarten">
                 {props.karten.map((inhalt) => (
