@@ -67,3 +67,18 @@ describe("Sammelbeleg", () => {
     expect(l).toEqual([{ payoutId: "P", datum: "2027-01-03", betrag: 7.5, quelle: "berechnet" }]);
   });
 });
+
+import { fasseMonatZusammen } from "./sammelbeleg";
+describe("Monatsbeleg", () => {
+  it("summiert alle Auszahlungen, Marge nie negativ, fertig erst nach Monatsende", () => {
+    const b1 = baueSammelbeleg({ payoutId: "P1", datum: "2027-01-05T00:00:00Z", betrag: null, quelle: "berechnet" }, [sale("A", 10, 1)], new Map([["A", best("A", [zeile("differenz", 10, 4)])]]));
+    const b2 = baueSammelbeleg({ payoutId: "P2", datum: "2027-01-20T00:00:00Z", betrag: null, quelle: "berechnet" }, [sale("B", 6, 0)], new Map([["B", best("B", [zeile("differenz", 6, 3)])]]));
+    const m = fasseMonatZusammen("2027-01", [b2, b1], { anzahl: 2, brutto: 7.5 }, "2027-01-15");
+    expect(m.belege.map((b) => b.auszahlung.payoutId)).toEqual(["P1", "P2"]);
+    expect(m.summen).toMatchObject({ vk: 16, ek: 7, margeGesamt: 9, margeBrutto19: 9, ekAnteil0: 7 });
+    expect(m.fertig).toBe(false);
+    expect(m.warnungen.join("|")).toMatch(/noch nicht vorbei/);
+    expect(m.warnungen.join("|")).toMatch(/warten noch/);
+    expect(fasseMonatZusammen("2027-12", [], { anzahl: 0, brutto: 0 }, "2028-01-01").fertig).toBe(true);
+  });
+});

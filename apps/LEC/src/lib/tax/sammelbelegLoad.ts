@@ -5,7 +5,7 @@ import { ladeOderErzeugeSchluessel } from "../ebay/signatur";
 import { zeilenFuerBestellung } from "./aufzeichnung25a";
 import type { Zuteilung } from "./lots";
 import { steuerTag } from "./load";
-import { auszahlungenAusBuchungen, baueSammelbeleg, berlinerTag, type Sammelbeleg, type SbAuszahlung, type SbBestellung } from "./sammelbeleg";
+import { auszahlungenAusBuchungen, baueSammelbeleg, berlinerTag, fasseMonatZusammen, type Monatsbeleg, type Sammelbeleg, type SbAuszahlung, type SbBestellung } from "./sammelbeleg";
 
 /** Datenbank- und eBay-Seite des Sammelbelegs (./sammelbeleg.ts). Nur lesend bei eBay. */
 
@@ -63,4 +63,31 @@ export async function ladeBestellungen(prisma: PrismaClient, refs: string[]): Pr
     });
   }
   return out;
+}
+
+export const istMonat = (s: string): boolean => /^\d{4}-(0[1-9]|1[0-2])$/.test(s);
+const monatsGrenzen = (monat: string): { von: string; bis: string } => {
+  const [j, m] = monat.split("-").map(Number);
+  return { von: `${monat}-01`, bis: m === 12 ? `${j + 1}-01-01` : `${j}-${String(m + 1).padStart(2, "0")}-01` };
+};
+
+/** Monatsbeleg: alle Auszahlungen, die im Monat (Berliner Tag des Auszahlungsdatums) ausgezahlt wurden, plus Verkäufe, die noch warten. */
+export async function ladeMonatsbeleg(prisma: PrismaClient, monat: string, heute: string = new Date().toISOString().slice(0, 10)): Promise<Monatsbeleg> {
+  const { von, bis } = monatsGrenzen(monat);
+  // Fenster um je einen Tag erweitern (UTC gegen Berliner Tag), danach exakt nach Berliner Tag filtern.
+  const tag = (d: string, plus: number) => new Date(new Date(`${d}T00:00:00Z`).getTime() + plus * 86_400_000).toISOString().slice(0, 10);
+  const liste = await ladeAuszahlungen(prisma, tag(von, -1), tag(bis, 1));
+  const imMonat = liste.auszahlungen.filter((a) => {
+    const t = berlinerTag(a.datum);
+    return t != null && t >= von && t < bis;
+  });
+  const belege: Sammelbeleg[] = [];
+  for (const a of imMonat) belege.push(await ladeSammelbeleg(prisma, a.payoutId, a));
+  // Noch nicht ausgezahlt: Verkäufe des Monats ohne Auszahlungs-ID.
+  const token = await getAccessToken(prisma);
+  const signer = await ladeOderErzeugeSchluessel(prisma);
+  const { wert } = await mitSignaturVarianten((v) => holeTransaktionen(token, von, bis, fetch, signer, v));
+  const offen = wert.filter((t) => t.typ === "SALE" && !t.payoutId);
+  const wartet = { anzahl: new Set(offen.map((t) => t.orderId ?? t.datum)).size, brutto: Math.round(offen.reduce((s, t) => s + t.betrag + t.gebuehr, 0) * 100) / 100 };
+  return fasseMonatZusammen(monat, belege, wartet, heute);
 }

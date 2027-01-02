@@ -23,11 +23,20 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ v
   } catch (e) {
     fehler = e instanceof Error ? e.message : String(e);
   }
+  const monate: string[] = [];
+  for (let d = new Date(Date.UTC(2027, 0, 1)); d <= heute; d = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1))) monate.unshift(d.toISOString().slice(0, 7));
   return (
     <AppShell title="Sammelbeleg je Auszahlung" subtitle="§ 25a-Verkäufe einer eBay-Auszahlung als ein Beleg für Lexoffice">
       <div className="bst tax">
         <section className="bst-card">
-          <h3>eBay-Auszahlungen ab {von}</h3>
+          <h3>Monatsbeleg: ein Beleg je Monat über alle eBay-Auszahlungen</h3>
+          {monate.map((m) => (
+            <div className="bst-kv" key={m}><span>{m}</span><b className="bst-num"><Link href={`/steuer/sammelbeleg/druck?monat=${m}`}>Sammelbeleg {m}</Link></b></div>
+          ))}
+          <p className="bst-sub">Ein Monat gilt erst als fertig, wenn er vorbei ist; vorher steht „Entwurf“ im Beleg.</p>
+        </section>
+        <section className="bst-card">
+          <h3>Einzelne Auszahlungen ab {von}</h3>
           <p className="bst-sub"><Link href="/steuer">Zurück zur Steuer</Link></p>
           {fehler && <p className="bst-sub neg">eBay nicht lesbar: {fehler}</p>}
           {liste?.hinweis && <p className="bst-sub neg">{liste.hinweis}</p>}
