@@ -4,6 +4,7 @@
  *   - Eigener Spieler hat unterschrieben bzw. eigenes Angebot angenommen/abgelehnt: Info unter „Erledigt“.
  * Info-Schwere: haelt nie einen Spieltag auf. Kein React.
  */
+import { spieltagNummer } from "@/lib/season/spieltag-kennung";
 import type { GameInboxItem, GameState, Team, VorvertragRecord } from "@/lib/data/olyDataTypes";
 import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
@@ -77,6 +78,8 @@ export function buildVorvertragMeldungen(input: Eingabe): GameInboxItem[] {
       // Neues Gebot = neue Meldung (wieder ungelesen).
       itemId: `${VORVERTRAG_QUELLE}:${input.saveId}:${playerId}:alt:${offene.map((v) => v.id).sort().join("+")}`,
       ctaLabel: "Vertrag ansehen",
+      // Rote Briefe (`inbox-rot.ts`): der Spieler entscheidet nach diesem Spieltag.
+      targetParams: { team: teamId, player: playerId, playerId, ...(frist != null && (spieltagNummer(gs.matchdayState.matchdayId) ?? 0) >= frist ? { fristJetzt: true } : {}) },
     });
   }
   // EIGENE ANGEBOTE an fremde Spieler.

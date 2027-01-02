@@ -67,6 +67,8 @@ import type { ForderungsAnzeige } from "@/lib/morale/forderungs-anzeige";
 import { abonniereArenaTakt, getArenaTakt } from "@/lib/foundation/arena-takt-store";
 import { abonniereBestenKopf, getBestenKopf } from "@/lib/foundation/nach-dem-spieltag/besten-kopf-store";
 import { useStartKalender } from "@/app/foundation/start-kalender/use-start-kalender";
+import WasAnsteht from "@/app/foundation/start-kalender/WasAnsteht";
+import { baueWasAnsteht } from "@/lib/foundation/was-ansteht";
 import { AssistentinEinblendung } from "@/app/foundation/assistentin/AssistentinEinblendung";
 import { OHNE_ASSISTENTIN } from "@/lib/assistent/einblendung";
 import { ansageOffen } from "@/lib/ansage/ansage";
@@ -1142,7 +1144,23 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   const wochenKopfRoh = useSyncExternalStore(abonniereWochenKopf, getWochenKopf, () => null);
   const wochenKopf = zeigtWochenSeite ? wochenKopfRoh : null;
   // Startseite mit Kalender (P8, nur neue Spiele): eigenes Team, Reiter „Start“. Sonst bleibt `HomeModern`.
+  // „Was ansteht“ oben auf beiden Startseiten (Chris, 02.01.): ein Sprung je Anliegen.
+  const wasAnsteht = useMemo(
+    () => (activeView === "homeV2" && homeV2Tab === "overview" && kannVerwaltenAktivesTeam ? baueWasAnsteht(gameState, activeManagerTeamId, gameInboxItems) : null),
+    [activeView, homeV2Tab, kannVerwaltenAktivesTeam, gameState, activeManagerTeamId, gameInboxItems],
+  );
+  const wasAnstehtZeile = wasAnsteht ? (
+    <WasAnsteht
+      eintraege={wasAnsteht}
+      onZiel={(ziel) => {
+        if (ziel.art === "spieler") return openPlayerDrawerById(ziel.playerId);
+        if (ziel.art === "brief") setzePostfachFokus(ziel.item.itemId);
+        setFoundationView((ziel.art === "brief" ? "inboxV2" : ziel.ansicht) as FoundationView, setActiveView, { push: true });
+      }}
+    />
+  ) : null;
   const startKalender = useStartKalender({
+    oben: wasAnstehtZeile,
     offen: imBrowser && !zeigtWochenSeite && activeView === "homeV2" && homeV2Tab === "overview" && kannVerwaltenAktivesTeam && selectedTeam?.teamId === activeManagerTeamId,
     gameState,
     teamId: activeManagerTeamId ?? null,
@@ -2634,6 +2652,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
               })(),
               onContinue: triggerGlobalNext,
               startKalender: startKalender?.seite,
+              oben: wasAnstehtZeile,
               // Alle Home-Schnellsprünge pushen einen History-Eintrag (wie die
               // Sidebar), damit „Zurück" von der Zielseite verlässlich wieder auf
               // Home führt statt auf den zuvor aktiven Tab.
