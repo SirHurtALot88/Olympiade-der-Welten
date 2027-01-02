@@ -35,6 +35,8 @@ export function folgeMarke(f: EreignisFolge): FolgeMarke {
     }
     case "kapitaen":
       return { text: `${f.wer} wird ${f.rolle === "vize" ? "Vize-Kapitän" : "Kapitän"}`, ton: "n" };
+    case "scoutWissen":
+      return { text: `${f.wer}: Scouting-Wissen ${f.ziel} %`, ton: "n" };
     case "merken":
       return { text: `${f.wer} auf die Merkliste`, ton: "n" };
     case "suchauftrag":

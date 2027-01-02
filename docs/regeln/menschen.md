@@ -75,6 +75,20 @@ Eigener Brief-Platz **Kabine** je Halbserie (höchstens einer, ohne Warte-Spielt
 - **Prüffrage:** Auslöser Freundschaft mit Kaufweg bzw. Streit nach gemeinsamen Spielen; Entscheidung Antwort auf den Brief; Folge Moral,
   Beziehung, Merkliste, Zusage; Echo Einsatzliste, automatische Aufstellung, Klub-Verhältnis, Vorstand; KI antwortet nach Charakter.
 
+## Teil `tipp` (Spieler-Tipp S38 „Ich kenne da jemanden“, 02.01.)
+
+Chris 02.01.: Spieler sollen von allein Bekannte vorschlagen, die eine Lücke füllen und ins Budget passen. Nur neue Spiele (nicht in der Nachrüst-Liste), Rückweg `OLY_MENSCHEN_AUS=tipp`; braucht die Beziehungen. Ersetzt dann S36. Zahlen sind ungemessene Vorschläge (`TIPP` in `lib/ereignisse/tipp-regel.ts`).
+
+- **Wann:** nur rund um ein Transferfenster, je Klub höchstens zwei je Saison (einer je Fenster). **Lücke:** Platz 11 oder schlechter in der eigenen Liga (Kaderstärke der besten sechs ohne Verletzte).
+- **Wer:** eigener Spieler mit Moral ab 50 nennt einen Bekannten (ab +10), der in der Lücke mindestens 8 Punkte über dem Sechstbesten liegt, einen Weg hat und dessen Preis-Spanne ins „Transfer frei“ passt. Derselbe Freund nie zweimal.
+- **Typen** (`tippTyp`): Ehrlich; Schwärmer (lobt jedes zweite Mal eine Stufe zu hoch); Eigennützig (nennt irgendeinen Freund); Still (nur den besten Freund).
+- **Antworten:** Scout hinschicken (Moral +2, Merkliste, Wissen 50 %, ohne Angebot im Fenster −2), „Ich hole ihn“ (+4, Wort wie bei S36), Nein danke (Standard, −2 bis −5). Der Brief selbst hebt das Wissen auf 25 % (nur mit Scouting-Kraft).
+- **Anzeige** (`TippBrief.tsx`): Liga-Platz und Kaderstärke vorher und nachher als Spanne, PP je Disziplin, Preis als Spanne. Nie Stärke oder Potenzial des Fremden.
+- **Abrechnung** (`takt-tipp.ts`): nach 5 Einsätzen im Klub, PP je Einsatz gegen den Mitspieler-Schnitt: gut (ab Schnitt) oder enttäuschend (unter 70 %) gibt Moral ±3 und Beziehung ±5 mit Bericht; der Tippgeber führt eine Bilanz.
+- **KI-Klubs** bekommen keine Briefe; Bekannte zufriedener Spieler stehen auf ihrer Merkliste ×1,1.
+- **Ausland:** PP je Disziplin werden in der Schnellwertung nur für solche Bekannte mitgeschrieben, ab dem ersten Spieltag eines neuen Spiels.
+- **Wort für die Beziehung:** nur `beziehungsWort` (hier hängt die Familie ein). Vorgeschichte aus der Lore wird als Zeile gezeigt; Namensvetter bekommen einen eigenen Satz.
+
 ## Teil `kabine-paare` (M6 b „Aneinandergeraten“ und „Zusammengewachsen“, 26.12.)
 
 Eigener Teil, damit kein schon angelegtes Spiel mitten im Lauf umschaltet. Zahlen aus dem Konzept „Freundschaft und Streit“, ungemessen

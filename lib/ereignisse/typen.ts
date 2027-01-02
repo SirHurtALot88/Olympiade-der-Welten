@@ -40,7 +40,39 @@ export type KabinenZusage =
   /** M6 b, Bund-Brief: die beiden stehen oft genug gemeinsam in einer Disziplin. */
   | { art: "zusammen"; partnerId: string; partner: string };
 
+/** SPIELER-TIPP (S38, lib/ereignisse/katalog-tipp.ts): der Stand beim Zustellen, nur mit dem Wissen des Klubs gerechnet (gezeigt = gebucht). */
+export type TippTyp = "ehrlich" | "schwaermer" | "eigennuetzig" | "still";
+export type TippUrteil = "beste" | "sofort" | "ersatz";
+/** Kaderstaerke und Liga-Platz der Disziplin mit dem neuen Spieler, so genau wie der Klub ihn kennt. */
+export type TippAussicht = { rangVon: number; rangBis: number; staerkeVon: number; staerkeBis: number };
+export type SpielerTipp = TippAussicht & {
+  typ: TippTyp;
+  urteil: TippUrteil;
+  disziplinId: string;
+  disziplinName: string;
+  /** `null` = vertragslos. */
+  klub: string | null;
+  ausland: boolean;
+  /** Platz heute in der eigenen Liga und wie viele Klubs sie hat. */
+  rang: number;
+  ligaGroesse: number;
+  staerke: number;
+  pp: number;
+  einsaetze: number;
+  ppJe: Array<{ id: string; name: string; pp: number }>;
+  /** Marktwert-Spanne nach Wissen des Klubs; `null` = abloesefrei. */
+  preis: { von: number; bis: number } | null;
+  /** Warum die beiden sich kennen (Vorgeschichte), `null` ohne. */
+  anlass?: string | null;
+  /** Bisherige Bilanz des Tippgebers beim Zustellen. */
+  bilanz?: { tipps: number; gut: number };
+  /** Abrechnung nach fuenf Einsaetzen (`takt-tipp.ts`). */
+  ergebnis?: "gut" | "ok" | "enttaeuscht";
+};
+
 export type EreignisFolge =
+  /** Wissen ueber einen Spieler auf mindestens `ziel` Prozent (Scout-Kraft). */
+  | { art: "scoutWissen"; spielerId: string; ziel: number; wer: string }
   /** `betrag` > 0 kostet das Team Geld (C). Wird genau einmal gebucht. */
   | { art: "kasse"; betrag: number; an: string }
   /** KARTEN-GESPRAECH (Regel `kartenStrafen`): wer diese eine Karte zahlt; ersetzt die Hausregel. `cent` = gebuchte Strafe der Karte. */
@@ -195,9 +227,10 @@ export type EreignisEintrag = {
   spieltag: number;
   matchdayId: string;
   /** Welcher Takt-Platz verbraucht wurde (Welt-Briefe: "welt", Kabinen-Briefe: "kabine"). */
-  platz: EreignisEbene | "kabine" | "schicksal" | "endspurt" | "nachtrag" | "karte";
+  platz: EreignisEbene | "kabine" | "tipp" | "schicksal" | "endspurt" | "nachtrag" | "karte";
   /** Kabinen-Briefe: der zweite Spieler (Wunsch-Freund bzw. Streitgegner), bleibt auch im schlanken KI-Eintrag. */
   partnerId?: string;
+  tipp?: SpielerTipp;
   /** Gespraech (S91): worueber er sich beschwert. Bleibt auch im schlanken KI-Eintrag. */
   /** Geplatztes Gespraech (S91) schon in einen Wechselwunsch oder in keinen uebersetzt: wird nicht noch einmal gelesen. */
   beschwerdeErledigt?: true;

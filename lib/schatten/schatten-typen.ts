@@ -95,6 +95,8 @@ export type SchattenWertungDaten = {
   duelle: number[];
   /** PP je Spieler der Saison: [Kennung, Summe der PP, Einsaetze, bester Einsatz]. */
   spieler: Array<[string, number, number, number]>;
+  /** PP je Disziplin, nur fuer Spieler, die ein Spieler-Tipp nennen kann (Teil `tipp`). */
+  jeDisziplin?: Record<string, Record<string, number>>;
   /** Verletzungen der Saison (Stempel `auslandsVerletzungen`): [Kennung, Spieltag der Verletzung, Ausfall in Spieltagen]. Fehlt ohne Regel. */
   verletzungen?: SchattenVerletzung[];
   /** Plaetze der Vorsaison je Klub (Index in `SCHATTEN_STAMM`, Platz in der eigenen Liga, 1 = Meister). */

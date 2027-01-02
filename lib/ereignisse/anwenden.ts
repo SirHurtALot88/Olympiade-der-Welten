@@ -4,6 +4,8 @@
  * Jeder Geldbetrag wird genau einmal gebucht: ein beantworteter Eintrag nimmt keine zweite Antwort an.
  * Wertung und Spielerwerte bleiben unberuehrt (nur Kasse, Moral, Vertrauen, Fans, Transferliste, Zusage, Beziehung, Kapitaen).
  */
+import { hebeScoutWissen } from "@/lib/ereignisse/tipp-aussicht";
+import { scoutKraftAktivFuer } from "@/lib/resolve/scout-kraft";
 import { istReinerKiKlub } from "@/lib/ai/ki-delegierte-transfers";
 import { gedaechtnisVon, mitGedaechtnis, mitGelesen } from "@/lib/text/textbausteine";
 import { BRUCH_FAKTOR, kiHaeltWort, versprechenAktiv } from "@/lib/morale/versprechen-kern";
@@ -63,6 +65,7 @@ export function wirkungFuer(gameState: GameState, eintrag: EreignisEintrag, opti
   return option.folgen.flatMap<EreignisFolge>((f) => {
     if (f.art === "fans") return mitFans ? [f.prozent > 0 ? { ...f, prozent: rund(f.prozent * faktor, 1) } : f] : [];
     if (f.art === "merken") return fuehrtMensch(gameState, eintrag.teamId) ? [f] : [];
+    if (f.art === "scoutWissen") return scoutKraftAktivFuer(gameState) && fuehrtMensch(gameState, eintrag.teamId) ? [f] : [];
     if (f.art === "karte") return [f, ...ungleichesMass(gameState, eintrag.teamId, f)];
     if (f.art === "bestechung") {
       const antwort = { ...f, ab: aktuellerSpieltag(gameState) };
@@ -167,6 +170,8 @@ export function bucheFolgen(gameState: GameState, eintrag: EreignisEintrag, folg
       if (pruefung.ok) {
         stand = bucheVersprechen(stand, { teamId: eintrag.teamId, plan: pruefung.plan, von, beschwerde: true, ...(von === "ki" ? { haelt: kiHaeltWort(stand, eintrag.teamId, f.spielerId, f.versprechen) } : {}) });
       }
+    } else if (f.art === "scoutWissen") {
+      stand = hebeScoutWissen(stand, eintrag, f.spielerId, f.ziel);
     } else if (f.art === "merken") {
       const ownerId = stand.seasonState.teamControlSettings?.[eintrag.teamId]?.ownerId ?? null;
       for (const id of f.spielerIds) stand = merke({ gameState: stand, ownerId, art: "spieler", id });
@@ -363,7 +368,7 @@ export function beantworteEreignis(
   };
   const gebucht = bucheFolgen(gameState, eintrag, wirkung);
   // Aus dem GEBUCHTEN Buch: ein Versprechen aus dem Gespraech hat dort schon seinen eigenen Eintrag.
-  let fertig = mitEreignisBuch(gebucht, ereignisEintraege(gebucht).map((e) => (e.id === eintrag.id ? beantwortet : e)));
+  let fertig = mitEreignisBuch(gebucht, ereignisEintraege(gebucht).map((e) => (e.id === eintrag.id ? { ...beantwortet, ...(e.tipp ? { tipp: e.tipp } : {}) } : e)));
   // TEXTBAUSTEINE: die Reaktion gilt erst als gelesen, wenn ein Mensch sie durch seine Wahl zu sehen bekommt.
   if (input.von === "mensch" && option.reaktion) fertig = mitGedaechtnis(fertig, eintrag.teamId, mitGelesen(gedaechtnisVon(fertig, eintrag.teamId), [option.reaktion.id]));
   return { ok: true, gameState: fertig };

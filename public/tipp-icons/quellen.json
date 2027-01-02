@@ -1,0 +1,62 @@
+{
+ "ehrlich.png": {
+  "paket": "PixelLab",
+  "endpunkt": "/v2/create-image-pixflux",
+  "groesse": "64x64",
+  "zweck": "Icon Tipp-Typ",
+  "saat": 9100,
+  "datum": "2027-01-02",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "guthaben_vorher": 132.03207130209012,
+  "guthaben_nachher": 131.03207130209012,
+  "prompt": "golden balance scales of justice, both pans level, single game UI icon, centered, front view, pixel art, 16-bit RPG item style, clean dark outline, rich shading, no text, no letters, no numbers"
+ },
+ "schwaermer.png": {
+  "paket": "PixelLab",
+  "endpunkt": "/v2/create-image-pixflux",
+  "groesse": "64x64",
+  "zweck": "Icon Tipp-Typ",
+  "saat": 9101,
+  "datum": "2027-01-02",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "guthaben_vorher": 131.03207130209012,
+  "guthaben_nachher": 130.03207130209012,
+  "prompt": "red and gold megaphone shouting, with bright yellow sound bursts, single game UI icon, centered, front view, pixel art, 16-bit RPG item style, clean dark outline, rich shading, no text, no letters, no numbers"
+ },
+ "eigennuetzig.png": {
+  "paket": "PixelLab",
+  "endpunkt": "/v2/create-image-pixflux",
+  "groesse": "64x64",
+  "zweck": "Icon Tipp-Typ",
+  "saat": 9102,
+  "datum": "2027-01-02",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "guthaben_vorher": 130.03207130209012,
+  "guthaben_nachher": 129.03207130209012,
+  "prompt": "open hand palm up grabbing a pile of gold coins, single game UI icon, centered, front view, pixel art, 16-bit RPG item style, clean dark outline, rich shading, no text, no letters, no numbers"
+ },
+ "still.png": {
+  "paket": "PixelLab",
+  "endpunkt": "/v2/create-image-pixflux",
+  "groesse": "64x64",
+  "zweck": "Icon Tipp-Typ",
+  "saat": 9105,
+  "datum": "2027-01-02",
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "guthaben_vorher": 128.03207130209012,
+  "guthaben_nachher": 127.03207130209012,
+  "prompt": "closed heavy iron padlock hanging on a chain, single game UI icon, centered, front view, pixel art, 16-bit RPG item style, clean dark outline, rich shading, no text, no letters, no numbers"
+ }
+}

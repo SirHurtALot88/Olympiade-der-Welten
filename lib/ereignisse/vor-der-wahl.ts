@@ -22,6 +22,8 @@ function markeVorDerWahl(f: EreignisFolge): string | null {
       return `später noch ${betrag(f.betrag)} C ${f.an}`;
     case "vorschuss":
       return `kommt in ${f.raten} Raten je Spieltag zurück`;
+    case "scoutWissen":
+      return null;
     case "merken":
       return `${f.wer} auf die Merkliste`;
     case "suchauftrag":

@@ -50,6 +50,8 @@ export type WertungEingabe = {
   /** Paarungen dieses Spieltags je Liga (Schluessel `<Kontinent>-<Liga>`, z. B. "AUR-1"). */
   paarungen: ReadonlyMap<string, readonly WertungPaarung[]>;
   seed: string;
+  /** Fuer diese Spieler werden die PP zusaetzlich je Disziplin mitgeschrieben (Spieler-Tipp); aendert keine Wertung. */
+  merken?: ReadonlySet<string>;
   /** Verletzungen (Stempel `auslandsVerletzungen`): Zahl der Spieltage der Saison; fehlt = niemand verletzt sich. */
   verletzungen?: {
     spieltage: number;
@@ -211,6 +213,7 @@ export function rechneSchattenSpieltag(input: WertungEingabe): SchattenWeltDaten
   const ausfaelle = input.verletzungen ? auslandsAusfaelle(wertung, plan.spieltag) : undefined;
   const risiko = input.verletzungen ? auslandsVerletzungsRisiko(plan.spieltag, input.verletzungen.spieltage) : 0;
   const neueVerletzungen: SchattenVerletzung[] = [];
+  const jeDisziplin = input.merken ? { ...wertung.jeDisziplin } : wertung.jeDisziplin;
 
   for (const paare of input.paarungen.values()) {
     for (const paar of paare) {
@@ -274,6 +277,10 @@ export function rechneSchattenSpieltag(input: WertungEingabe): SchattenWeltDaten
           z[2] += 1;
           z[3] = Math.max(z[3], pp);
           spieler.set(e.spieler, z);
+          if (pp > 0 && jeDisziplin && input.merken?.has(e.spieler)) {
+            const bisher = jeDisziplin[e.spieler] ?? {};
+            jeDisziplin[e.spieler] = { ...bisher, [d.id]: Math.round(((bisher[d.id] ?? 0) + pp) * 100) / 100 };
+          }
         }
       });
     }
@@ -298,6 +305,7 @@ export function rechneSchattenSpieltag(input: WertungEingabe): SchattenWeltDaten
     tabelle,
     duelle,
     spieler: [...spieler.values()],
+    ...(jeDisziplin ? { jeDisziplin } : {}),
     ...(input.verletzungen ? { verletzungen: [...(wertung.verletzungen ?? []), ...neueVerletzungen] } : {}),
   };
   return { ...welt, wertung: neu };

@@ -11,6 +11,7 @@ import { freundTexte } from "@/lib/ereignisse/freund-texte";
 import { gedaechtnisVon } from "@/lib/text/textbausteine";
 import { istLetzteSaison } from "@/lib/alter/karriere-ende";
 import { passungVon, type Passung } from "@/lib/beziehungen/passung";
+import { tippAktiv } from "@/lib/ereignisse/tipp-regel";
 import { BEZIEHUNG_STUFE_NAME, beziehungFuer, beziehungenVon, spielerBeziehungenVon, stufeFuerWert } from "@/lib/beziehungen/spieler-beziehungen";
 import { ereignisEintraege } from "@/lib/ereignisse/buch";
 import { WICHTIGKEIT_WORT, moralFolge, wichtigkeitVon } from "@/lib/ereignisse/charakter";
@@ -418,7 +419,9 @@ export function kabineKandidaten(ctx: EreignisKontext): ("T32" | "T33" | "S36" |
   const wunsch: ("S36" | "S37")[] = !kabineAktiv(ctx.gameState, ctx.spieltag)
     ? []
     : saat(`${ctx.saveId}|${ctx.seasonId}|${ctx.teamId}|${ctx.halbserie}|kabine`) % 2 === 0 ? ["S37", "S36"] : ["S36", "S37"];
-  return ["T32", "T33", ...wunsch];
+  // Mit dem Spieler-Tipp (S38) gibt es „Hol meinen Freund“ nicht mehr.
+  const ohneTipp = tippAktiv(ctx.gameState, ctx.spieltag) ? wunsch.filter((nr) => nr !== "S36") : wunsch;
+  return ["T32", "T33", ...ohneTipp];
 }
 
 /**
@@ -426,10 +429,11 @@ export function kabineKandidaten(ctx: EreignisKontext): ("T32" | "T33" | "S36" |
  * S37: harmonische Chefs trennen oder reden, andere sagen an, sehr harte lassen laufen. Delegierte Menschen nie mit Versprechen, nie „laufen“.
  */
 export function kabineKiOption(gameState: GameState, eintrag: EreignisEintrag, team: Team, delegiert: boolean): string | null {
-  if (eintrag.katalogNr !== "S36" && eintrag.katalogNr !== "S37") return null;
+  if (eintrag.katalogNr !== "S36" && eintrag.katalogNr !== "S37" && eintrag.katalogNr !== "S38") return null;
   const profil = getTeamGeneralManager(gameState, team.teamId)?.profile;
   const harmonie = profil?.harmony ?? 5;
   const da = (id: string) => eintrag.optionen?.some((o) => o.id === id) ?? false;
+  if (eintrag.katalogNr === "S38") return harmonie >= (profil?.finances ?? 5) ? "scout" : "ablehnen";
   if (eintrag.katalogNr === "S36") return harmonie >= (profil?.finances ?? 5) ? "merken" : "ablehnen";
   if (!delegiert && harmonie >= 7 && da("getrennt")) return "getrennt";
   if (harmonie >= 5 && da("aussprache")) return "aussprache";
