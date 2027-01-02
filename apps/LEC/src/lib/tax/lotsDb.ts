@@ -4,6 +4,7 @@ import { loadEntwurfTopf, mitEntwurfTopf } from "./entwurfTopf";
 import { ekVorErstemZugang, planStichtag, STICHTAG_GRUND, stichtagTopf, type StichtagArtikel, type StichtagPlan, type ZugangMitEk } from "./lots";
 import { REGELBESTEUERUNG_AB } from "./regime";
 import { loadSetDates, setPrefix } from "./setDates";
+import { NUR_BESTAETIGT } from "../billbee/einkaufStatus";
 
 /**
  * Datenbank-Seite der Töpfe (Konzept docs/enterich-cards/DIFFERENZBESTEUERUNG_KONZEPT_08_12.md): Stichtag-Einteilung des Bestands.
@@ -30,7 +31,7 @@ export interface ZugangsDaten {
  */
 export async function loadZugangsDaten(prisma: PrismaClient, ids: string[] | null = null): Promise<Map<string, ZugangsDaten>> {
   const where = ids ? { articleId: { in: ids } } : { article: { stock: { gt: 0 } } };
-  const purchases = await prisma.purchase.findMany({ where: { ...where, qty: { gt: 0 }, unitEk: { gt: 0 }, date: { lt: STICHTAG_AM } }, orderBy: { date: "asc" }, select: { articleId: true, qty: true, unitEk: true, date: true } });
+  const purchases = await prisma.purchase.findMany({ where: { ...where, ...NUR_BESTAETIGT, qty: { gt: 0 }, unitEk: { gt: 0 }, date: { lt: STICHTAG_AM } }, orderBy: { date: "asc" }, select: { articleId: true, qty: true, unitEk: true, date: true } });
   const out = new Map<string, ZugangsDaten>();
   if (purchases.length === 0) return out;
   const artIds = [...new Set(purchases.map((p) => p.articleId))];

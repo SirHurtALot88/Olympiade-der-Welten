@@ -1,4 +1,5 @@
 import type { PrismaClient } from "@prisma/client";
+import { NUR_BESTAETIGT } from "../billbee/einkaufStatus";
 
 /**
  * Echter Einkaufspreis je Verkauf nach FIFO (Chris, 20.12.2026): Chris stellt beim Einkauf erst den neuen EK in Billbee ein und erhöht dann die Menge.
@@ -79,7 +80,7 @@ export const fifoKey = (ref: string, articleId: string): string => `${ref}\u0001
  * der vor der ersten EK-Änderung galt (sonst zum ersten Einkauf-EK).
  */
 export async function loadFifoEk(prisma: PrismaClient): Promise<Map<string, FifoErgebnis>> {
-  const purchases = await prisma.purchase.findMany({ orderBy: { date: "asc" }, select: { articleId: true, date: true, qty: true, unitEk: true, source: true } });
+  const purchases = await prisma.purchase.findMany({ where: NUR_BESTAETIGT, orderBy: { date: "asc" }, select: { articleId: true, date: true, qty: true, unitEk: true, source: true } });
   const byArticle = new Map<string, FifoZugang[]>();
   for (const p of purchases) {
     const l = byArticle.get(p.articleId) ?? [];

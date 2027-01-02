@@ -14,6 +14,7 @@ import type { EbayPromo } from "../pricing/ebayFees";
 import { PREISKALKULATION_UST } from "../tax/regime";
 import { loadAngebotErledigt } from "../traffic/angebotErledigt";
 import { ebayPreisFrisch } from "../ebay/preisFrisch";
+import { NUR_BESTAETIGT } from "../billbee/einkaufStatus";
 
 export interface ArticleAggregatesResult {
   aggregates: ArticleAggregate[];
@@ -112,7 +113,7 @@ export async function loadArticleAggregates(
     prisma.priceChange.findMany({ select: { articleId: true, at: true, before: true, after: true } }),
     // Letzte EK-Aenderung (Billbee-Abgleich) und letzter Einkauf (Einkaufsliste): das Spaetere zeigt, wie aktuell der EK ist
     prisma.ekChange.groupBy({ by: ["articleId"], _max: { at: true } }),
-    prisma.purchase.groupBy({ by: ["articleId"], _max: { date: true } }),
+    prisma.purchase.groupBy({ by: ["articleId"], where: NUR_BESTAETIGT, _max: { date: true } }),
     // Erster Einzelverkauf je Artikel: Grundlage fuer das geschaetzte Mindestalter des eBay-Angebots (listedAge.ts)
     prisma.sale.groupBy({ by: ["articleId"], _min: { soldAt: true } }),
     // Erledigt-Haken des Angebots-Checks (AppSetting, siehe traffic/angebotErledigt.ts)

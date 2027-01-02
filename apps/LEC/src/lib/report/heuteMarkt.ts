@@ -21,6 +21,7 @@ import { laufenderSichtTest, type SichtParams } from "../experiments/sichtbarkei
 import { cardmarketDirektLink, cardmarketLink, cleanTitle } from "../dashboard/board";
 import { cardmarketDirektPfad } from "../market/cardmarketDirekt";
 import { rarityFromTitle } from "../market/rarity";
+import { NUR_BESTAETIGT } from "../billbee/einkaufStatus";
 
 /** Was die Zeilen aus dem Sortiment brauchen. */
 export type HeuteRow = Pick<SortimentRow, "articleId" | "nameRaw" | "codeName" | "setCode" | "rarity" | "active" | "hidden" | "ebayEndedAt" | "delistMarkedAt" | "ebayActive" | "stock" | "listingVk" | "currentEk" | "ek" | "perMonth" | "stockMonthsCover" | "lifecycle" | "market" | "cmPfad" | "sortiment" | "lastSoldAt" | "windows" | "listedDays">;
@@ -231,7 +232,7 @@ export async function loadHeuteMarkt(prisma: PrismaClient, now: Date, done?: Don
   const ids = [...new Set([...gesammelt.map((g) => g.articleId), ...verlauf.flatMap((t) => t.aenderungen.map((x) => x.articleId))])];
   const [einkaeufe, positionen] = ids.length
     ? await Promise.all([
-        prisma.purchase.findMany({ where: { articleId: { in: ids }, unitEk: { gt: 0 } }, orderBy: { date: "desc" }, distinct: ["articleId"], select: { articleId: true, unitEk: true } }),
+        prisma.purchase.findMany({ where: { ...NUR_BESTAETIGT, articleId: { in: ids }, unitEk: { gt: 0 } }, orderBy: { date: "desc" }, distinct: ["articleId"], select: { articleId: true, unitEk: true } }),
         prisma.shopOrderItem.findMany({ where: { articleId: { in: ids }, ekAtSale: { gt: 0 } }, orderBy: { order: { placedAt: "desc" } }, distinct: ["articleId"], select: { articleId: true, ekAtSale: true } }),
       ])
     : [[], []];

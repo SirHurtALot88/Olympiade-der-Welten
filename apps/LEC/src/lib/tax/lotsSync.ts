@@ -2,6 +2,7 @@ import type { PrismaClient } from "@prisma/client";
 import { topfFuerZugang, type Topf } from "./lots";
 import { loadEntwurfTopf, mitEntwurfTopf } from "./entwurfTopf";
 import { loadPrivatGekauft, loadStichtagStand, loadUstGekauft, STICHTAG_AM } from "./lotsDb";
+import { NUR_BESTAETIGT } from "../billbee/einkaufStatus";
 
 /**
  * Bestandszugänge ab 01.01.2027 als Lose (Regeln von Chris, 08.12.2026):
@@ -21,7 +22,7 @@ export async function abgleichLose(prisma: PrismaClient): Promise<{ neu: number;
   // Über „Karten einstellen“ eingestellte Karten: Topf des Entwurfs (19 % aus der Sammlung), auch bei Billbee-Import nach dem 01.01.
   const { privat, ust } = mitEntwurfTopf(privatHand, ustHand, entwurf);
   // 1. Einkäufe seit dem Stichtag, die noch kein Los haben.
-  const purchases = await prisma.purchase.findMany({ where: { date: { gte: STICHTAG_AM } }, orderBy: { date: "asc" }, select: { id: true, articleId: true, qty: true, unitEk: true, date: true, article: { select: { createdAt: true } } } });
+  const purchases = await prisma.purchase.findMany({ where: { ...NUR_BESTAETIGT, date: { gte: STICHTAG_AM } }, orderBy: { date: "asc" }, select: { id: true, articleId: true, qty: true, unitEk: true, date: true, article: { select: { createdAt: true } } } });
   if (purchases.length > 0) {
     const used = new Set((await prisma.stockLot.findMany({ where: { purchaseId: { in: purchases.map((p) => p.id) } }, select: { purchaseId: true } })).map((l) => l.purchaseId));
     for (const p of purchases) {
@@ -88,9 +89,10 @@ export const OHNE_EK_WHERE = { herkunft: { not: "stichtag" }, topf: "25a", ekBru
  * Wareneingänge, die Chris ansehen sollte: § 25a-Zugänge ohne EK (Anzahl und jüngstes Los, für den Eintrag auf „Heute“).
  * Den Topf bestätigt niemand mehr: § 25a gilt von selbst, 19 % nur mit angehängter Rechnung mit Umsatzsteuer.
  */
-export async function loadOffeneZugaenge(prisma: PrismaClient): Promise<{ anzahl: number; neuestesId: string | null }> {
-  const [anzahl, neu] = await Promise.all([prisma.stockLot.count({ where: OHNE_EK_WHERE }), prisma.stockLot.findFirst({ where: OHNE_EK_WHERE, orderBy: { createdAt: "desc" }, select: { id: true } })]);
-  return { anzahl, neuestesId: neu?.id ?? null };
+export async function loadOffeneZugaenge(prisma: PrismaClient): Promise<{ anzahl: number; neuestesId: string | null; unbestaetigt?: number }> {
+  const [anzahl, neu, unbestaetigt] = await Promise.all([prisma.stockLot.count({ where: OHNE_EK_WHERE }), prisma.stockLot.findFirst({ where: OHNE_EK_WHERE, orderBy: { createdAt: "desc" }, select: { id: true } }), prisma.purchase.count({ where: { status: "unbestaetigt", qty: { gt: 0 } } })]);
+  // Unbestätigte Zugänge (Bestandsanstieg ohne erkennbare Lieferung) warten auf Chris' Entscheidung, sie stehen mit auf „Heute“.
+  return { anzahl, neuestesId: neu?.id ?? null, unbestaetigt };
 }
 
 /** Herkunft nach dem Umstellen: neue Artikel bleiben „neu“ (19 %) bzw. werden „hand“ (privat, § 25a); Nachkäufe „nachkauf_19“ bzw. „nachkauf“. */

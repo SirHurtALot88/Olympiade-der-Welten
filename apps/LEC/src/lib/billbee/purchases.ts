@@ -1,6 +1,7 @@
 import type { PrismaClient } from "@prisma/client";
 import { loadActiveCostSettings } from "../dashboard/queries";
 import { buyShippingShare, computeShopVolume } from "../pricing/costEngine";
+import { BESTAETIGT, NUR_BESTAETIGT, UNBESTAETIGT } from "./einkaufStatus";
 
 /**
  * Einkaeufe aus dem Billbee-Abgleich erkennen (Chris, 21.11.): Chris traegt beim Einkaufen den neuen Einkaufspreis in Billbee ein.
@@ -25,7 +26,13 @@ export interface StockIncrease {
   since?: Date | null;
   /** EK stammt aus „Gerade nachbestellt“ (Schätzung von Chris), nicht aus Billbee. */
   schaetzung?: boolean;
+  /** Im selben Abgleich hat sich der EK geändert: Lieferung erkennbar, der Zugang zählt sofort. */
+  lieferung?: boolean;
 }
+
+export { BESTAETIGT, UNBESTAETIGT, NUR_BESTAETIGT };
+/** Steht ein EK-Wechsel höchstens so lange vor dem Bestandsanstieg, gilt er als Lieferung (erst EK, dann Menge). */
+export const LIEFERUNG_EK_FENSTER_MS = 6 * 3_600_000;
 
 /** Der spaetere von zwei Zeitpunkten (null zaehlt nicht). */
 export function laterOf(a: Date | null | undefined, b: Date | null | undefined): Date | null {
@@ -72,7 +79,10 @@ export async function recordPurchases(prisma: PrismaClient, increases: StockIncr
     const qty = purchasedQty(inc.before, inc.after, sold);
     if (qty === null) continue;
     perUnit ??= await loadBuyShippingPerUnit(prisma);
-    await prisma.purchase.create({ data: { articleId: inc.articleId, date: now, qty, unitEk: inc.ek, buyShipping: Math.round(qty * perUnit * 100) / 100, source: inc.schaetzung ? SCHAETZUNG_SOURCE : PURCHASE_SOURCE } });
+    // Lieferung erkennbar: Schätz-EK aus „Gerade nachbestellt“, EK im selben Lauf geändert oder kurz vorher geändert. Sonst ist der Anstieg unbestätigt
+    // (Storno, Korrektur, Rückbuchung …) und zählt erst nach Chris' Bestätigung als Einkauf.
+    const lieferung = inc.schaetzung === true || inc.lieferung === true || (await prisma.ekChange.count({ where: { articleId: inc.articleId, at: { gte: new Date(now.getTime() - LIEFERUNG_EK_FENSTER_MS) } } })) > 0;
+    await prisma.purchase.create({ data: { articleId: inc.articleId, date: now, qty, unitEk: inc.ek, buyShipping: Math.round(qty * perUnit * 100) / 100, source: inc.schaetzung ? SCHAETZUNG_SOURCE : PURCHASE_SOURCE, status: lieferung ? BESTAETIGT : UNBESTAETIGT, bestaetigtAm: lieferung ? now : null } });
     written++;
   }
   return written;
@@ -96,7 +106,9 @@ export async function revaluePurchasesOnEkChange(prisma: PrismaClient, articleId
   // Schätz-Zugänge (Gerade nachbestellt) werden bei jeder EK-Änderung durch den echten Billbee-EK ersetzt, egal wie alt.
   const ids = recent.filter((p) => p.source === SCHAETZUNG_SOURCE || Math.abs(p.unitEk - oldEk) <= 0.004).map((p) => p.id);
   if (ids.length === 0) return 0;
+  // Ein EK-Wechsel kurz nach dem Anstieg ist das Lieferungs-Signal: ein unbestätigter Zugang gilt damit als bestätigt.
   await prisma.purchase.updateMany({ where: { id: { in: ids } }, data: { unitEk: newEk, source: PURCHASE_SOURCE } });
+  await prisma.purchase.updateMany({ where: { id: { in: ids }, status: UNBESTAETIGT }, data: { status: BESTAETIGT, bestaetigtAm: now } });
   await prisma.stockLot.updateMany({ where: { purchaseId: { in: ids }, topfBestaetigt: null }, data: { ekBrutto: newEk } });
   return ids.length;
 }
@@ -121,7 +133,7 @@ export async function nachbuchenOhneEk(prisma: PrismaClient, articleId: string, 
   if ((await prisma.purchase.count({ where: { articleId, date: { gte: new Date(zu[0].at.getTime() - 60_000) } } })) > 0) return 0;
   const qty = zu.reduce((s, m) => s + (m.after - m.before), 0);
   const perUnit = await loadBuyShippingPerUnit(prisma);
-  await prisma.purchase.create({ data: { articleId, date: zu[zu.length - 1].at, qty, unitEk: newEk, buyShipping: Math.round(qty * perUnit * 100) / 100, source: PURCHASE_SOURCE } });
+  await prisma.purchase.create({ data: { articleId, date: zu[zu.length - 1].at, qty, unitEk: newEk, buyShipping: Math.round(qty * perUnit * 100) / 100, source: PURCHASE_SOURCE, status: BESTAETIGT, bestaetigtAm: now } });
   await prisma.stockMovement.updateMany({ where: { id: { in: zu.map((m) => m.id) } }, data: { ek: newEk } });
   return qty;
 }
