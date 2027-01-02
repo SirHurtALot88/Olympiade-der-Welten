@@ -4,7 +4,6 @@
  * SPIELER NEBEN DER LISTE (24.12.): Kopf, dein Angebot, Werte, beste Disziplinen und Ränge des Teams an einer Stelle, statt Fenster
  * und eigener Profilseite. Zahlen und Nebel wie in der Liste und am Verhandlungstisch.
  */
-import { laufzeitForderungsFaktor } from "@/lib/contracts/laufzeit-forderung";
 import { VertragsPunkteFeld } from "@/app/foundation/transfermarkt-modern/VertragsPunkteFeld";
 import { BekanntBlock } from "@/app/foundation/shared/KaderBekannte";
 import ApronHinweis from "@/app/foundation/shared/ApronHinweis";
@@ -124,8 +123,10 @@ function AngebotKasten({ k, z, angebot, onDetails }: { k: DraftKontext; z: Draft
   const summe = Math.max(1, chancen[0]! + chancen[1]! + chancen[2]!);
   const wunsch = stand?.laufzeit?.wunsch ?? neg?.contractPreference?.idealLength ?? null;
   const mindest = stand?.laufzeit?.mindest ?? null;
-  // Je Länge selbst gerechnet (dieselbe Funktion wie am Tisch): `stand` gehört nach einem Klick noch zur vorigen Länge.
-  const aufschlagFuer = (j: number) => (stand?.laufzeit ? laufzeitForderungsFaktor(stand.laufzeit, j) - 1 : 0);
+  // Gegenüber seinem Wunsch, aus seinen echten Forderungen je Länge (Server): so passt die Zahl immer zum Gehalt oben.
+  const jeLaenge = neg?.forderungJeLaufzeit ?? null;
+  const basis = wunsch != null ? jeLaenge?.[wunsch - 1] ?? null : null;
+  const prozentFuer = (j: number) => (basis && jeLaenge?.[j - 1] != null ? Math.round((jeLaenge[j - 1]! / basis - 1) * 100) : null);
   const er = pronomen(z.item.gender);
   return (
     <div className={`dsb-angebot${antwort ? ` ${antwort.art}` : angebot.sperre ? " nein" : ""}`} data-testid="draft-angebot" aria-busy={angebot.laedt || angebot.beschaeftigt}>
@@ -141,11 +142,11 @@ function AngebotKasten({ k, z, angebot, onDetails }: { k: DraftKontext; z: Draft
       <BudgetZeile mein={mein} ablöse={stand?.purchasePrice ?? null} gehalt={antwort?.gegenGehalt ?? neg?.yearlySalarySchedule?.[0]?.salary ?? gehalt} pruefung={angebot.pruefung} />
       <div className="dsb-jahre" role="group" aria-label="Vertragslänge">
         {[1, 2, 3, 4, 5].map((j) => {
-          const aufschlag = aufschlagFuer(j);
+          const prozent = prozentFuer(j);
           return (
-          <button key={j} type="button" className={angebot.laenge === j ? "an" : ""} aria-pressed={angebot.laenge === j} onClick={() => angebot.setzeLaenge(j)} title={`${saisonsText(j)} (Taste ${j})`} data-testid={`draft-angebot-laenge-${j}`}>
+          <button key={j} type="button" className={angebot.laenge === j ? "an" : ""} aria-pressed={angebot.laenge === j} onClick={() => angebot.setzeLaenge(j)} title={`${saisonsText(j)} (Taste ${j})${jeLaenge?.[j - 1] != null ? ` · Forderung ${betragC(jeLaenge[j - 1]!)}, Prozent gegenüber seinem Wunsch` : ""}`} data-testid={`draft-angebot-laenge-${j}`}>
             <b>{j}</b>
-            <small>{j === wunsch ? "Wunsch" : mindest != null && j < mindest ? "zu kurz" : angebot.laenge === j && Math.abs(aufschlag) > 0.004 ? `${aufschlag > 0 ? "+" : "−"}${Math.round(Math.abs(aufschlag) * 100)} %` : j === 1 ? "Saison" : "Saisons"}</small>
+            <small>{j === wunsch ? "Wunsch" : mindest != null && j < mindest ? `zu kurz${prozent != null && prozent > 0 ? ` +${prozent} %` : ""}` : prozent != null ? (prozent === 0 ? "±0 %" : `${prozent > 0 ? "+" : "−"}${Math.abs(prozent)} %`) : j === 1 ? "Saison" : "Saisons"}</small>
           </button>
           );
         })}

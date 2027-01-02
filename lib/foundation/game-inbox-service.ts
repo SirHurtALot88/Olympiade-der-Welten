@@ -62,6 +62,7 @@ import {
   bundleInboxItems,
 } from "@/lib/foundation/inbox-bundling";
 import { buildAusfallPflichtMeldungen } from "@/lib/foundation/inbox-ausfall-pflicht";
+import { SPORTINVALIDE_TEXT, istSportinvalide } from "@/lib/alter/karriere-aus-lesen";
 import { buildKlassenMeldungen } from "@/lib/training/klassen-meldungen";
 import { buildLeidenMeldungen } from "@/lib/leiden/leiden-meldungen";
 import { buildVerletzungsSchadenMeldungen } from "@/lib/verletzung/verletzungs-schaden-meldungen";
@@ -552,7 +553,8 @@ function buildPlayerHealthInboxTasks(input: {
           ? ` Überlastung ohne Fremdeinwirkung: Der Einsatz würfelte bei Erschöpfung ${Math.round(lastRoll.fatigueBefore)} mit ${prozentText(lastRoll.riskPercent)} % Verletzungsrisiko.`
           : "";
       // Rot nur, wenn der Verletzte in der Einsatzliste steht (16.12.): dort muss er ersetzt werden. Sonst Info; die neue Verletzung meldet die
-      // rote Pflicht-Meldung (`inbox-ausfall-pflicht.ts`). Ohne Einsatzliste rot nur, solange die Verletzung neu ist.
+      // rote Pflicht-Meldung (`inbox-ausfall-pflicht.ts`). Ohne Einsatzliste steht er nicht drin (01.01.): die fehlende Liste meldet `lineup_missing`,
+      // ein zweiter roter Punkt ohne Bestätigung sah nach Sackgasse aus.
       // Ist Disziplin 1 schon gewertet, steht die Aufstellung fest: kein Halt, den niemand aufloesen kann.
       const festgelegt = (input.gameState.seasonState.matchdayResults ?? []).some(
         (r) => r.seasonId === seasonId && r.matchdayId === matchdayId,
@@ -560,13 +562,10 @@ function buildPlayerHealthInboxTasks(input: {
       // EINE VERLETZUNG, EINE MELDUNG (Chris, 02.01.): die Kennung haengt an der Verletzung, nicht am Spieltag. Gelesen bleibt gelesen,
       // bis sich etwas aendert (neue Verletzung, er steht in der Einsatzliste, Rueckkehr).
       const verletztAm = availability.injuredAtMatchdayId ?? matchdayId;
-      const letzter = [...(input.gameState.seasonState.matchdayResults ?? [])].reverse().find((r) => r.seasonId === seasonId && r.status === "preview_applied");
-      const neu = !letzter || verletztAm === letzter.matchdayId || verletztAm === matchdayId;
       const imAufstellung =
         !festgelegt &&
-        (input.lineupDraft
-          ? input.lineupDraft.entries.some((e) => e.playerId === entry.playerId || e.activePlayerId === entry.playerId)
-          : neu);
+        (input.lineupDraft?.entries.some((e) => e.playerId === entry.playerId || e.activePlayerId === entry.playerId) ?? false);
+      const karriereAus = istSportinvalide(input.gameState, entry.playerId);
       items.push(
         createItem({
           itemId: `player_injured:${input.saveId}:${availability.injuredAtSeasonId ?? seasonId}:${verletztAm}:${input.team.teamId}:${entry.playerId}`,
@@ -577,9 +576,13 @@ function buildPlayerHealthInboxTasks(input: {
           playerId: entry.playerId,
           category: "warning",
           severity: imAufstellung ? "critical" : "info",
-          title: diagnose ? `Verletzter Spieler: ${diagnose.diagnose}` : "Verletzter Spieler",
+          title: karriereAus
+            ? `Karriereende: ${getPlayerName(input.gameState, entry.playerId)}`
+            : diagnose ? `Verletzter Spieler: ${diagnose.diagnose}` : "Verletzter Spieler",
           // `injuryUntilMatchday` ist ein Bezeichner („matchday-9"), kein Text fuer Menschen.
-          description: `${kurzmeldung("verletzt", `verletzt:${seasonId}:${matchdayId}:${entry.playerId}`, {
+          description: karriereAus
+            ? `${getPlayerName(input.gameState, entry.playerId)}${diagnose ? `: ${diagnose.diagnose} (${diagnose.schwereName}, ${diagnose.ursacheText})` : " hat sich schwer verletzt"}. ${SPORTINVALIDE_TEXT}`
+            : `${kurzmeldung("verletzt", `verletzt:${seasonId}:${matchdayId}:${entry.playerId}`, {
             name: getPlayerName(input.gameState, entry.playerId),
             mit: diagnose ? ` mit ${diagnose.diagnose} (${diagnose.schwereName}, ${diagnose.ursacheText})` : "",
             bis: availability.injuryUntilMatchday ? ` bis ${resolveMatchdayDisplayLabel(input.gameState, availability.injuryUntilMatchday)}` : "",

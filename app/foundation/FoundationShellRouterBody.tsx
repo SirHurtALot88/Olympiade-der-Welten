@@ -2,6 +2,7 @@
 /* eslint-disable */
 // AUTO-GENERATED render body extracted from the Foundation page component.
 // Contains the real Foundation shell UI (previously the monolith return block).
+import { istAuslandKlubId } from "@/lib/market/ausland-direktkauf";
 import ZuschauVorhang from "@/app/foundation/ZuschauVorhang";
 import { AngebotsTischHost } from "@/app/foundation/verhandlung/AngebotsTisch";
 import { KlubGespraechHost } from "@/app/foundation/verhandlung/KlubGespraech";
@@ -232,6 +233,7 @@ const VerkaufsEinschaetzung = dynamic(() => import("@/app/foundation/transfermar
   ssr: false,
   loading: () => null,
 });
+const AuslandTeamProfil = dynamic(() => import("@/app/foundation/team-profile/AuslandTeamProfil"), { ssr: false });
 const TeamProfileClient = dynamic(() => import("@/app/foundation/team-profile/TeamProfileClient"), {
   ssr: false,
   loading: () => <FoundationPanelSkeleton label="Teamprofil wird geladen…" />,
@@ -786,6 +788,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   startTableColumnResize,
   tableSorts,
   teamProfileData,
+  teamProfileTeamId,
   teamProfileCanManage,
   teamProfileControl,
   teamBeliebtheit,
@@ -2860,7 +2863,18 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
           ) : null}
 
           <section className={`panel foundation-team-profile-panel${getViewClass("teamProfile")}`}>
-            {activeView === "teamProfile" && teamProfileData ? (
+            {activeView === "teamProfile" && istAuslandKlubId(teamProfileTeamId) ? (
+              <AuslandTeamProfil
+                key={teamProfileTeamId!}
+                gameState={gameState}
+                klubId={teamProfileTeamId!}
+                meinTeamId={activeManagerTeamId ?? null}
+                viewerOwnerId={effectiveActiveOwnerId ?? null}
+                onClose={closeTeamProfile}
+                onOpenPlayer={(playerId) => void openPlayerDrawerById(playerId)}
+                onOpenTeam={(teamId) => openTeamProfileById(teamId)}
+              />
+            ) : activeView === "teamProfile" && teamProfileData ? (
               <TeamProfileClient
                 data={teamProfileData}
                 onClose={closeTeamProfile}
@@ -3720,9 +3734,9 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
 
           {activeView === "ranks" ? <FoundationRanksHost {...foundationRanksHostProps} /> : null}
 
-          {activeView === "leagueLeaders" ? <FoundationLeagueLeadersHost {...foundationLeagueLeadersHostProps} /> : null}
+          {activeView === "leagueLeaders" ? <FoundationLeagueLeadersHost {...foundationLeagueLeadersHostProps} onOpenTeam={(teamId: string) => openTeamProfileById(teamId)} /> : null}
 
-          {activeView === "recordsLegends" ? <FoundationRecordsLegendsHost {...foundationLeagueLeadersHostProps} /> : null}
+          {activeView === "recordsLegends" ? <FoundationRecordsLegendsHost {...foundationLeagueLeadersHostProps} onOpenTeam={(teamId: string) => openTeamProfileById(teamId)} /> : null}
           {activeView === "allTimeTable" ? <FoundationAllTimeTableHost {...foundationAllTimeTableHostProps} /> : null}
           {activeView === "seasonArchive" ? <FoundationSeasonArchiveHost {...foundationSeasonArchiveHostProps} /> : null}
 

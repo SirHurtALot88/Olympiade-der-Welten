@@ -11,7 +11,6 @@ import { duellPaarungFuer } from "@/lib/resolve/duell-paarung";
 import { geltendeFarbregel, kartenEffekt, kartenEffektText } from "@/lib/lineups/formkarten-wirkung";
 import type { FormMoralRegeln } from "@/lib/morale/form-moral-regeln";
 import dynamic from "next/dynamic";
-import { useEinsatzlisteLook } from "@/lib/lineups/einsatzliste-look";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 import { calculateLocalLegacyLineupPreviewFromContext } from "@/lib/lineups/legacy-lineup-preview-from-context";
@@ -159,12 +158,7 @@ import { matrixStandFuer } from "@/lib/player-generator/matrix-stand";
 // module scope (only inside effects/handlers), and each is reached solely via
 // client-side state after this component has already mounted, so there is no
 // SSR/hydration path to preserve.
-const LineupNewLook = dynamic(() => import("@/app/foundation/legacy-lineup-lab/LineupNewLook"), {
-  ssr: false,
-  loading: () => <FoundationPanelSkeleton variant="lineup" label="Neuer Look wird geladen…" />,
-});
-// Moderne Einsatzliste (Broadcast-Stil, Welle 1). Nimmt dieselben Props wie `LineupNewLook`;
-// `?einsatzliste=klassisch` bzw. der Knopf in der neuen Ansicht schaltet auf die klassische zurueck.
+// Die Taktik-Seite (Broadcast-Stil). Die klassische Fassung samt Schalter ist seit 01.01. ausgebaut (Chris).
 const EinsatzlisteModern = dynamic(() => import("@/app/foundation/legacy-lineup-lab/EinsatzlisteModern"), {
   ssr: false,
   loading: () => <FoundationPanelSkeleton variant="lineup" label="Taktik wird geladen…" />,
@@ -1051,7 +1045,6 @@ function buildLineupMeta(context: LegacyLineupLoadedContext | null, selections: 
 const SEITEN_ENTWURF_GEDAECHTNIS = erzeugeEntwurfGedaechtnis();
 
 export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps) {
-  const [einsatzlisteLook] = useEinsatzlisteLook();
   const abgabeFrage = useAbgabeFrage();
   // "Neuer Look" Flag (additiv): Hook läuft unverändert vor allen anderen Hooks;
   // das eigentliche Gate sitzt NACH allen Hooks/Derivations (siehe vor `const inner`).
@@ -6387,10 +6380,9 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
     if (draftBoardView === "formBilanz" && props.formBilanzSlot) {
       return <>{props.formBilanzSlot}</>;
     }
-    const LineupView = einsatzlisteLook === "modern" ? EinsatzlisteModern : LineupNewLook;
     return (
       <>
-      <LineupView
+      <EinsatzlisteModern
         context={context}
         slots={slots}
         selections={selections}

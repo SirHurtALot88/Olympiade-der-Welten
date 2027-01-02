@@ -832,7 +832,8 @@ describe("game inbox service", () => {
     const injuredTask = items.find((item) => item.itemId.startsWith("player_injured:"));
     const fatigueTask = items.find((item) => item.itemId.startsWith("player_fatigue_risk:"));
 
-    expect(injuredTask?.severity).toBe("critical");
+    // Ohne Einsatzliste steht er nicht drin: kein Halt, die fehlende Liste meldet sich selbst (01.01.).
+    expect(injuredTask?.severity).toBe("info");
     expect(injuredTask?.targetView).toBe("lineup");
     expect(fatigueTask?.title).toMatch(/Verletzungsrisiko|Ermüdung/);
     expect(isGameInboxDecisionItem(injuredTask!)).toBe(true);
