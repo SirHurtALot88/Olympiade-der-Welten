@@ -16,10 +16,18 @@ type Json = Record<string, unknown>;
  */
 export async function GET(req: NextRequest) {
   const q = (req.nextUrl.searchParams.get("q") ?? "").trim().toLowerCase();
-  if (q.length < 3) return NextResponse.json({ error: "q fehlt oder ist kürzer als 3 Zeichen" }, { status: 400 });
+  if (q.length < 3 && req.nextUrl.searchParams.get("felder") !== "1") return NextResponse.json({ error: "q fehlt oder ist kürzer als 3 Zeichen" }, { status: 400 });
   const { config } = await loadBillbeeConfig(prisma);
   if (!config) return NextResponse.json({ error: "not_configured" }, { status: 409 });
   const client = new BillbeeClient(config);
+  // `?felder=1`: welche Felder eines Artikels per PATCH änderbar sind (reine Abfrage bei Billbee, ändert nichts).
+  if (req.nextUrl.searchParams.get("felder") === "1") {
+    try {
+      return NextResponse.json({ felder: await client.get<unknown>("/products/updatablefields") });
+    } catch (e) {
+      return NextResponse.json({ error: e instanceof Error ? e.message : String(e) }, { status: 502 });
+    }
+  }
   const raw = await client.getAll<Json>("/products", {}, 250, 400);
   const s = (v: unknown) => (v === undefined || v === null ? null : String(v));
   const treffer = raw

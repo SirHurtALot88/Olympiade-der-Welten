@@ -61,13 +61,23 @@ export function trashGesperrt(aenderungen: PreisAenderung[], now: Date): boolean
   return aenderungen.some((c) => c.reason !== TRASH_GRUND && c.at.getTime() > letzte && now.getTime() - c.at.getTime() < TRASH_SPERRE_TAGE * DAY);
 }
 
+/**
+ * Tage ohne Verkauf für diese Regel: Zeit seit dem späteren von letztem Verkauf und Einstelldatum des laufenden Angebots (Koordinator 02.01.2027:
+ * Chris legt verkaufte Karten als neue Artikel an, der letzte Verkauf gehört dann zu einem früheren Angebot). Unbekanntes Alter zählt nicht als jung.
+ */
+export function trashTage(a: Pick<RegelArtikel, "daysSinceSale" | "listedDays">): number | null {
+  const t = tageOhneVerkauf(a);
+  if (t === null) return null;
+  return a.listedDays !== null ? Math.min(t, a.listedDays) : t;
+}
+
 /** Rein: gehört die Karte jetzt auf 3,99 €? */
 export function trashWeg(a: RegelArtikel, satz: { rate: number; entry: RateEntry | null }, now: Date): TrashEntscheidung["weg"] | null {
   if (!a.active || a.stock === null || a.stock <= 0) return null;
   if (a.inTest || ABVERKAUF_ARTIKEL.has(a.articleId)) return null;
   if ((a.packQty ?? 1) !== 1) return null;
   if (a.price === null || !(a.price > TRASH_PREIS + 0.005) || !(a.price < TRASH_OBEN)) return null;
-  const t = tageOhneVerkauf(a);
+  const t = trashTage(a);
   if (t === null) return null;
   if (t > TRASH_TAGE_OHNE_WERBUNG) return "180 Tage";
   const seit = satz.entry?.since ?? null;
@@ -97,14 +107,14 @@ export async function planeTrash(prisma: PrismaClient, now: Date = new Date()): 
     const satz = currentRate(history.get(a.articleId));
     const weg = trashWeg(a, satz, now);
     if (!weg) {
-      if ((tageOhneVerkauf(a) ?? 0) > TRASH_TAGE_MIT_WERBUNG) spaeter++;
+      if ((trashTage(a) ?? 0) > TRASH_TAGE_MIT_WERBUNG) spaeter++;
       continue;
     }
     if (trashGesperrt(je.get(a.articleId) ?? [], now)) {
       gesperrt++;
       continue;
     }
-    dran.push({ articleId: a.articleId, name: a.name, preis: a.price as number, tage: tageOhneVerkauf(a), satz: satz.rate, satzSeit: satz.entry?.since ?? null, weg });
+    dran.push({ articleId: a.articleId, name: a.name, preis: a.price as number, tage: trashTage(a), satz: satz.rate, satzSeit: satz.entry?.since ?? null, weg });
   }
   dran.sort((x, y) => (y.tage ?? 0) - (x.tage ?? 0) || x.name.localeCompare(y.name, "de"));
   return { dran, gesperrt, spaeter };
