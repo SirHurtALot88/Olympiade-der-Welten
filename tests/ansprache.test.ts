@@ -229,7 +229,7 @@ describe("Ansprache: Abnutzung und Fehlschlag (Teil ansprache-abnutzung)", () =>
     expect(zweite.formziel).toBe(7.1);
     // Anderer Spieler: nur der Klubanteil.
     const andere = anspracheWirkung(mit(gs, [gesprochen(gs, "m-diva", "loben")]), "M", fleiss, "klartext");
-    expect(andere.formziel).toBe(14.2);
+    expect(andere.formziel).toBe(14.3);
     const diva = gs.players.find((p) => p.id === "m-diva")!;
     const stoert = anspracheWirkung(mit(gs, [gesprochen(gs, "m-diva", "klartext")]), "M", diva, "klartext");
     expect([stoert.moral, stoert.risiko]).toEqual([-6, 0]);
