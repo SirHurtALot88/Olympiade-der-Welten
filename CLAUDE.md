@@ -160,3 +160,4 @@ Es spielen bis zu **drei Menschen**: Chris, Franky, Ramona (`ramona_local`). Jed
 |Zinsen, Geldplan|`zinsen.md`, `klub-geldplan.md`, `kader-ersatz.md`|Kredite|
 |KI: Duelle, Klub-Plan, Nachlegen, GM, Märkte|`klub-philosophie.md`, `ki-duell.md`, `ki-training-lage.md`, `ki-stufen.md`, `klub-plan.md`, `ki-beobachter.md`, `ki-marktrunden.md`, `manager-karussell.md`, `ki-draft-alter.md`|KI|
 |Glossar: Kennung ↔ deutscher Name|`docs/regeln/glossar-namen.md`|Chris sagt „Trait“ o. ä.|
+|Kennzahlen: eine Zahl, eine Definition (`lib/kennzahlen/verzeichnis.json`)|`docs/regeln/kennzahlen.md`|neue Zahl, Spalte, Kachel|
