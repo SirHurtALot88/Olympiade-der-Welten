@@ -37,12 +37,46 @@
     }
     zfRoZ.vorschlag[seite]=v; return v;
   }
+  // ROLLEN AUS DER AUFSTELLUNG (Rollen-Bildschirm bzw. dessen Vorschlag, lib/rollen/time-trial.ts -> arena-aufstellung-adapter): place[name].rolle/rolleFuer/rolleGehtMit.
+  const zfRoAufW=new WeakMap();   // je Laeufer-Feld einmal gelesen
+  function zfRoAusAufstellung(seite){
+    if(typeof place==="undefined")return null;
+    let beide=zfRoAufW.get(LAEUFER);
+    if(!beide){
+      beide=[null,null];
+      for(const u of LAEUFER){ const a=place[u.n]; if(a&&a.d==="time-trial"&&a.rolle){ (beide[u.seite]||(beide[u.seite]={}))[u.n]={rolle:a.rolle, schuetzling:a.rolleFuer||null, gehtMit:a.rolleGehtMit||null}; } }
+      zfRoAufW.set(LAEUFER,beide);
+    }
+    return beide[seite];
+  }
   function zfRoPlan(seite){
     const q=ZF_RO_QA&&ZF_RO_QA.rollen&&ZF_RO_QA.rollen[seite];
     const e=typeof echterKader!=="undefined"&&echterKader&&echterKader.rennRollen&&echterKader.rennRollen[seite];
-    return q||e||zfRoVorschlag(seite);
+    return q||e||zfRoAusAufstellung(seite)||zfRoVorschlag(seite);
   }
-  const zfRoEintrag=(u)=>zfRoAn()?(zfRoPlan(u.seite)[u.n]||null):null;
+  // MACHT ER MIT? Nur die Helfer-Rolle verlangt etwas fuer andere: dieselbe Kurve wie bei den Anweisungen (20-06, Teamgeist und Profi), einmal je Spiel aus der Spielsaat. Wer nicht hoert, faehrt frei.
+  const ZF_RO_ZWECK=45;
+  function zfRoHoert(u){
+    if(!chaAn())return true;
+    const p=kontaktSpielerMap.get(u); return kernHash(zfRfSaat0,chaNamenZahl(u.n),ZF_RO_ZWECK)<chaFolgtChance(p);
+  }
+  const zfRoEintrag=(u)=>{ if(!zfRoAn())return null; const p=zfRoPlan(u.seite)[u.n]||null; return p&&(p.rolle!=="helfer"||zfRoHoert(u))?p:null; };
+  // WIRKUNG DER ROLLE auf die Angriffs-Entscheidung (R6, 61-12): Faktor je Lage ("berg", "spez" = Belag, "aus" = frueh im Flachen); Sprinter spart sich fuer das Finale. Ohne Rolle exakt 1.
+  const ZF_RO_NEIG=Object.freeze({
+    kapitaen:Object.freeze({berg:1.0, spez:0.8, aus:0.3}),
+    helfer:Object.freeze({berg:0.2, spez:0.2, aus:0.2}),
+    bergfahrer:Object.freeze({berg:2.4, spez:0.5, aus:0.3}),
+    ausreisser:Object.freeze({berg:0.8, spez:0.8, aus:2.6}),
+    sprinter:Object.freeze({berg:0.25, spez:0.25, aus:0.15}),
+    spezialist:Object.freeze({berg:0.5, spez:2.4, aus:0.5})
+  });
+  const ZF_RO_SPRINT=1.35;   // Sprinter: sein Schlusssprint-Zuschlag zaehlt um diesen Faktor mehr
+  const zfRoNeig=(u,lage)=>{ const p=zfRoEintrag(u); const n=p&&ZF_RO_NEIG[p.rolle]; return n?(n[lage]??1):1; };
+  const zfRoSprint=(u)=>{ const p=zfRoEintrag(u); return p&&p.rolle==="sprinter"?ZF_RO_SPRINT:1; };
+  // "Geht mit, wenn … ausreisst": der benannte Mitspieler (oder jeder Gegner) wird sicher mitgegangen bzw. nachgejagt, solange er in Reichweite und bei Kraft ist
+  const zfRoGehtMit=(o,u)=>{ const p=zfRoEintrag(o); if(!p||!p.gehtMit)return false; return p.gehtMit==="gegner"?o.seite!==u.seite:(o.seite===u.seite&&p.gehtMit===u.n); };
+  // nur eine ausdrueckliche Rolle "kapitaen" (Aufstellung bzw. Messhebel) zaehlt; nie der Vorschlag (der fragt selbst nach dem Kapitaen)
+  const zfRoKapitaen=(seite)=>{ if(!zfRoAn())return null; const q=ZF_RO_QA&&ZF_RO_QA.rollen&&ZF_RO_QA.rollen[seite], p=q||zfRoAusAufstellung(seite); return p?LAEUFER.find(o=>o.seite===seite&&p[o.n]&&p[o.n].rolle==="kapitaen")||null:null; };
   // Dauerzustand "schneller"/"schonen" (Taktik, spaeter Live-Eingriff): Tempofaktor; der Verbrauch folgt in der dritten Potenz (zfZrZehr)
   const zfRoTempo=(u)=>{ const p=zfRoEintrag(u); return p&&p.tempo==="schneller"?ZF_RO.schneller:(p&&p.tempo==="schonen"?ZF_RO.schonen:1); };
   // Schwere Beine: wer in dieser Etappe im Wind gearbeitet hat, faehrt den Rest etwas langsamer (das ist die Zeit, die der Helfer zahlt)

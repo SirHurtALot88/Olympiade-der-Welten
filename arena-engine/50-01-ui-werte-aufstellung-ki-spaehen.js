@@ -178,6 +178,8 @@
         if(e.d==="breaking"&&Array.isArray(e.waffen))place[n].waffen=e.waffen.slice(0,6);
         // ANWEISUNG (23.12., 20-06): vom Manager in der Einsatzliste gewaehlt; nur eine der vier bekannten, nur TDM und Zeitfahren. Fehlt sie, entscheidet der Standard (chaStandard).
         if((e.d==="tdm"||e.d==="time-trial")&&chaGueltig(e.anweisung))place[n].anweisung=e.anweisung;
+        // ROLLEN IM TIME TRIAL (02.01., Stempel rennRollen, 61-12c): Rolle, Schuetzling und "geht mit" aus dem Rollen-Bildschirm bzw. dessen Vorschlag.
+        if(e.d==="time-trial"&&typeof e.rolle==="string"){ place[n].rolle=e.rolle; if(typeof e.rolleFuer==="string")place[n].rolleFuer=e.rolleFuer; if(typeof e.rolleGehtMit==="string")place[n].rolleGehtMit=e.rolleGehtMit; }
         order[n]=slotOrd(e.slot);
       }
     }

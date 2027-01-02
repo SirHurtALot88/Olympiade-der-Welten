@@ -1,0 +1,70 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+
+import { bereinigeRollen } from "@/lib/rollen/rollen-plan";
+import { ZF_ETAPPENPUNKTE, ZF_ROLLEN_IDS, ZF_SKILL_REZEPT, loeseRollenPlan, schlageRollenVor, zfFolgtChance, type ZfFahrer } from "@/lib/rollen/time-trial";
+
+const lese = (p: string) => readFileSync(p, "utf8");
+const fahrer = (id: string, eignung: number, teamgeist = 50, attribute: ZfFahrer["attribute"] = {}): ZfFahrer => ({ id, name: id, eignung, attribute, teamgeist, profi: 50 });
+
+describe("Anzeige und Motor rechnen gleich", () => {
+  it("die Sub-Skill-Mischung ist die des Motors", () => {
+    const motor = lese("arena-engine/62-03-zeitfahren-art.js");
+    const namen = { berg: "ENDTEMPO", sprint: "ANTRITT", dirt: "GESPUER", spez: "ROBUST", ausdauer: "STEHEN" } as const;
+    for (const [k, name] of Object.entries(namen)) {
+      const zeile = new RegExp(`\\n\\s*${name}:\\s*\\{([^}]*)\\}`).exec(motor)![1]!;
+      const ausMotor = Object.fromEntries(zeile.split(",").map((t) => t.split(":").map((x) => x.trim())).map(([a, w]) => [a, Number(w)]));
+      expect(ausMotor, name).toEqual(ZF_SKILL_REZEPT[k as keyof typeof namen]);
+    }
+  });
+
+  it("die Etappenpunkte sind die des Motors", () => {
+    const motor = lese("arena-engine/61-12c-zeitfahren-rollen.js");
+    const block = /const ZF_RO_FELD=Object\.freeze\(\{([\s\S]*?)\}\);/.exec(motor)![1]!;
+    for (const [n, punkte] of Object.entries(ZF_ETAPPENPUNKTE)) expect(block).toContain(`${n}:[${punkte.join(",")}]`);
+  });
+
+  it("die Hoer-Kurve ist die der Anweisungen", () => {
+    expect(lese("arena-engine/20-06-kern-charakter.js")).toContain("folge:Object.freeze({grund:1.3, teamgeist:14, profi:28})");
+    expect(zfFolgtChance(50, 50)).toBeCloseTo(1 / (1 + Math.exp(-1.3)), 10);
+  });
+});
+
+describe("Vorschlag und eigene Wahl", () => {
+  const team = [fahrer("a", 80), fahrer("b", 70, 90), fahrer("c", 60, 20), fahrer("d", 55, 40)];
+
+  it("steht ohne Klick: Kapitaen ist der Beste, ein Helfer arbeitet fuer ihn", () => {
+    const plan = schlageRollenVor(team, "kapitaen");
+    expect(plan.a!.rolle).toBe("kapitaen");
+    expect(Object.values(plan).filter((p) => p.rolle === "helfer")).toHaveLength(1);
+    expect(Object.values(plan).find((p) => p.rolle === "helfer")!.fuer).toBe("a");
+  });
+
+  it("die Binde geht vor der Eignung", () => {
+    const plan = schlageRollenVor(team.map((f) => (f.id === "c" ? { ...f, kapitaen: true } : f)));
+    expect(plan.c!.rolle).toBe("kapitaen");
+  });
+
+  it("'Auf Angriff' hat keine Helfer", () => {
+    expect(Object.values(schlageRollenVor(team, "angriff")).some((p) => p.rolle === "helfer")).toBe(false);
+  });
+
+  it("eine eigene Wahl gewinnt, es bleibt hoechstens ein Kapitaen, Helfer helfen keinem Helfer", () => {
+    const plan = loeseRollenPlan(team, "kapitaen", { c: { rolle: "kapitaen" }, b: { rolle: "helfer", fuer: "d" }, d: { rolle: "helfer", fuer: "b" } });
+    expect(plan.c!.rolle).toBe("kapitaen");
+    expect(Object.values(plan).filter((p) => p.rolle === "kapitaen")).toHaveLength(1);
+    expect(plan.b!.fuer).toBe("c");
+    expect(plan.d!.fuer).toBe("c");
+  });
+
+  it("bereinigt fremde Spieler, unbekannte Rollen und sich selbst als Ziel", () => {
+    const sauber = bereinigeRollen({ a: { rolle: "helfer", fuer: "a", gehtMit: "gegner" }, x: { rolle: "helfer" }, b: { rolle: "nix" } }, new Set(["a", "b"]), ZF_ROLLEN_IDS);
+    expect(sauber).toEqual({ a: { rolle: "helfer", gehtMit: "gegner" } });
+  });
+});
+
+describe("die Rolle kommt beim Motor an", () => {
+  it("die Aufstellung wird samt Rolle in place uebernommen", () => {
+    expect(lese("arena-engine/50-01-ui-werte-aufstellung-ki-spaehen.js")).toContain("place[n].rolle=e.rolle");
+  });
+});

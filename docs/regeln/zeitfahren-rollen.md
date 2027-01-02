@@ -14,7 +14,8 @@ Nur Team-Rennen des Time Trial (Rundfahrt). Nur neue Spiele. **Aus, bis gemessen
 - **Helfer** fahren für einen gewählten Mitspieler im Wind: Der Schützling spart Puste und ist schneller, der Helfer verbraucht mehr (Faktor 1,30) und bekommt schwere Beine, die ihn in dieser Etappe bremsen.
 - Ohne eigene Wahl steht ein Vorschlag: die nächststarken Fahrer helfen dem Kapitän, ein oder zwei Helfer je nach Teamgröße; ein klar schwächerer Kapitän bekommt keinen.
 - **Helferlohn nur in Spielerpunkten:** Wer mindestens 30 % der Zeit gearbeitet hat, bekommt mindestens die nach Eignung erwarteten Punkte; gewinnt der Schützling, bis zu 40 % seiner Punkte dazu. Das Team-Ergebnis ändert sich dadurch nicht.
-- Dauerhaft gesetzte Zustände je Fahrer (schneller, schonen, Helfer für wen) sind vorbereitet; die Taktikseite (Schritt 2) setzt sie.
+- **Rollen-Bildschirm vor dem Rennen** (Schritt 2, Knopf „Rollen“ in der Aufstellung, nur mit Regel und im Team-Rennen): Rollen Kapitän, Helfer (für Kapitän, Bergfahrer oder Sprinter), Bergfahrer, Ausreißer, Sprinter, Spezialist, Freie Fahrt; drei Grundtaktiken (für den Kapitän, ausgeglichen, Angriff); ein Vorschlag steht immer. Gesetzt wird je Team im Aufstellungs-Entwurf, Text und Passung liegen in `lib/rollen/` (`rollen-plan.ts` allgemein, `time-trial.ts` nur Time Trial). Das Tempo (schneller, schonen) bleibt dem Live-Eingriff.
+- **Wirkung der Rollen im Motor** (`ZF_RO_NEIG`, `ZF_RO_SPRINT`): Bergfahrer, Spezialist und Ausreißer greifen in ihrem Gelände bzw. früher an und gehen eher mit, Sprinter sprinten im Finale stärker (Faktor 1,35). **Nur Helfer können ihre Rolle verweigern** (Teamgeist, nur mit aktivem Charakter). Noch nicht gemessen.
 - Solo-Wertung regelt der Stempel `zeitfahrenSoloRang`, nicht dieser.
 
 ## Stand der Prüfung

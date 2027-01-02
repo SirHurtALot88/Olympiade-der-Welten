@@ -1,4 +1,6 @@
 import { ANWEISUNG_DISZIPLINEN, bereinigeAnweisungen } from "@/lib/lineups/anweisungen";
+import { bereinigeRollen } from "@/lib/rollen/rollen-plan";
+import { istGrundtaktik, ZF_ROLLEN_IDS } from "@/lib/rollen/time-trial";
 import { altersTrainingFaktorFuer } from "@/lib/verletzung/alters-training-risiko";
 import { loeschePausenMarken } from "@/lib/assistent/pausen-marke";
 import { BREAKING_DISCIPLINE_ID, bereinigeBreakingWaffen } from "@/lib/lineups/breaking-waffen";
@@ -1701,6 +1703,21 @@ export function saveLocalLegacyLineupDraft(
     const sauber = bereinigeAnweisungen(sideModifier.anweisungen, erlaubt);
     if (sauber) sideModifier.anweisungen = sauber;
     else delete sideModifier.anweisungen;
+  }
+  // ROLLEN (02.01.): nur eingesetzte Time-Trial-Fahrer dieser Seite und gueltige Rollen.
+  for (const side of ["d1", "d2"] as const) {
+    const sideModifier = resolvedModifiers[side];
+    if (sideModifier.grundtaktik && !istGrundtaktik(sideModifier.grundtaktik)) delete sideModifier.grundtaktik;
+    if (!sideModifier.rollen) continue;
+    const erlaubt = new Set<string>();
+    for (const entry of normalizedEntries) {
+      if (entry.disciplineSide !== side || entry.disciplineId !== "time-trial") continue;
+      erlaubt.add(entry.playerId);
+      if (entry.activePlayerId) erlaubt.add(entry.activePlayerId);
+    }
+    const sauber = bereinigeRollen(sideModifier.rollen, erlaubt, ZF_ROLLEN_IDS);
+    if (sauber) sideModifier.rollen = sauber;
+    else delete sideModifier.rollen;
   }
   const nextDraft: LineupDraft = {
     lineupId,

@@ -1,0 +1,71 @@
+/* Rollen-Bildschirm: eigene Flaeche ueber der ganzen App (Mockup plan/rollen-zeitfahren-02-01/1-taktik.png). Einheit rem/vh, skaliert mit der Breite. */
+.rl-flaeche { position: fixed; inset: 0; z-index: 2000; overflow: auto; background: #0b0f1c; color: #e8ecf5; font-family: var(--schrift-zahl); display: flex; flex-direction: column; gap: 1vh; padding: 1.8vh 1.8vw; font-size: clamp(13px, 0.94vw, 26px); }
+.rl-flaeche button { font-family: inherit; font-size: inherit; color: inherit; cursor: pointer; }
+.rl-flaeche button:disabled { cursor: default; opacity: 0.75; }
+.rl-kopf { display: flex; align-items: center; gap: 1.2vw; }
+.rl-kopf small { display: block; text-transform: uppercase; letter-spacing: 0.14em; color: #97a3bd; font-size: 0.8em; font-weight: 700; }
+.rl-kopf h2 { margin: 0; font-family: var(--schrift-haus); font-size: 2.3em; line-height: 1.05; }
+.rl-logo { height: 3.6em; width: 3.6em; object-fit: contain; }
+.rl-zurueck { margin-left: auto; padding: 0.45em 1.6em; border: 1px solid #f0c04a; border-radius: 0.5em; background: #f0c04a; color: #1a1405 !important; font-weight: 800; }
+.rl-strecken { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1vw; }
+.rl-etappe { display: grid; grid-template-columns: 1fr 55%; align-items: end; gap: 0.6em; padding: 0.7em 1em; border: 1px solid #27304a; border-radius: 0.6em; background: #131a2b; }
+.rl-etappe small { text-transform: uppercase; letter-spacing: 0.12em; color: #97a3bd; font-weight: 700; }
+.rl-etappe b { display: block; font-family: var(--schrift-haus); font-size: 1.5em; }
+.rl-etappe span { color: #aab4cc; }
+.rl-etappe svg { width: 100%; height: 3.4em; display: block; }
+.rl-etappe em { font-style: normal; color: #aab4cc; display: block; text-align: right; }
+.rl-taktik { display: flex; align-items: center; gap: 1vw; flex-wrap: wrap; }
+.rl-taktik__titel { text-transform: uppercase; letter-spacing: 0.12em; color: #97a3bd; font-weight: 700; font-size: 0.9em; }
+.rl-taktik__knoepfe { display: flex; border: 1px solid #34405e; border-radius: 0.5em; }
+.rl-taktik__wrap { position: relative; display: flex; }
+.rl-taktik__wrap > button { border: 0; background: transparent; padding: 0.55em 1.3em; font-weight: 800; }
+.rl-taktik__wrap > button.is-an { background: #f0c04a; color: #1a1405; }
+.rl-taktik__wrap .rl-erkl { top: 110%; left: 0; }
+.rl-taktik__hinweis { color: #97a3bd; }
+.rl-vorschlag { margin-left: auto; border: 1px solid #3f9e76; color: #7ee0b4 !important; border-radius: 0.6em; padding: 0.5em 1.1em; font-weight: 800; background: transparent; }
+.rl-karten { display: grid; grid-template-columns: repeat(var(--rl-n, 4), minmax(0, 1fr)); gap: 0.9vw; flex: 1 0 auto; align-items: stretch; }
+.rl-karte { border: 1px solid #27304a; border-top: 3px solid var(--rl-farbe); border-radius: 0.7em; background: #131a2b; padding: 1em 1.1em; display: flex; flex-direction: column; gap: 0.8em; min-width: 0; }
+.rl-karte__kopf { display: flex; gap: 0.9em; align-items: flex-start; }
+.rl-karte h3 { margin: 0 0 0.35em; font-family: var(--schrift-haus); font-size: 1.65em; line-height: 1; }
+.rl-por { position: relative; flex: none; width: 5.6em; height: 5.6em; border-radius: 0.6em; overflow: hidden; display: grid; place-items: center; background: #202a44; font-weight: 800; }
+.rl-por img, .rl-mini img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.rl-mini { position: relative; width: 2em; height: 2em; border-radius: 0.3em; overflow: hidden; display: inline-grid; place-items: center; background: #202a44; font-size: 0.8em; }
+.rl-schild { display: inline-flex; align-items: center; gap: 0.35em; padding: 0.15em 0.6em; border: 1px solid var(--rl-farbe); border-radius: 0.4em; background: color-mix(in srgb, var(--rl-farbe) 16%, transparent); font-weight: 800; white-space: nowrap; }
+.rl-wahl { position: relative; }
+.rl-wahl__knopf { background: transparent; border: 0; padding: 0; display: flex; align-items: center; gap: 0.35em; }
+.rl-menue { position: absolute; z-index: 20; top: 110%; left: 0; display: flex; flex-direction: column; gap: 0.25em; min-width: 14em; padding: 0.5em; border: 1px solid #f0c04a; border-radius: 0.6em; background: #0f1526; box-shadow: 0 10px 30px #000a; }
+.rl-menue > button { display: flex; justify-content: space-between; align-items: center; gap: 1em; background: transparent; border: 1px solid transparent; border-radius: 0.4em; padding: 0.35em 0.5em; }
+.rl-menue > button:hover, .rl-menue > button.is-an { background: #1c2540; }
+.rl-erkl { position: absolute; z-index: 30; width: 21em; padding: 0.9em 1em; border: 1px solid #5fd6a0; border-radius: 0.7em; background: #0f1526; box-shadow: 0 14px 40px #000c; text-align: left; font-weight: 500; white-space: normal; }
+.rl-menue .rl-erkl { top: 0; left: calc(100% + 0.5em); }
+.rl-karte:nth-last-child(-n + 2) .rl-menue .rl-erkl { left: auto; right: calc(100% + 0.5em); }
+.rl-erkl p { margin: 0.4em 0 0; }
+.rl-erkl__kopf { display: flex; justify-content: space-between; align-items: center; gap: 0.8em; }
+.rl-erkl__bei { margin-top: 0.7em; padding-top: 0.6em; border-top: 1px solid #27304a; }
+.rl-erkl__bei small { display: block; text-transform: uppercase; letter-spacing: 0.12em; color: #97a3bd; font-weight: 700; }
+.rl-werte { margin: 0; display: flex; flex-direction: column; gap: 0.35em; padding-bottom: 0.8em; border-bottom: 1px solid #27304a; }
+.rl-werte div { display: grid; grid-template-columns: 6.5em 1fr; align-items: center; }
+.rl-werte dt { color: #aab4cc; }
+.rl-werte dd { margin: 0; display: grid; grid-template-columns: 1fr 2.2em; align-items: center; gap: 0.6em; }
+.rl-werte dd span { height: 0.55em; border-radius: 1em; background: #27304a; overflow: hidden; }
+.rl-werte i { display: block; height: 100%; border-radius: 1em; }
+.rl-werte i.rl-ton--gut { background: #5fd6a0; }
+.rl-werte i.rl-ton--mittel { background: #f0c04a; }
+.rl-werte i.rl-ton--schlecht { background: #f0746a; }
+.rl-werte b { text-align: right; }
+.rl-block small { display: block; text-transform: uppercase; letter-spacing: 0.12em; color: #97a3bd; font-weight: 700; font-size: 0.82em; }
+.rl-block p { margin: 0.15em 0 0; font-weight: 600; }
+.rl-ziele { display: flex; flex-wrap: wrap; gap: 0.5em; margin-top: 0.35em; }
+.rl-ziele button { display: inline-flex; align-items: center; gap: 0.4em; padding: 0.3em 0.7em; border: 1px solid #34405e; border-radius: 0.4em; background: transparent; font-weight: 700; }
+.rl-ziele button.is-an { border-color: #f0c04a; background: #2c2510; }
+.rl-ziele__leer { color: #97a3bd; }
+.rl-fuss { padding-left: 3em; display: flex; align-items: center; gap: 0.5em; flex-wrap: wrap; color: #aab4cc; }
+.rl-fuss small { text-transform: uppercase; letter-spacing: 0.12em; color: #97a3bd; font-weight: 700; margin-right: 0.5em; }
+.rl-punkt { padding: 0.25em 0.7em; border: 1px solid #27304a; border-radius: 0.5em; background: #131a2b; }
+.rl-punkt b { font-size: 1.2em; color: #e8ecf5; }
+.rl-punkt:first-of-type { border-color: #f0c04a; }
+.rl-punkt:first-of-type b { color: #f0c04a; }
+.rl-ton--gut { color: #6ee1a8; }
+.rl-ton--mittel { color: #f0c04a; }
+.rl-ton--schlecht { color: #f7857b; }
+.rl-knopf { display: inline-flex; gap: 0.5em; align-items: center; }
