@@ -36,6 +36,8 @@ export type StartSicht = "start" | "woche";
 export type StartKalenderProps = {
   /** „Was ansteht“ und die Karten als eine Zeile ganz oben. */
   leiste: StartKachel[];
+  /** „Post und Zeitung“ unter dem nächsten Spiel. */
+  post: ReactNode;
   deinTeam: ReactNode;
   training: ReactNode;
     sicht: StartSicht;
@@ -124,6 +126,8 @@ function NaechstesSpiel({ props }: { props: StartKalenderProps }) {
   // Die Vorschau nur auf der Startsicht; in „Deine Woche“ ist die Spalte dafür zu schmal.
   const vorschau = props.sicht === "start" ? props.vorschau : null;
   const grafisch = Boolean(vorschau && naechstes && gegner);
+  // Auf der Startsicht halb so hoch (Chris 02.01.): der Gegner nur als Gesichter, darunter stehen Post und Zeitung.
+  const kompakt = props.sicht === "start";
   const groesse = naechstes ? groesseVon(naechstes, props.tabelle.length) : 0;
   return (
     <section className={`skal-tafel skal-spiel${grafisch ? " is-vorschau" : ""}`} data-testid="start-naechstes-spiel" aria-label="Nächstes Spiel">
@@ -170,6 +174,7 @@ function NaechstesSpiel({ props }: { props: StartKalenderProps }) {
               grafisch ? (
                 <DuellDisziplin
                   key={karte.disciplineId}
+                  kompakt={kompakt}
                   karte={karte}
                   d={vorschau?.disziplinen.find((d) => d.disciplineId === karte.disciplineId)}
                   eigene={props.aufstellung[karte.disciplineId] ?? []}
@@ -418,7 +423,10 @@ export default function StartKalender(props: StartKalenderProps) {
         <>
           <StartLeiste kacheln={props.leiste} />
           <div className={`skal-raster${props.vorschau ? " is-vorschau" : ""}`}>
-            <NaechstesSpiel props={props} />
+            <div className="skal-links">
+              <NaechstesSpiel props={props} />
+              {props.post}
+            </div>
             <div className={`skal-mitte-spalte${props.herausforderung ? " is-herausforderung" : ""}`}>
               {props.herausforderung ? (
                 <Herausforderung

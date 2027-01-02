@@ -369,3 +369,29 @@
 /* Erklärungen beim Drüberfahren (Warnung auf den Karten): das gemeinsame Tooltip-Muster gilt nur unter `.bc`. */
 .skal .skal-grosskarten em[data-bc-tip] { position: relative; }
 .skal .skal-grosskarten em[data-bc-tip]:hover::after { content: attr(data-bc-tip); position: absolute; z-index: 90; left: 0; bottom: calc(100% + 0.5em); width: max-content; max-width: 24em; white-space: pre-line; padding: 0.5em 0.7em; border-radius: 0.4em; background: #020305; border: 1px solid #3a4560; color: #eef2fa; font: 500 0.95rem/1.4 var(--schrift-zahl); pointer-events: none; }
+/* Linke Spalte (02.01.): Nächstes Spiel halb so hoch, darunter Post und Zeitung. */
+.skal .skal-links { display: flex; flex-direction: column; gap: 0.7em; min-width: 0; min-height: 0; }
+.skal .skal-links > .skal-spiel { flex: 0 0 auto; min-height: 0; }
+.skal .skal-links > .skal-post { flex: 1 1 0; min-height: 0; overflow: hidden; }
+.skal .skal-spiel.is-vorschau .skal-diszis:has(.is-kompakt) { flex: 0 0 auto; overflow: visible; }
+.skal .skal-gdiszi.is-kompakt { flex: 0 0 auto; }
+.skal .skal-gdiszi.is-kompakt ul { display: flex; flex-direction: row; flex-wrap: wrap; gap: 0.35em; justify-content: flex-start; align-content: center; }
+.skal .skal-gdiszi.is-kompakt li { flex: 0 0 auto; }
+.skal .skal-gdiszi.is-kompakt li button { display: flex; flex-direction: column; align-items: center; gap: 0.15em; width: auto; padding: 0.15em; }
+.skal .skal-gdiszi.is-kompakt li .skal-gname,
+.skal .skal-gdiszi.is-kompakt li .skal-gspanne { display: none; }
+.skal .skal-gdiszi.is-kompakt li .skal-gkopf { width: 2.5em; height: 2.5em; }
+.skal .skal-gdiszi.is-kompakt li button.is-star .skal-gkopf { box-shadow: 0 0 0 2px #e8c468; }
+.skal .skal-post header { margin-bottom: 0.2em; }
+.skal .skal-briefe,
+.skal .skal-meldungen { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.3em; min-height: 0; }
+.skal .skal-briefe button,
+.skal .skal-meldungen button { display: flex; align-items: center; gap: 0.6em; width: 100%; text-align: left; background: none; border: 1px solid var(--skal-linie); border-radius: 0.45em; padding: 0.35em 0.6em; color: inherit; font: inherit; cursor: pointer; }
+.skal .skal-briefe button i { flex: none; font-style: normal; color: var(--skal-leise); }
+.skal .skal-briefe button.is-neu { border-color: #8a6a2a; }
+.skal .skal-briefe button.is-neu i { color: #e8c468; }
+.skal .skal-briefe span,
+.skal .skal-meldungen b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: 1.2; }
+.skal .skal-meldungen span { min-width: 0; }
+.skal .skal-meldungen small { display: block; color: var(--skal-leise); font-size: 0.8em; }
+.skal .skal-meldungen .skal-zbild { flex: none; width: 2.8em; height: 2.8em; object-fit: cover; border-radius: 0.35em; display: grid; place-items: center; }

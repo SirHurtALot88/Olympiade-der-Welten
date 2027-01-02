@@ -15,6 +15,9 @@ import { baueKartenInhalt, type KartenAktion, type KartenInhalt } from "@/app/fo
 import StartKalender, { type StartSicht } from "@/app/foundation/start-kalender/StartKalender";
 import DeinTeam from "@/app/foundation/start-kalender/DeinTeam";
 import TrainingKasten from "@/app/foundation/start-kalender/TrainingKasten";
+import PostZeitung from "@/app/foundation/start-kalender/PostZeitung";
+import { gelesenIdsFuer, inboxBesitzerFuerTeam, istMeldungUngelesen } from "@/lib/foundation/inbox-gelesen";
+import { istRoterBrief } from "@/lib/foundation/inbox-rot";
 import { baueStartLeiste } from "@/app/foundation/start-kalender/start-leiste-inhalt";
 import type { WasAnstehtEintrag, WasAnstehtZiel } from "@/lib/foundation/was-ansteht";
 import { holeStartSicht, hoereAufStartSicht } from "@/lib/foundation/start-sicht-anfrage";
@@ -71,7 +74,7 @@ export type StartKalenderEingabe = {
     onGelesen: (teamId: string, itemIds: string[]) => void;
     onPostfach: (item: GameInboxItem) => void;
   };
-  onAnsicht: (ansicht: "lineup" | "ausruestung" | "seasonV2" | "finances" | "marketV2" | "teams" | "trainingCompact" | "inboxV2") => void;
+  onAnsicht: (ansicht: "lineup" | "ausruestung" | "seasonV2" | "finances" | "marketV2" | "teams" | "trainingCompact" | "inboxV2" | "zeitung") => void;
   onSponsor: () => void;
   onSpieler: (playerId: string) => void;
   onTeam: (teamId: string) => void;
@@ -304,16 +307,35 @@ export function useStartKalender(eingabe: StartKalenderEingabe): StartKalenderAn
   };
   const leiste = baueStartLeiste({
     karten,
-    wasAnsteht: eingabe.wasAnsteht,
+    // Offene Post steht unten im Kasten „Post“; oben nur, wenn ein roter Brief dabei ist.
+    wasAnsteht: eingabe.wasAnsteht.filter((e) => e.id !== "post" || e.rot),
     spielerBild,
     onKarte: () => setSicht("woche"),
     onZiel: eingabe.onZiel,
     onMehr: () => eingabe.onAnsicht("inboxV2"),
   });
+  // Die neuesten offenen Briefe, ohne die, die schon oben in der Zeile stehen: Ungelesene zuerst.
+  const obenIds = new Set([...karten.flatMap((k) => k.karte.itemIds), ...eingabe.wasAnsteht.filter((e) => e.id !== "post" || e.rot).flatMap((e) => e.itemIds ?? [])]);
+  const gelesen = gelesenIdsFuer(gameState, inboxBesitzerFuerTeam(gameState, teamId));
+  const ungelesen = new Set(items.filter((i) => istMeldungUngelesen(i, gelesen)).map((i) => i.itemId));
+  const briefe = items
+    .filter((i) => i.status === "open" && (!i.teamId || i.teamId === teamId) && !obenIds.has(i.itemId))
+    .sort((a, b) => Number(istRoterBrief(b)) - Number(istRoterBrief(a)) || Number(ungelesen.has(b.itemId)) - Number(ungelesen.has(a.itemId)) || b.createdAt.localeCompare(a.createdAt));
 
   const seite = (
     <StartKalender
       leiste={leiste}
+      post={
+        <PostZeitung
+          briefe={briefe}
+          ungelesen={ungelesen}
+          saveId={eingabe.saveId}
+          stand={`${gameState.season.id}|${gameState.matchdayState?.matchdayId ?? ""}|${gameState.matchdayState?.status ?? ""}`}
+          onBrief={eingabe.wege.onPostfach}
+          onPostfach={() => eingabe.onAnsicht("inboxV2")}
+          onZeitung={() => eingabe.onAnsicht("zeitung")}
+        />
+      }
       deinTeam={<DeinTeam gameState={gameState} teamId={teamId} spielerBild={spielerBild} onSpieler={eingabe.onSpieler} onOeffnen={() => eingabe.onAnsicht("teams")} />}
       training={<TrainingKasten gameState={gameState} teamId={teamId} spielerBild={spielerBild} onSpieler={eingabe.onSpieler} onOeffnen={() => eingabe.onAnsicht("trainingCompact")} />}
       sicht={sicht}
