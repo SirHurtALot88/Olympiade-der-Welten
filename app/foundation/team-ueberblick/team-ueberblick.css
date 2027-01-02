@@ -2323,8 +2323,14 @@ span.tue-th {
 
 /* ---------- Auslandsklub: Ergebnisse, Verträge ohne PP-Matrix ---------- */
 .tue-koerper--kd.tue-koerper--ohne-matrix {
-  grid-template-columns: minmax(0, calc(46 * var(--tsu)));
-  justify-content: center;
+  grid-template-columns: minmax(0, 1fr);
+}
+.tue-koerper--ohne-matrix .tue-rechts {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: calc(0.7 * var(--tsu));
+  min-height: 0;
 }
 .tue-erg {
   display: flex;
