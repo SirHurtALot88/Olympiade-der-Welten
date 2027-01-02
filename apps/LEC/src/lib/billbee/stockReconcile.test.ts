@@ -75,6 +75,18 @@ describe("reconcileStockFromBillbee", () => {
     expect((await db.prisma.article.findFirst({ where: { nameRaw: alt } }))!.stock).toBe(2);
   });
 
+  it("nimmt fälschlich genullte, in Billbee nur deaktivierte Artikel aus dem Protokoll zurück", async () => {
+    await seed();
+    const alt = "Yu-Gi-Oh! ABCD-DE003 Gamma Rare NM";
+    const art = await db.prisma.article.create({ data: { packQty: 1, isCard: true, active: false, nameNormalized: normalizeArticleName(alt).normalized, nameRaw: alt, stock: 0 } });
+    await db.prisma.appSetting.create({ data: { key: "verwaist-bestand-2027-01-02T16:43:00.000Z", value: JSON.stringify([{ id: art.id, name: alt, before: 2 }]) } });
+    const fetchFn = stamm([{ Id: 1, Title: A, StockCurrent: 2 }, { Id: 3, Title: [{ LanguageCode: "DE", Text: alt }], StockCurrent: 2, IsDeactivated: true }]);
+    const r = await reconcileStockFromBillbee(db.prisma, { config: CONFIG, fetchFn, minGapMs: 0, sleep: async () => {} });
+    expect(r).toMatchObject({ wiederhergestellt: 1, verwaistAufNull: 0 });
+    expect((await db.prisma.article.findUnique({ where: { id: art.id } }))!.stock).toBe(2);
+    expect(await db.prisma.appSetting.findMany({ where: { key: { startsWith: "verwaist-bestand-" } } })).toHaveLength(0);
+  });
+
   it("hebt den Bestand einer eBay-Bestellung, die Billbee noch nicht gebucht hat, nicht wieder an", async () => {
     await db.prisma.article.create({ data: { packQty: 1, isCard: true, active: true, nameNormalized: normalizeArticleName(A).normalized, nameRaw: A, stock: 0 } });
     const art = (await db.prisma.article.findFirst())!;

@@ -31,6 +31,8 @@ export interface StockReconcileReport {
   purchasesRevalued: number;
   /** Inaktive LEC-Artikel ohne Billbee-Zeile, die noch Bestand führten (Artikel in Billbee umgewandelt/ersetzt): Bestand auf 0, Artikel und Verkäufe bleiben (bei dryRun: würde). */
   verwaistAufNull: number;
+  /** Von der ersten Fassung fälschlich genullte, in Billbee nur deaktivierte Artikel: alter Bestand zurück. */
+  wiederhergestellt: number;
   dryRun: boolean;
   items: StockCorrection[];
   startedAt: string;
@@ -110,6 +112,29 @@ export async function reconcileStockFromBillbee(
     if (t) rohNamen.add(normalizeArticleName(t).normalized);
     if (p.Id !== undefined && p.Id !== null) rohIds.add(String(p.Id));
   }
+  // Rücknahme (02.01.2027): die erste Fassung las Listen-Titel falsch und nullte auch in Billbee nur DEAKTIVIERTE Artikel. Sie stehen im Protokoll;
+  // steht ihr Name in den rohen Billbee-Zeilen und der Bestand noch auf 0, kommt der alte Bestand zurück. Das Protokoll wird danach als erledigt markiert.
+  let wiederhergestellt = 0;
+  if (!opts.dryRun && stammVollstaendig) {
+    const logs = await prisma.appSetting.findMany({ where: { key: { startsWith: "verwaist-bestand-" } } });
+    for (const log of logs) {
+      let list: { id: string; name: string; before: number }[] = [];
+      try {
+        list = JSON.parse(log.value);
+      } catch {
+        continue;
+      }
+      for (const e of list) {
+        const art = await prisma.article.findUnique({ where: { id: e.id }, select: { id: true, nameNormalized: true, stock: true, currentEk: true, billbeeId: true } });
+        if (!art || art.stock !== 0) continue;
+        if (!rohNamen.has(art.nameNormalized) && !(art.billbeeId && rohIds.has(art.billbeeId))) continue;
+        await applyStockChange(prisma, art.id, 0, e.before, true);
+        wiederhergestellt++;
+      }
+      await prisma.appSetting.delete({ where: { key: log.key } });
+      await prisma.appSetting.create({ data: { key: log.key.replace("verwaist-bestand-", "verwaist-geprueft-"), value: log.value } });
+    }
+  }
   const verwaist = stammVollstaendig ? await prisma.article.findMany({ where: { active: false, stock: { gt: 0 } }, select: { id: true, nameNormalized: true, nameRaw: true, stock: true, currentEk: true, billbeeId: true } }) : [];
   const protokoll: { id: string; name: string; before: number }[] = [];
   for (const a of verwaist) {
@@ -121,5 +146,5 @@ export async function reconcileStockFromBillbee(
   }
   // Alter Bestand je Artikel zum Zurücknehmen (zusätzlich zur Bestandsbewegung).
   if (!opts.dryRun && protokoll.length > 0) await prisma.appSetting.create({ data: { key: `verwaist-bestand-${now.toISOString()}`, value: JSON.stringify(protokoll) } });
-  return { checked, corrected: items.length, tooHigh, tooLow, notInBillbee, verwaistAufNull, ekCorrected, purchasesRevalued, dryRun: !!opts.dryRun, items, startedAt, finishedAt: new Date().toISOString() };
+  return { checked, corrected: items.length, tooHigh, tooLow, notInBillbee, verwaistAufNull, wiederhergestellt, ekCorrected, purchasesRevalued, dryRun: !!opts.dryRun, items, startedAt, finishedAt: new Date().toISOString() };
 }
