@@ -68,9 +68,10 @@ type Feld = NonNullable<NonNullable<Ausgabe["blatt"]>["ueberraschung"]>;
 export function feldMeldung(u: Feld): Meldung {
   const stuecke = [u.gross, ...u.text, u.unterschrift ?? []].flat().filter((s): s is Exclude<Stueck, string> => typeof s !== "string");
   const ids = (art: "spieler" | "klub") => [...new Set([...stuecke.filter((s) => s.art === art).map((s) => s.id), ...(u.bild?.art === art ? [u.bild.id] : [])])];
-  const fassung = [u.gross, ...u.text, u.unterschrift ?? []].map(klartext).filter(Boolean).join(" ");
+  const fassung = [u.gross, ...u.text].map(klartext).join(" ");
+  const unten = u.unterschrift ? [{ feld: "Unterschrift (steht schon darunter, nicht wiederholen)", wert: klartext(u.unterschrift) }] : [];
   return { z: `FELD:${u.art}`, platz: "F" as Meldung["platz"], rubrik: u.rubrik, klubs: ids("klub"), spieler: ids("spieler"), titel: u.gross, text: u.text,
-    fakten: [{ feld: "Rubrik", wert: u.rubrik }, { feld: "Bisherige Fassung", wert: fassung }] };
+    fakten: [{ feld: "Rubrik", wert: u.rubrik }, ...unten, { feld: "Bisherige Fassung", wert: fassung }] };
 }
 
 /** Alles, was die Redaktion in einer Ausgabe schreibt. Das Feld haengt hinten, damit die Schluessel der Meldungen gleich bleiben. */
