@@ -15,6 +15,7 @@ import { notiereWinterWoche, sageKleineAnfragenAb, type WinterWoche } from "@/li
 import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
 import { menschEntscheidet } from "@/lib/market/abschluss-bestaetigung";
+import { raeumeKaderUeberhang } from "@/lib/market/fenster-ueberhang-schluss";
 import { fuehreAngeboteAus } from "@/lib/market/angebot-vorgang";
 import { fuehreKiAngeboteAus } from "@/lib/market/ki-angebote";
 import { legeKiAngeboteImAbschluss } from "@/lib/market/ki-kaeufer-ablauf";
@@ -84,6 +85,8 @@ export function fuehreWinterpausenWocheAus(input: { saveId: string; persistence:
     if (woche === 3) {
       schritt("Verfall", () => speichere(verfalleOffeneDerMenschen));
       schritt("letzter Ausweg", () => fuehreVertragsMitteAbgabenAus({ saveId, persistence }));
+      // Das Fenster schließt: KI-Klubs und Delegierte gehen mit erlaubter Kadergröße in die Rückrunde (Menschen prüft `meldeKalenderFertig`).
+      schritt("Höchstkader", () => raeumeKaderUeberhang({ saveId, persistence }));
     }
     schritt("Geld", () => gleicheTransferGeldAbUndSpeichere({ saveId, persistence }));
   };
