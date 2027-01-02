@@ -107,3 +107,4 @@
 .vk-skala { display: inline-flex; border-radius: 6px; overflow: hidden; font-size: 0.72rem; color: var(--ink); }
 .vk-skala span { padding: 3px 10px; }
 .vk-table tr.akt td.ein { background: transparent; }
+.vk-table tr.sum.excel td { position: static; font-weight: 500; color: var(--muted); border-top: 1px dashed var(--border); }

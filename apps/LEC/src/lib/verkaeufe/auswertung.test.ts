@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { jahresSumme, monatsWerte, zwoelfMonate } from "./auswertung";
+import { gesamtSumme, jahresSumme, monatsWerte, zwoelfMonate } from "./auswertung";
 import { neueZeile, type VerkaufTabelle } from "./tabelle";
 
 const tabelle: VerkaufTabelle = {
@@ -24,5 +24,11 @@ describe("Auswertung eBay Verkäufe", () => {
     expect(s.umsatz).toBe(2400);
     expect(s.netto).toBe(2160);
     expect(s.gewinn).toBe(2040);
+  });
+  it("Gesamt ist die Summe der Jahreszeilen, unabhängig von den festen Excel-Bereichen", () => {
+    const g = gesamtSumme(tabelle, "2027-02-01");
+    const summe = ["2025", "2026", "2027"].reduce((a, j) => a + jahresSumme(tabelle, j, "2027-02-01").netto, 0);
+    expect(g.netto).toBeCloseTo(summe, 6);
+    expect(g.umsatz).toBe(12 * 100 + 12 * 200 + 200);
   });
 });

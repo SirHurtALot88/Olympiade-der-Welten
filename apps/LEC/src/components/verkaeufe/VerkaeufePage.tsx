@@ -4,13 +4,14 @@ import { Fragment, useEffect, useState } from "react";
 import "./verkaeufe.css";
 import { JahresVergleich, MaterialQuote, VerlaufDiagramm } from "./Diagramme";
 import { MonatBlick, monatName } from "./MonatBlick";
+import { EurGegenueber } from "./EurGegenueber";
 import { ForecastVerbindung } from "./ForecastVerbindung";
 import { SchnellEintrag } from "./SchnellEintrag";
 import { standardMonat, ZWISCHENSTAND_BIS_TAG, type PlanAusschnitt } from "@/lib/verkaeufe/ueberblick";
 import type { BestellSumme } from "@/lib/verkaeufe/ust";
 import { STUFEN_NAMEN, stufeFuer, type Stufe } from "@/lib/verkaeufe/farben";
 import type { AutoMarke } from "@/lib/verkaeufe/auto";
-import { jahresSumme, monatsWerte, zwoelfMonate, type Vergleich } from "@/lib/verkaeufe/auswertung";
+import { gesamtSumme, jahresSumme, monatsWerte, zwoelfMonate, type Vergleich } from "@/lib/verkaeufe/auswertung";
 import { berechneSummen, berechneZeile, rechne, type EingabeFeld, type UstQuoten, type VerkaufTabelle, type VerkaufZeile } from "@/lib/verkaeufe/tabelle";
 
 const f2 = (n: number | null) => (n === null ? "–" : n.toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
@@ -131,6 +132,7 @@ export function VerkaeufePage({ tabelle: start, heute, quoten, bestellungen, pla
 
   const ber = t.zeilen.map((z, i) => berechneZeile(z, i > 0 ? t.zeilen[i - 1] : null, heute, quoten));
   const sum = berechneSummen(t, heute, quoten);
+  const ges = gesamtSumme(t, heute, quoten);
   const letzter = t.zeilen[t.zeilen.length - 1];
   const [ly, lm] = letzter.monat.split("-").map(Number);
   const naechster = lm === 12 ? `${ly + 1}-01` : `${ly}-${String(lm + 1).padStart(2, "0")}`;
@@ -244,14 +246,24 @@ export function VerkaeufePage({ tabelle: start, heute, quoten, bestellungen, pla
             <tr className="sum">
               <td className="mon">Gesamt</td>
               {spalten.map((s) => {
-                const v = s.key === "m" || s.key === "n" || s.key === "o" || s.key === "v" || s.key === "w" ? null : ((sum as unknown as Record<string, number | null>)[s.key] ?? null);
-                return <td key={s.key}>{s.key === "m" || s.key === "n" || s.key === "o" || s.key === "v" || s.key === "w" ? "" : formatiere(s.key, v)}</td>;
+                const w: Record<string, number | null> = { b: ges.umsatz, c: ges.kosten, e: ges.netto, p: ges.p, q: ges.q, r: ges.r, s: ges.s, t: ges.t, u: ges.gewinn, g: ges.umsatz ? ges.kosten / ges.umsatz : null, x: ges.umsatz ? ges.q / ges.umsatz : null };
+                return <td key={s.key}>{s.key in w ? formatiere(s.key, w[s.key]) : ""}</td>;
               })}
             </tr>
+            {alle && (
+              <tr className="sum excel">
+                <td className="mon">Excel-Bereiche</td>
+                {spalten.map((s) => {
+                  const ausgeschlossen = s.key === "m" || s.key === "n" || s.key === "o" || s.key === "v" || s.key === "w";
+                  return <td key={s.key}>{ausgeschlossen ? "" : formatiere(s.key, ((sum as unknown as Record<string, number | null>)[s.key] ?? null))}</td>;
+                })}
+              </tr>
+            )}
           </tbody>
         </table>
       </div>
-      <div className="bst-sub">Zeile „Gesamt“ wie in der Excel: Umsatz und Kosten über alle Monate, Einkauf und Gewinn von {t.bereiche.pqrsu.von} bis {t.bereiche.pqrsu.bis}, Tagesschnitt von {t.bereiche.jk.von} bis {t.bereiche.jk.bis}.</div>
+      <div className="bst-sub">Zeile „Gesamt“ zählt alle Monate der Tabelle und passt zu den Jahreszeilen. In der Excel-Ansicht steht darunter die alte Zeile mit den festen Excel-Bereichen (Einkauf und Gewinn von {t.bereiche.pqrsu.von} bis {t.bereiche.pqrsu.bis}, Tagesschnitt von {t.bereiche.jk.von} bis {t.bereiche.jk.bis}, „Netto nach Kosten“ als fest eingetippter Excel-Wert).</div>
+      <EurGegenueber t={t} heute={heute} quoten={quoten} />
       <ForecastVerbindung />
       {abgleich.length > 0 && (
         <details className="vk-abgleich">
