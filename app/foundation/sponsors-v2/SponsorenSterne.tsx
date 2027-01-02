@@ -22,6 +22,7 @@ import { SPONSOR_TYP_LABEL } from "@/lib/sponsors/sponsor-typen-modell";
 import { FORM_LABEL } from "@/lib/sponsors/sponsor-vertragsform-modell";
 import { baueTvGelderSeite } from "@/lib/sponsors/tv-gelder-seite";
 import { truheStattGeldMoeglich } from "@/lib/sponsors/sponsor-topf-termine";
+import { termineUndAktionen } from "@/lib/sponsors/termine-aktionen-liste";
 import type { SponsorFarbe, SponsorTermin, SponsorVertragsart } from "@/lib/sponsors/sponsor-topf-typen";
 import { spieltagStand } from "@/lib/season/spieltag-stand";
 
@@ -1209,7 +1210,7 @@ function ZielKarte({ u, onOeffne }: { u: SterneUebersicht; onOeffne?: (a: string
       <header>
         <h2>Sponsorziel von {v?.markeName}</h2>
         <span className="st-gk">
-          bis +{zahlDe(z.zielMax, 0)} C am Saisonende <ZielInfo titel="So zählt das Ziel" absaetze={zielInfoAbsaetze(z, z.woSehen)} />
+          bis +{ZIEL_EINHEIT_ZAHL(z.zielMax)} C am Saisonende <ZielInfo titel="So zählt das Ziel" absaetze={zielInfoAbsaetze(z, z.woSehen)} />
         </span>
       </header>
       <div className="st-inh">
@@ -1255,7 +1256,7 @@ function ZielKarte({ u, onOeffne }: { u: SterneUebersicht; onOeffne?: (a: string
           <div className="st-abrechnung">
             <span>Bei Abrechnung heute</span>
             <b className="bc-t">
-              +{zahlDe(z.bonusHeute, 1)} C <small>von {zahlDe(z.zielMax, 0)} C</small>
+              +{zahlDe(z.bonusHeute, 1)} C <small>von {ZIEL_EINHEIT_ZAHL(z.zielMax)} C</small>
             </b>
             <span>Prognose +{zahlDe(z.bonusPrognose, 1)} C</span>
           </div>
@@ -1409,7 +1410,7 @@ function HochrechnungKarte({ u, props }: { u: SterneUebersicht; props: Sponsoren
               </span>
               <b className="bc-t">{C(h.summe)}</b>
             </div>
-            <div title="Zugesagte Termine werden sofort bezahlt und stehen in den Finanzen als Sponsor-Ereignisse, nicht in der Summe oben.">
+            <div title="Zugesagte Termine werden sofort bezahlt und stehen in den Finanzen als Sponsorentermin, nicht in der Summe oben.">
               <span>
                 Sponsorentermine extra<small>{u.termine.filter((t) => t.status === "zugesagt").length} von {u.termine.length} zugesagt</small>
               </span>
@@ -1473,11 +1474,55 @@ function TerminListe({ termine, props }: { termine: SponsorTermin[]; props: Spon
   );
 }
 
+function TermineAktionenKarte({ props }: { props: SponsorenSterneProps & { onAngebote: () => void } }) {
+  const zeilen = termineUndAktionen(props.gameState, props.teamId);
+  const summe = zeilen.reduce((s, z) => (z.status === "erledigt" ? s + (z.betrag ?? 0) : s), 0);
+  return (
+    <section className="st-karte st-auch">
+      <header>
+        <h2>Termine und Aktionen dieser Saison</h2>
+        <span className="st-gk">erledigt: {summe >= 0 ? "+" : ""}{zahlDe(summe, 1)} C</span>
+      </header>
+      <div className="st-inh">
+        {zeilen.length > 0 ? (
+          <div className="st-ta" role="table">
+            {zeilen.map((z) => (
+              <div key={z.id} className="st-ta-zeile" role="row">
+                <span className="tag">Spieltag {z.spieltag}</span>
+                <span className="name">
+                  {z.name}
+                  {z.hinweis ? <small>{z.hinweis}</small> : null}
+                </span>
+                <b className="bc-t">{z.betrag == null ? "–" : `${z.betrag > 0 ? "+" : ""}${zahlDe(z.betrag, 1)} C`}</b>
+                <span className={`status ${z.status}`}>{z.status}</span>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="st-hinweis">Noch keine Termine oder Aktionen.</p>
+        )}
+        <p className="st-hinweis">
+          <button type="button" className="st-link" onClick={() => props.onOeffne?.("marketing")}>
+            Zum Marketing
+          </button>
+          {!props.u.vertrag ? (
+            <>
+              {" · "}
+              <button type="button" className="st-link" onClick={props.onAngebote}>
+                Zu den Angeboten
+              </button>
+            </>
+          ) : null}
+        </p>
+      </div>
+    </section>
+  );
+}
+
 function SaisonAnsicht(props: SponsorenSterneProps & { onAngebote: () => void }) {
   const { u } = props;
   const v = u.vertrag;
   const partner = v ? u.farben.filter((f) => v.farben.includes(f.farbe)).sort((a, b) => v.farben.indexOf(a.farbe) - v.farben.indexOf(b.farbe)) : [];
-  const z = u.ziel;
   return (
     <div className="st-sicht st-v-saison">
       <ZielKarte u={u} onOeffne={props.onOeffne} />
@@ -1538,61 +1583,7 @@ function SaisonAnsicht(props: SponsorenSterneProps & { onAngebote: () => void })
           </div>
         </div>
       </section>
-      <section className="st-karte st-auch">
-        <header>
-          <h2>Hier siehst du es auch</h2>
-          <span className="st-gk">dieselbe Rechnung an drei Stellen</span>
-        </header>
-        <div className="st-inh">
-          <div className="st-dreier">
-            <div className="st-vorschau">
-              <em>Office-Startseite · Kachel</em>
-              <p>
-                <b>Sponsorziel: {z ? z.aufgabe.replace(/\.$/, "") : "–"}</b>
-              </p>
-              {z && !z.kaderOffen ? (
-                <div className="st-mini">
-                  <i>
-                    <u style={{ width: `${z.erfuellung * 100}%` }} />
-                  </i>
-                  <b className="bc-t">
-                    {z.kleinerBesser ? `Platz ${z.stand}` : ZIEL_EINHEIT_ZAHL(z.stand)} / {z.kleinerBesser ? `Platz ${z.ziel}` : ZIEL_EINHEIT_ZAHL(z.ziel)}
-                  </b>
-                </div>
-              ) : null}
-              <p className="st-leise">heute +{zahlDe(z?.bonusHeute ?? 0, 1)} C{u.praemien?.rang != null ? ` · Rang ${u.praemien.rang}` : ""}</p>
-            </div>
-            <div className="st-vorschau">
-              <em>Spieltag-Abschluss · Zeile</em>
-              <p>
-                <b>Sponsor +{zahlDe((u.hochrechnung?.garantie ?? 0) / u.spieltage, 1)} C {u.ohneRang ? "Sockel" : "Garantie"} gebucht</b>
-              </p>
-              <p className="st-leise">
-                {z ? (z.kaderOffen ? "Ziel: Zahl noch offen" : `Ziel: ${z.einheit} ${z.kleinerBesser ? `Platz ${z.stand}` : ZIEL_EINHEIT_ZAHL(z.stand)} (+${zahlDe(z.bonusHeute, 1)} C)`) : "kein Ziel"}
-                {u.praemien?.rang != null ? ` · Rang ${u.praemien.rang}` : ""}
-              </p>
-            </div>
-            <div className="st-vorschau">
-              <em>Postfach · Meldung</em>
-              <p>
-                <b>{z ? (z.erfuellung >= 1 ? "Sponsorziel erfüllt" : z.erfuellung >= 0.5 ? "Sponsorziel: Halbzeit erreicht" : z.erfuellungPrognose < 0.5 && u.gebuchteSpieltage > 0 ? "Sponsorziel in Gefahr" : "Meldung bei 50 %, Erfüllung, Gefahr") : "–"}</b>
-              </p>
-              <p className="st-leise">{z ? `${z.aufgabe} ${z.standSatz}` : ""}</p>
-            </div>
-          </div>
-          <p className="st-hinweis">
-            Alle Stellen lesen dieselbe Rechnung wie diese Seite (gezeigt = gebucht). Bei delegiertem Sponsor-Bereich entscheidet die KI Termine und Farbe, die Anzeige bleibt.
-            {!v ? (
-              <>
-                {" "}
-                <button type="button" className="st-link" onClick={props.onAngebote}>
-                  Zu den Angeboten
-                </button>
-              </>
-            ) : null}
-          </p>
-        </div>
-      </section>
+      <TermineAktionenKarte props={props} />
     </div>
   );
 }

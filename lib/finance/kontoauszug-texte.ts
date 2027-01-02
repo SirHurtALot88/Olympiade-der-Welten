@@ -160,7 +160,7 @@ const LEDGER_TEXT: Record<string, string> = {
   scoutAuftraegeByTeamId: "Scouting-Aufträge",
   objectiveRewardApplyLogs: "Vorstandsziele",
   spieltagFinanzen: "Spieltag-Abrechnung",
-  sponsorEvents: "Sponsor-Ereignisse",
+  sponsorEvents: "Sponsorentermine",
   sponsorPayoutLogs: "Sponsor-Auszahlung",
   "teams.budget + startbudgetStaffel": "Startbudget",
   transferHistory: "Transferverlauf",
