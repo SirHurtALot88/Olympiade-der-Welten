@@ -2,6 +2,8 @@
 import { berechneZeile, rechne, tageImMonat, type UstQuoten, type VerkaufTabelle, type VerkaufZeile } from "./tabelle";
 
 const z0 = (v: string | null) => rechne(v) ?? 0;
+/** Bis zu diesem Tag (ausschließlich) gilt der laufende Monat als Zwischenstand. */
+export const ZWISCHENSTAND_BIS_TAG = 8;
 
 export interface PlanAusschnitt {
   /** Plan-Umsatz und Plan-Wareneinkauf des ganzen Monats (Forecast bzw. Budget) */
@@ -23,6 +25,8 @@ export interface MonatsBlick {
   tageImMonat: number;
   /** Gewinn nach allen eingetragenen Kosten */
   gewinn: number | null;
+  /** Anfang des laufenden Monats: Gewinn und Quoten sind noch nicht aussagekräftig. */
+  zwischenstand: boolean;
   /** Gewinn in Prozent vom Umsatz nach Kosten */
   marge: number | null;
   einkauf: number;
@@ -62,14 +66,17 @@ export function monatsBlick(t: VerkaufTabelle, monat: string, heute: string, quo
   };
   const umsatz = rechne(z.b) === null || rechne(z.b) === 0 ? null : z0(z.b);
   const laufend = monat === heute.slice(0, 7);
-  const tageBisher = laufend ? Number(heute.slice(8, 10)) : tageImMonat(monat);
+  // Die Werte stehen bis gestern (automatischer Eintrag), also zählt der laufende Monat bis zum Vortag.
+  const tageBisher = laufend ? Math.max(0, Number(heute.slice(8, 10)) - 1) : tageImMonat(monat);
   const tage = tageImMonat(monat);
   const hochrechnung = laufend && umsatz !== null && tageBisher >= 3 ? (umsatz / tageBisher) * tage : null;
   const einkauf = z0(z.q);
   const planM = plan && plan.revenue > 0 ? plan : null;
   const einkaufFrei = planM ? planM.purchase - einkauf : null;
   const bezug = hochrechnung ?? umsatz;
-  const quote = umsatz !== null && umsatz > 0 ? einkauf / umsatz : null;
+  // Zu Monatsbeginn steht der Einkauf des ganzen Monats schon gegen wenige Tage Umsatz: Quote und Marge sagen dann nichts.
+  const zwischenstand = laufend && tageBisher < ZWISCHENSTAND_BIS_TAG;
+  const quote = umsatz !== null && umsatz > 0 && !zwischenstand ? einkauf / umsatz : null;
   const planQuote = planM ? planM.purchase / planM.revenue : null;
   let ampel: MonatsBlick["ampel"] = null;
   if (einkaufFrei !== null && planM) ampel = einkaufFrei < 0 ? "schlecht" : einkaufFrei < planM.purchase * 0.15 ? "achtung" : "gut";
@@ -81,7 +88,8 @@ export function monatsBlick(t: VerkaufTabelle, monat: string, heute: string, quo
     if (hochrechnung !== null) {
       teile.push(`Hochgerechnet ${eur(hochrechnung)}${vm !== null ? `, Vormonat ${eur(vm)}` : ""}.`);
     }
-    if (r.u !== 0 || einkauf > 0) teile.push(`Es bleiben ${eur(r.u)} übrig${planM ? "" : ""}.`);
+    if (zwischenstand) teile.push(`Zwischenstand bis Tag ${tageBisher}: Einkauf und Fixkosten des ganzen Monats stehen schon drin, der Umsatz erst bis Tag ${tageBisher}. Aussagekräftig ab etwa Tag ${ZWISCHENSTAND_BIS_TAG}.`);
+    else if (r.u !== 0 || einkauf > 0) teile.push(`Es bleiben ${eur(r.u)} übrig.`);
     if (einkaufFrei !== null) teile.push(einkaufFrei >= 0 ? `Im Plan sind noch ${eur(einkaufFrei)} Einkauf frei.` : `Der Einkauf liegt ${eur(-einkaufFrei)} über dem Plan.`);
     else if (quote !== null && planQuote === null) teile.push(`Einkauf ${pct(quote)} vom Umsatz.`);
   }
@@ -95,7 +103,8 @@ export function monatsBlick(t: VerkaufTabelle, monat: string, heute: string, quo
     tageBisher,
     tageImMonat: tage,
     gewinn: umsatz === null && einkauf === 0 ? null : r.u,
-    marge: r.w,
+    marge: zwischenstand || r.e <= 0 ? null : r.w,
+    zwischenstand,
     einkauf,
     einkaufQuote: quote,
     plan: planM,

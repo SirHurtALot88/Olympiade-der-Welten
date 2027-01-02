@@ -63,3 +63,13 @@ export function zwoelfMonate(werte: MonatsWert[], f: (w: MonatsWert) => number):
   const davor = werte.slice(-24, -12);
   return { aktuell: summe(werte.slice(-12)), vorher: davor.length === 12 ? summe(davor) : null };
 }
+
+/** Summe über ALLE Monate der Tabelle, so wie die Jahreszeilen (Jahr für Jahr addiert ergibt dieselbe Zahl). */
+export function gesamtSumme(t: VerkaufTabelle, heute: string, quoten?: UstQuoten): Summe {
+  const s: Summe = { umsatz: 0, kosten: 0, netto: 0, gewinn: 0, p: 0, q: 0, r: 0, s: 0, t: 0 };
+  for (const j of new Set(t.zeilen.map((z) => z.monat.slice(0, 4)))) {
+    const x = jahresSumme(t, j, heute, quoten);
+    for (const k of Object.keys(s) as (keyof Summe)[]) s[k] += x[k];
+  }
+  return s;
+}
