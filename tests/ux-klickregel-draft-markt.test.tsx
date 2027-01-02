@@ -244,11 +244,12 @@ describe("Verdrahtung: Draft und Transfermarkt folgen derselben Regel", () => {
     expect(q).not.toContain('className="vorst"');
   });
 
-  it("Transfermarkt: Zeile über zeilenKlick, Name über nameKlick, Verhandeln nur in der ausgewählten Zeile, Bühne öffnet das Profil", () => {
+  it("Transfermarkt: Zeile über zeilenKlick, Name über nameKlick, Verhandeln nur rechts beim Ausgewählten (Skizze 02.01.), Bühne öffnet das Profil", () => {
     const q = lies("app/foundation/transfermarkt-modern/TransfermarktModern.tsx");
     expect(q).toContain("onClick={() => zeilenKlick(z)}");
     expect(q).toContain("nameKlickAuswahlUndProfil(it.playerId, true");
-    expect(q).toMatch(/istFokus \? \([\s\S]*tm-zeile-verhandeln/);
+    expect(q).not.toContain("tm-zeile-verhandeln");
+    expect(q).toContain('data-testid="tm-verhandeln-oeffnen"');
     expect(q).toContain('onClick={props.onDetails}');
     expect(q).toContain('data-testid="tm-buehne"');
     // ↑/↓ und Enter kommen seit 21.12. aus dem gemeinsamen Baustein (Tastatursteuerung überall).
