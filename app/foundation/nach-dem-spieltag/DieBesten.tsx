@@ -6,7 +6,7 @@
  * und die eigenen Leute. Alle Zahlen kommen aus `lib/foundation/nach-dem-spieltag/besten-modell.ts`.
  * Spielerbilder in den Listen sind immer gleich groß und stehen in einer Linie (Chris 26.12.).
  */
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, type CSSProperties } from "react";
 
 import { getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
@@ -17,6 +17,7 @@ import { baueBesten, type BestenDisziplin, type BestenLiga, type BestenUeberrasc
 import { parseSeasonNumber } from "@/lib/season/season-economy-factors";
 import { formatPunkte } from "@/lib/standings/punkte-format";
 import "./die-besten.css";
+import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
 
 export type DieBestenProps = {
   gameState: GameState;
@@ -47,7 +48,7 @@ function Zeichen({ id, name }: { id: string; name: string }) {
 }
 
 export default function DieBesten(p: DieBestenProps) {
-  const [ligaWahl, setLiga] = useState<BestenLiga | null>(null);
+  const [ligaWahl, setLiga] = useSeitenStand<BestenLiga | null>("nachSpieltag:liga", null);
   const daten = baueBesten(p.gameState, p.teamId, p.matchdayId, ligaWahl);
   const spieler = new Map(p.gameState.players.map((s) => [s.id, s] as const));
 

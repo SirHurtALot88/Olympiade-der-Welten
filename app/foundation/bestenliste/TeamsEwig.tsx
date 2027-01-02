@@ -4,7 +4,7 @@
  * BESTENLISTE, Teams ewig: je Liga eine eigene ewige Tabelle (Chris, 22.12.), Kopfkacheln und Top 25 je Disziplin über alle Teams.
  * Vorlage: public/mockups/bestenlisten-22-12/ewig-teams.html (PR 3062).
  */
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 
 import {
   AchsenStrich,
@@ -31,6 +31,7 @@ import { BL_ACHSE_LABEL } from "@/lib/foundation/bestenlisten/saisons";
 import type { BlDisziplin } from "@/lib/foundation/bestenlisten/spieler-modell";
 import { summiereTeam, type BlLiga, type BlTeam, type BlTeamModell, type BlTeamSumme } from "@/lib/foundation/bestenlisten/team-modell";
 import { leereTeamPlaetze, teamMedaillenPunkte, zaehleTeamPlatz, type TeamPlaetze } from "@/lib/foundation/medaillen-punkte";
+import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
 
 type Props = { modell: BlTeamModell; disziplinen: BlDisziplin[]; ownTeamId: string | null };
 type Zeile = { team: BlTeam; s: BlTeamSumme };
@@ -43,10 +44,10 @@ const saisonWort = (n: number) => (n === 1 ? "Saison" : "Saisons");
 export default function TeamsEwig({ modell, disziplinen, ownTeamId }: Props) {
   const { teams, saisons, zweiLigen } = modell;
   const eigeneLiga = teams.find((t) => t.teamId === ownTeamId)?.ligaHeute ?? null;
-  const [liga, setLiga] = useState<BlLiga>(eigeneLiga ?? 1);
-  const [sort, setSort] = useState<Sort>({ k: "punkte", d: -1 });
-  const [disziplin, setDisziplin] = useState<string | null>(null);
-  const [dwert, setDwert] = useState<"pp" | "mp">("pp");
+  const [liga, setLiga] = useSeitenStand<BlLiga>("bl:teamsEwig:liga", eigeneLiga ?? 1);
+  const [sort, setSort] = useSeitenStand<Sort>("bl:teamsEwig:sort", { k: "punkte", d: -1 });
+  const [disziplin, setDisziplin] = useSeitenStand<string | null>("bl:teamsEwig:disziplin", null);
+  const [dwert, setDwert] = useSeitenStand<"pp" | "mp">("bl:teamsEwig:dwert", "pp");
 
   const ligaWahl = zweiLigen ? liga : null;
   const ligaName = zweiLigen ? `Liga ${liga}` : "alle Teams";

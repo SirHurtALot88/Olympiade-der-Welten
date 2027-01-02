@@ -5,7 +5,7 @@
  * Vorlage: public/mockups/bestenlisten-22-12/saison-spieler.html (PR 3062). Die Spalte „± Erwartung“ der Vorlage fehlt: erwartete PP
  * werden für gebuchte Einsätze nicht gespeichert, und nachrechnen wäre erfunden.
  */
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 
 import {
   AchsenStrich,
@@ -37,6 +37,7 @@ import { BL_ACHSEN, BL_ACHSE_LABEL, type BlAchse } from "@/lib/foundation/besten
 import { effizienzMindestEinsaetze, effizienzSortWert, effizienzText, type PpEffizienz } from "@/lib/foundation/bestenlisten/effizienz";
 import type { BlSaisonSpieler, BlSaisonSpielerModell } from "@/lib/foundation/bestenlisten/saison-modell";
 import type { BlSpieler, BlSpielerModell, BlSpielerSaison, BlZelle } from "@/lib/foundation/bestenlisten/spieler-modell";
+import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
 
 type Props = {
   modell: BlSpielerModell;
@@ -54,11 +55,11 @@ type Zeige = "alle" | "1" | "2" | "mein";
 type Zeile = BlSaisonSpieler & { s: BlSpielerSaison };
 
 export default function SaisonSpieler({ modell, saison, teams, ligaVon, zweiLigen, ownTeamId, effizienz, onSpieler }: Props) {
-  const [sort, setSort] = useState<Sort>({ k: "pp", d: -1 });
-  const [zeige, setZeige] = useState<Zeige>("alle");
-  const [bereich, setBereich] = useState<BlAchse | "alle">("alle");
-  const [disziplin, setDisziplin] = useState<string | null>(null);
-  const [dwert, setDwert] = useState<"pp" | "mp">("pp");
+  const [sort, setSort] = useSeitenStand<Sort>("bl:saisonSpieler:sort", { k: "pp", d: -1 });
+  const [zeige, setZeige] = useSeitenStand<Zeige>("bl:saisonSpieler:zeige", "alle");
+  const [bereich, setBereich] = useSeitenStand<BlAchse | "alle">("bl:saisonSpieler:bereich", "alle");
+  const [disziplin, setDisziplin] = useSeitenStand<string | null>("bl:saisonSpieler:disziplin", null);
+  const [dwert, setDwert] = useSeitenStand<"pp" | "mp">("bl:saisonSpieler:dwert", "pp");
 
   const nr = modell.saisons.aktuelleNr;
   const gespielt = saison.spieltage.length;

@@ -5,7 +5,7 @@
  * die ersten 25 des gewählten Rekords und rechts der Bestwert je Disziplin, ewig auch Legenden und die Erfolge des eigenen Teams.
  * Für diesen Reiter gibt es kein Mockup; er folgt den Reitern Spieler und Teams. Löst die alte Seite „Rekorde & Legenden“ ab.
  */
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 
 import {
   ACHSE_FARBE,
@@ -35,6 +35,7 @@ import { baueEwigeRekorde, baueSaisonRekorde, type BlRekord, type BlRekordZeile 
 import type { BlSpielerModell } from "@/lib/foundation/bestenlisten/spieler-modell";
 import type { BlTeamModell } from "@/lib/foundation/bestenlisten/team-modell";
 import { zeigtDieBesten } from "@/lib/foundation/nach-dem-spieltag/besten-modell";
+import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
 
 type Props = {
   gameState: GameState;
@@ -73,10 +74,10 @@ const KACHEL_TITEL: Record<string, string> = {
 };
 
 export default function Rekorde({ gameState, spielerModell, teamModell, teams, ownTeamId, zeit, categories, onSpieler }: Props) {
-  const [wahl, setWahl] = useState<string | null>(null);
-  const [sort, setSort] = useState<Sort>({ k: "rang", d: 1 });
-  const [rechtsWahl, setRechts] = useState<Rechts>("disziplin");
-  const [art, setArt] = useState<"spieler" | "teams">("spieler");
+  const [wahl, setWahl] = useSeitenStand<string | null>("bl:rekorde:wahl", null);
+  const [sort, setSort] = useSeitenStand<Sort>("bl:rekorde:sort", { k: "rang", d: 1 });
+  const [rechtsWahl, setRechts] = useSeitenStand<Rechts>("bl:rekorde:rechts", "disziplin");
+  const [art, setArt] = useSeitenStand<"spieler" | "teams">("bl:rekorde:art", "spieler");
   const rechts: Rechts = zeit === "ewig" ? rechtsWahl : "disziplin";
 
   const daten = useMemo(

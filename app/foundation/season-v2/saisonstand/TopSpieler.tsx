@@ -4,7 +4,7 @@
  * SAISONSTAND „Die zehn besten Spieler“ (30.12., ersetzt „Deine Konkurrenten“: die Tabelle steht ja daneben). Zwei Spalten zu fünf.
  * Zahlen aus den Modellen der Bestenliste; vor dem ersten Spieltag die sichtbar Stärksten. Reine Anzeige.
  */
-import { useMemo, useState, type CSSProperties } from "react";
+import { useMemo, type CSSProperties } from "react";
 
 import { naechsterSort, Portrait, sortiere, Spaltenkopf, TipInhalt, Tz, type Sort, type Spalte } from "@/app/foundation/bestenliste/teile";
 import { DIkon, PlatzWechsel, TeamWappen, zahl, type SaisonKontext } from "@/app/foundation/season-v2/saisonstand/gemeinsam";
@@ -15,6 +15,7 @@ import { effizienzMindestEinsaetze, effizienzSortWert, effizienzText, ppEffizien
 import { baueSaisonSpieler } from "@/lib/foundation/bestenlisten/saison-modell";
 import { baueSpielerBestenliste } from "@/lib/foundation/bestenlisten/spieler-modell";
 import { topNachPp, topNachStaerke, type TopZeile } from "@/lib/season/saisonstand-top-spieler";
+import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
 
 type TSpalte = Spalte & { aufsteigend?: boolean; wert: (z: TopZeile & { rang: number }) => string | number | null };
 
@@ -60,7 +61,7 @@ export default function TopSpieler({
     const einsaetze = new Map(bestenliste.saison.zeilen.map((x) => [x.spieler.playerId, x.einsaetze.length] as const));
     return new Map(zehn.map((z) => [z.playerId, (einsaetze.get(z.playerId) ?? 0) >= mindest ? rechne(z.playerId, z.wert).jeMarktwert : null] as const));
   }, [vorSaison, gameState, ownTeamId, bestenliste, zehn]);
-  const [sort, setSort] = useState<Sort>({ k: "rang", d: 1 });
+  const [sort, setSort] = useSeitenStand<Sort>("saisonstand:topSpieler:sort", { k: "rang", d: 1 });
   const hatForm = !vorSaison && !schmal;
   const formSumme = (z: TopZeile) => z.form.reduce((s, f) => s + (f.pp ?? 0), 0);
   const maxPp = Math.max(0.1, ...zehn.flatMap((z) => z.form.map((f) => f.pp ?? 0)));

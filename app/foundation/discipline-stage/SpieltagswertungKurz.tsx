@@ -50,6 +50,7 @@ import type { LegacyMatchdayResolvePreview } from "@/lib/resolve/legacy-matchday
 import { PLAYOFF_MIN_LIGA, playoffPlaetze } from "@/lib/season/aufstieg-playoff";
 import { RELEGATION_COUNT } from "@/lib/season/league-split";
 import { formatiereBilanz, summiereSaisonBilanz } from "@/lib/standings/standings-bilanz";
+import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
 
 export type SpieltagswertungKurzProps = {
   eingabe: WertungsEingabe;
@@ -289,9 +290,9 @@ export default function SpieltagswertungKurz({ eingabe, gameState, preview, matc
   const mein = ich ? (teams.get(ich) ?? null) : null;
   const gegner = ich ? (gegnerVon.get(ich) ?? null) : null;
   const mitLigen = [...teams.values()].some((t) => t.liga === "liga2");
-  const [ligaWahl, setLigaWahl] = useState<Liga>(null);
+  const [ligaWahl, setLigaWahl] = useSeitenStand<Liga>("wertungKurz:liga", null);
   const liga: Liga = mitLigen ? (ligaWahl ?? mein?.liga ?? "liga1") : null;
-  const [ansicht, setAnsicht] = useState<"tabelle" | "spiele">("tabelle");
+  const [ansicht, setAnsicht] = useSeitenStand<"tabelle" | "spiele">("wertungKurz:ansicht", "tabelle");
   const [sort, setSort] = useState<{ spalte: Spalte; dir: 1 | -1 }>({ spalte: "rang", dir: 1 });
   const [wahl, setWahl] = useState<string | null>(null);
 
