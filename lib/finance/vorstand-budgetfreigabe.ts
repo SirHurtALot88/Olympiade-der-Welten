@@ -38,6 +38,7 @@
  *    `seasonState.vorstandBudget`, geschrieben ueber `lib/finance/vorstand-budget-aktionen.ts`.
  */
 
+import { kreditGeldStand } from "@/lib/finance/kredit-geld";
 import { spieltagNummer } from "@/lib/season/spieltag-kennung";
 import { geldRestStandVon } from "@/lib/sponsors/geld-rest-stand";
 import { klubPlanBedarfDringend, klubPlanReserveFuer } from "@/lib/ai/klub-plan-reserve";
@@ -317,6 +318,8 @@ export type VorstandTopf = {
   freiAbloese?: number;
   /** KADERGELD_OHNE_BAU (Stempel `kadergeldOhneBau`): was Arena und Gebaeude ausgeben duerfen, ohne das Extrageld fuer offene Kaderplaetze. Fehlt = `frei`. */
   freiGebaeude?: number;
+  /** KREDITGELD (`kredit-geld.ts`): noch freier Posten (in `frei` enthalten), daraus schon Bezahltes, und ein frueherer Ueberzug, den der Posten nicht schluckt. */
+  kredit?: { frei: number; verbraucht: number; ueberzug: number };
   /** GEHALT_PUFFER: Kreditraten und Gebaeudeunterhalt dieser Saison; gehen nur bei Kaeufen mit Abloese ab (`abloeseGrenze`). */
   pufferFixkosten?: number;
   /** EIN TOPF (21.12.): so viel vom Polster behaelt der Vorstand fuer das Mehrgehalt ueber 100 % der festen Einnahmen zurueck; der Transfertopf rechnet erst nach diesem Abzug (nur Gehaltstopf, nur mit dynamischer Quote). */
@@ -826,7 +829,7 @@ function rechneVorstandBudgetStand(gameState: GameState, teamId: string): Vorsta
   const zustand = lesVorstandZustand(gameState, teamId);
   const freigabe = resolveVorstandFreigabe(gameState, teamId);
   const team = gameState.teams.find((t) => t.teamId === teamId);
-  const cash = team?.cash ?? 0;
+  const kasseEcht = team?.cash ?? 0;
   const seasonId = gameState.season.id;
   const saisonNr = saisonNummer(gameState) ?? 1;
   const alle = zustand.alleAufEineKarte != null;
@@ -878,16 +881,23 @@ function rechneVorstandBudgetStand(gameState: GameState, teamId: string): Vorsta
   // keine Transfer-Ausgabe und duerfen die Freigabe der Saison nicht Spieltag fuer Spieltag schrumpfen: die Quote rechnet
   // weiter auf die Kasse VOR diesen Buchungen, die harte Grenze `min(cash, ...)` unten schuetzt die echte Kasse.
   const jeSpieltagGebucht = spieltagBuchungenNochOffen(gameState, teamId) ? summeSpieltagBuchungen(gameState, teamId).cashDelta : 0;
-  const anfangskasse = cash + kaeufe + gebaeude - verkaeufe - jeSpieltagGebucht;
+  // KREDITGELD (01.01.): der noch freie Teil neuer Kredite ist ein eigener Posten. Alles hier unten rechnet OHNE ihn (`cash`, Anfangskasse, Topf, Gehalt);
+  // er kommt erst am Ende zu 100 % auf die freien Betraege. Was aus ihm bezahlt wurde, belastet den normalen Topf nicht.
+  const kreditGeld = kreditGeldStand(gameState, teamId, kaeufe + ratenBelegung(gameState, teamId).offenDieseSaison + gebaeudeImTopf);
+  const cash = kasseEcht - kreditGeld.offen;
+  const anfangskasse = cash + kaeufe + gebaeude - kreditGeld.verbrauchtImTopf - verkaeufe - jeSpieltagGebucht;
   // BAUFREIGABE (13.12., Kassensturz): Gebaeude und Arena zahlen zuerst aus der Baufreigabe, erst danach aus dem Investitionstopf. Nur was NACH der ersten
   // Freigabe gebaut wurde, zahlt aus ihr (`gebaeudeBisher`): so frisst die Freigabe nie rueckwirkend einen frueheren Bau und gibt dem Topf nichts zurueck.
   // Die Notbremse (`OLY_VORSTAND_BAUFREIGABE=aus-sofort`) blendet sie sofort aus.
   const bauZustand = vorstandBaufreigabeNotbremse() ? undefined : zustand.baufreigabe;
   const bauGesamt = Math.max(0, bauZustand?.summe ?? 0);
-  const bauVerbaut = Math.min(bauGesamt, Math.max(0, gebaeudeTopfSaison - (bauZustand?.gebaeudeBisher ?? gebaeudeTopfSaison)));
+  const bauSeit = Math.max(0, gebaeudeTopfSaison - (bauZustand?.gebaeudeBisher ?? gebaeudeTopfSaison));
+  // KREDITGELD zahlt zuerst: ein Bau aus dem Kredit verbraucht keine Baufreigabe.
+  const bauAusKredit = Math.min(bauSeit, kreditGeld.verbrauchtImTopf);
+  const bauVerbaut = Math.min(bauGesamt, bauSeit - bauAusKredit);
   const bauOffen = Math.max(0, bauGesamt - bauVerbaut);
   // Ohne Fenster-Topf ist `gebaeudeImTopf >= bauVerbaut`, die Klammer aendert dann nichts.
-  const ausgegebenTransfer = kaeufe + ratenBel.offenDieseSaison + Math.max(0, gebaeudeImTopf - bauVerbaut);
+  const ausgegebenTransfer = Math.max(0, kaeufe + ratenBel.offenDieseSaison + Math.max(0, gebaeudeImTopf - bauVerbaut) - kreditGeld.verbrauchtImTopf);
 
   // Gehaltstopf: Basis = max(erwarteter Sponsor, Zielgehalt bei Soll-Kader) = „tragbares Gehalt“.
   const gehaltsSumme0 = gameState.rosters.filter((r) => r.teamId === teamId).reduce((x, r) => x + (r.salary ?? 0), 0);
@@ -990,7 +1000,7 @@ function rechneVorstandBudgetStand(gameState: GameState, teamId: string): Vorsta
   else if ((zustand.stufenAnhebung ?? 0) > 0) lockerungSperre = "Die Freigabe wurde im Gespräch angehoben: eine Lockerung durch Verkäufe stapelt sich nicht darauf (es gilt die höhere der beiden).";
   else if (q0 >= 1) lockerungSperre = "Schon voll freigegeben.";
   else if (verkaufserloeseFreiAnteil(q0, gameState) >= 1) lockerungSperre = "Im gemeinsamen Fenster sind Verkaufserlöse zu 100 % frei.";
-  else if (cash < 0) lockerungSperre = "Keine Lockerung bei Kasse im Minus.";
+  else if (kasseEcht < 0) lockerungSperre = "Keine Lockerung bei Kasse im Minus.";
   else if (pflichtkredit) lockerungSperre = "Keine Lockerung mit laufendem Kredit dieses Fensters.";
   else if (rosterCount < pflichtKaderFuer(gameState)) lockerungSperre = "Der Kader muss über dem Minimum bleiben.";
   const q1 = naechsteQuote(q0);
@@ -1261,7 +1271,7 @@ function rechneVorstandBudgetStand(gameState: GameState, teamId: string): Vorsta
     gesperrt = Math.max(0, cash - transferFrei);
   }
   const urteilGehalt = urteil?.gehaltDelta ?? 0;
-  const freiAbloese = Math.max(0, transferFrei - gebundenOffen);
+  const freiAbloeseRegel = Math.max(0, transferFrei - gebundenOffen);
   const vorgriff = gedeckelt && !alle && !sommer && q0 > 1 + 1e-9 ? Math.max(0, Math.min(transferGesamt - verkaeufe * verkaufserloeseFreiAnteil(q0, gameState) + umschicht * verhaeltnis - (verfuegbar + angezapft), ruecklageZiel + gehaltspuffer)) : 0;
   const hebel: VorstandHebelStand = {
     vorgriff: r2(vorgriff),
@@ -1285,6 +1295,13 @@ function rechneVorstandBudgetStand(gameState: GameState, teamId: string): Vorsta
     sicherheitsboden: r2(sicherheitsboden),
     termine: bauZustand?.termine ?? [],
   };
+
+  // KREDITGELD: 100 % frei auf den normalen Topf obendrauf, nie mehr als wirklich in der Kasse liegt.
+  const kreditFrei = r2(Math.max(0, Math.min(kreditGeld.offen, kasseEcht - transferFrei)));
+  const kreditImTopf = kreditGeld.verbrauchtImTopf;
+  // Ein frueherer Ueberzug wird im Posten nicht mehr angezeigt, sonst staende "X von Y ausgegeben" im Widerspruch zum freien Kreditgeld.
+  const kreditUeberzug = kreditFrei > 0 ? Math.max(0, ausgegebenImTopf - transferGesamt) : 0;
+  const mitKredit = kreditFrei > 0 || kreditImTopf > 0;
 
   return {
     getrennt: true,
@@ -1315,14 +1332,15 @@ function rechneVorstandBudgetStand(gameState: GameState, teamId: string): Vorsta
       text: kaderpflichtText,
     },
     investition: {
-      gesamt: r2(transferGesamt),
-      ausgegeben: r2(ausgegebenImTopf),
-      frei: r2(transferFrei),
-      freiAbloese: r2(freiAbloese),
+      gesamt: r2(transferGesamt + kreditUeberzug + kreditImTopf + kreditFrei),
+      ausgegeben: r2(ausgegebenImTopf + kreditImTopf),
+      frei: r2(transferFrei + kreditFrei),
+      freiAbloese: r2(freiAbloeseRegel + kreditFrei),
+      ...(mitKredit ? { kredit: { frei: kreditFrei, verbraucht: r2(kreditImTopf), ueberzug: r2(kreditUeberzug) } } : {}),
       // An Arena/Gebaeude gebundenes Geld bleibt auch dann baubar, wenn der Topf ohne Kadergeld kleiner ist.
-      ...(kadergeldOhneBauAktivFuer(gameState) && Math.max(freiOhneKadergeld, gebundenOffen) < transferFrei - 0.004 ? { freiGebaeude: r2(Math.max(freiOhneKadergeld, gebundenOffen)) } : {}),
+      ...(kadergeldOhneBauAktivFuer(gameState) && Math.max(freiOhneKadergeld, gebundenOffen) < transferFrei - 0.004 ? { freiGebaeude: r2(Math.max(freiOhneKadergeld, gebundenOffen) + kreditFrei) } : {}),
       ...(pufferFixkosten > 0 ? { pufferFixkosten } : {}),
-      gesperrt: r2(gesperrt),
+      gesperrt: r2(Math.max(0, gesperrt - kreditFrei)),
       quote: wirksamerAnteil,
       grund: urteilTransfer !== 0 ? `${grund} Nach dem Gespräch vor der Saison: ${urteilTransfer > 0 ? "+" : "−"}${zahlText(Math.abs(urteilTransfer))} C bis zum Winter.` : grund,
       ...(ratenBel.offenGesamt > 0 || ratenDieseSaison > 0
@@ -1350,12 +1368,12 @@ function rechneVorstandBudgetStand(gameState: GameState, teamId: string): Vorsta
     wirksamerAnteil,
     erloesFrei: verkaufserloeseFreiAnteil(wirksamerAnteil, gameState),
     vertrauen: freigabe.vertrauen,
-    freigegebenGesamt: r2(transferGesamt),
-    ausgegeben: r2(ausgegebenImTopf),
-    nochFrei: r2(transferFrei),
-    gesperrt: r2(gesperrt),
+    freigegebenGesamt: r2(transferGesamt + kreditUeberzug + kreditImTopf + kreditFrei),
+    ausgegeben: r2(ausgegebenImTopf + kreditImTopf),
+    nochFrei: r2(transferFrei + kreditFrei),
+    gesperrt: r2(Math.max(0, gesperrt - kreditFrei)),
     gebaeudeAusgegeben: r2(gebaeudeSaison),
-    grund,
+    grund: kreditFrei > 0 ? `${grund} Dazu ${zahlText(kreditFrei)} C Kreditgeld, voll frei für Ablösen und Gebäude.` : grund,
     herleitung: {
       anfangskasse: r2(anfangskasse),
       ruecklageZiel: r2(ruecklageZiel),
@@ -1459,11 +1477,15 @@ export function kaufRahmen(gameState: GameState, teamId: string): KaufRahmen {
     // BUDGET-HEBEL: der an Arena/Gebaeude gebundene Teil ist fuer Abloesen nicht frei (die Kaderpflicht-Freigabe unten bleibt davon unberuehrt).
     abloeseFrei: stand.investition.freiAbloese ?? stand.investition.frei,
     gehaltFrei: stand.gehalt.frei,
-    grenzeFuer: (rosterBefore, spentFee, spentSalary) => {
+    grenzeFuer: (rosterBefore, spentFeeGesamt, spentSalary) => {
+      // KREDITGELD zahlt zuerst: der normale Topf sieht nur, was darueber hinausgeht.
+      const kredit = stand.investition.kredit?.frei ?? 0;
+      const spentFee = Math.max(0, spentFeeGesamt - kredit);
+      const kreditRest = Math.max(0, kredit - spentFeeGesamt);
       // FESTES DRAFT-BUDGET: nur der freie Rest der beiden Toepfe, kein Zuschlag je fehlendem Platz.
       if (kp.draftFest) {
         return {
-          fee: Math.max(0, kp.basisFreiAbloese + kp.umschichtWirkungAbloese - (stand.hebel?.gebundenOffen ?? 0) - spentFee),
+          fee: Math.max(0, kp.basisFreiAbloese + kp.umschichtWirkungAbloese - (stand.hebel?.gebundenOffen ?? 0) - spentFee) + kreditRest,
           salary: Math.max(0, kp.basisFreiGehalt + kp.umschichtWirkungGehalt - spentSalary),
         };
       }
@@ -1476,7 +1498,7 @@ export function kaufRahmen(gameState: GameState, teamId: string): KaufRahmen {
         platzGehalt: kp.platzGehalt,
         billigAbloese: kp.billigAbloese,
         billigGehalt: kp.billigGehalt,
-        cash: cash - spentFee,
+        cash: cash - kredit - spentFee,
         notruecklage: kp.notruecklage,
         bisOpt: kp.bisOpt,
       });
@@ -1492,7 +1514,7 @@ export function kaufRahmen(gameState: GameState, teamId: string): KaufRahmen {
       }).abzug));
       return {
         // Die Umschichtung geht in Basis UND Kaderpflicht-Boden ein (wie im Stand: Zuschlag = Boden minus Basis vor dem Regler).
-        fee: ohneGehaltsNutzung(
+        fee: kreditRest + ohneGehaltsNutzung(
           Math.max(kp.basisFreiAbloese + kp.umschichtWirkungAbloese - (stand.hebel?.gebundenOffen ?? 0) - spentFee, z.abloese + kp.umschichtWirkungAbloese),
           rosterBefore >= kp.kaderMin ? spentSalary : null,
           spentFee,
@@ -1522,7 +1544,8 @@ export function abloeseGrenze(rahmen: KaufRahmen, rosterBefore: number, mitAbloe
   if (!rahmen.gedeckelt) return Infinity;
   const grenze = Math.max(rahmen.abloeseFrei, rahmen.grenzeFuer(rosterBefore, 0, 0).fee);
   const fix = mitAbloese ? rahmen.stand?.investition?.pufferFixkosten ?? 0 : 0;
-  return fix > 0 ? Math.max(0, grenze - fix) : grenze;
+  const kredit = rahmen.stand?.investition?.kredit?.frei ?? 0;
+  return fix > 0 ? Math.max(0, grenze - kredit - fix) + Math.min(kredit, grenze) : grenze;
 }
 
 /**
@@ -1618,7 +1641,10 @@ export function pruefeKaufGegenRahmen(
     return { ok: false, reason: "vorstand_transferbudget_nicht_freigegeben", stand };
   }
   // KAUF HALTBAR: das Gehalt ueber den festen Einnahmen muss ueber die Laufzeit aus dem Polster gedeckt sein (dasselbe Polster wie die Abloese, jeder Coin nur einmal).
-  if (input.fee + gehaltPolsterBedarf(standDavor, gehaltNetto, input.laufzeit) > feeGrenze + 1e-9) {
+  // KREDITGELD zahlt Abloesen, hebt aber nie die Gehaltsgrenze: das Gehalts-Polster muss aus dem normalen Topf kommen.
+  const kredit = stand.investition?.kredit?.frei ?? 0;
+  const bedarf = gehaltPolsterBedarf(standDavor, gehaltNetto, input.laufzeit);
+  if (bedarf > 0 && bedarf + Math.max(0, input.fee - kredit) > feeGrenze - kredit + 1e-9) {
     zaehleSperre("kauf_gehalt", teamId);
     return { ok: false, reason: "vorstand_gehaltsbudget_nicht_freigegeben", stand };
   }
@@ -1627,7 +1653,7 @@ export function pruefeKaufGegenRahmen(
   const ohneKasse = ak ? Math.max(ak.freiOhne - tausch, grenze.salaryOhneKasse ?? 0) : Math.max(rahmen.gehaltFrei - tausch, grenze.salary);
   if (gehaltNetto > ohneKasse + 1e-9) {
     const ausKasse = ak
-      ? gehaltAusKasseErlaubt(ak, { gehalt: gehaltNetto, abloese: input.fee, laufzeit: input.laufzeit, gehaltsSumme: standDavor.gehalt.ausgegeben - tausch, abgabe: (z) => apronMehr(ak.apron, ak.ohneNeue, z) })
+      ? gehaltAusKasseErlaubt(ak, { gehalt: gehaltNetto, abloese: Math.max(0, input.fee - kredit), laufzeit: input.laufzeit, gehaltsSumme: standDavor.gehalt.ausgegeben - tausch, abgabe: (z) => apronMehr(ak.apron, ak.ohneNeue, z) })
       : "kasse";
     if (ausKasse !== "ok") {
       zaehleSperre("kauf_gehalt", teamId);
@@ -1704,7 +1730,7 @@ export function pruefeVerlaengerungGegenVorstandFreigabe(
   const bedarf = gehaltPolsterBedarf(stand, erhoehung, input.laufzeit);
   if (bedarf > 0) {
     const kader = gameState.rosters.filter((r) => r.teamId === teamId).length;
-    if (kader > pflichtKaderFuer(gameState) && bedarf > (stand.investition.freiAbloese ?? stand.investition.frei) + 1e-9) {
+    if (kader > pflichtKaderFuer(gameState) && bedarf > (stand.investition.freiAbloese ?? stand.investition.frei) - (stand.investition.kredit?.frei ?? 0) + 1e-9) {
       zaehleSperre("verlaengerung", teamId);
       return { ok: false, reason: "vorstand_gehaltsbudget_nicht_freigegeben", stand };
     }

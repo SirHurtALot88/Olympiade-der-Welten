@@ -387,6 +387,9 @@ export type KreditVorschau = {
   /** Raten, die in der laufenden Saison noch anfallen (Spieltage). */
   offeneSpieltage: number;
   ersteRateSpieltag: number;
+  /** KREDITGELD: so viel wird durch diesen Kredit sofort fuer Transfers und Gebaeude frei; `saisonKredit` = er deckt Gehaelter und gibt nichts frei. */
+  dazuFrei: number;
+  saisonKredit: boolean;
   /** Warum der Knopf gesperrt ist; `null` = aufnehmbar. */
   sperre: string | null;
   sperreGrund: KreditSperreGrund | "phase" | "rahmen" | "geber" | "ungueltig" | null;
@@ -443,6 +446,8 @@ export function baueKreditVorschau(
     quoteNeu: 0,
     offeneSpieltage: offen,
     ersteRateSpieltag: Math.min(n, gebuchteSpieltage(gameState, teamId) + 1),
+    dazuFrei: 0,
+    saisonKredit: false,
     sperre: null,
     sperreGrund: null,
   };
@@ -518,7 +523,7 @@ export function baueKreditVorschau(
       sperreGrund = "phase";
     }
   }
-  return { ...leer, wirkung, gewaehlt, quoteAlt: pruefung.quoteAlt, quoteNeu: pruefung.quoteNeu, sperre, sperreGrund };
+  return { ...leer, dazuFrei: r1(topfNeu - topfAlt), saisonKredit: sim.loan.zweck === "saison", wirkung, gewaehlt, quoteAlt: pruefung.quoteAlt, quoteNeu: pruefung.quoteNeu, sperre, sperreGrund };
 }
 
 export { SCHULDENDIENST_KI_GRENZE, SCHULDENDIENST_OBERGRENZE };

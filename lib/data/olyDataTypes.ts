@@ -2936,6 +2936,8 @@ export type LoanRecord = {
   originatedSeasonId: string;
   status: "active" | "paid" | "defaulted";
   missedPayments: number;
+  /** KREDITGELD (01.01., `lib/finance/kredit-geld.ts`): eigener, voll freier Posten fuer Abloesen und Gebaeude; `ausgegebenStart` = Ausgaben der Saison bei Aufnahme. */
+  kreditGeld?: { betrag: number; ausgegebenStart: number };
   /** SAISON_KREDIT (22.12., Stempel `saisonKredit`): Kredit fuer die Zahlungsfaehigkeit bis Saisonende (deckt die Prognose); fehlt = anderer Zweck. */
   zweck?: "saison";
   /** KM8 (`kreditGespraech`): der Geber stundet die naechste Rate (`zugesagt`), danach `genutzt` -- hoechstens einmal je Kredit. */
