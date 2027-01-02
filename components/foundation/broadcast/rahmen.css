@@ -217,6 +217,8 @@
   align-items: center;
   flex-wrap: nowrap;
   gap: 0.55em;
+  /* An der Oberkante (02.01.): mit zweiter Kopfzeile saß „Weiter“ sonst 2 px höher als ohne. */
+  align-self: flex-start;
 }
 
 .fb-chip {
