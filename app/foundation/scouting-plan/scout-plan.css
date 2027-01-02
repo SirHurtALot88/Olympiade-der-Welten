@@ -211,7 +211,9 @@
 .scoutplan .sp-suche{display:flex;flex-wrap:wrap;align-items:center;gap:calc(var(--u)*.32);padding:calc(var(--u)*.35) calc(var(--u)*.9);border-bottom:1px solid var(--linie);flex:none}
 .scoutplan .sp-suche .sp-mehr{flex:1 0 100%;display:flex;flex-wrap:wrap;gap:calc(var(--u)*.28);align-items:center}
 .scoutplan .sp-trenner{width:1px;height:calc(var(--u)*1.2);background:var(--linie-2)}
-.scoutplan .sp-zr .sp-verein{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:calc(var(--u)*.88)}
+.scoutplan .sp-zr .sp-verein{display:flex;align-items:center;gap:calc(var(--u)*.25);min-width:0;font-size:calc(var(--u)*.82);line-height:1.08}
+.scoutplan .sp-zr .sp-verein>span:last-child{min-width:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.scoutplan .sp-zr .sp-klublogo{flex:none;width:calc(var(--u)*1.4);height:calc(var(--u)*1.4);object-fit:contain}
 .scoutplan .sp-zr .sp-verein.frei{color:var(--stumm)}
 .scoutplan .sp-bezahlbar{font-weight:700;font-size:calc(var(--u)*.88)}
 .scoutplan .sp-bezahlbar.ja{color:var(--creme)}

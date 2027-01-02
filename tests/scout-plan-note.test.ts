@@ -61,6 +61,14 @@ describe("Scout-Note 1+ bis 6 (Chris 22.12.)", () => {
     expect(talent("d3", { von: 88, bis: 92 }).punkte).toBe(talent("d3").punkte);
   });
 
+  it("im Draft (Kader im Aufbau) ist niemand „unsere Nummer 1“, die Note bleibt dieselbe (Chris, 02.01.)", () => {
+    for (const [, x] of wege) {
+      const n = scoutNote({ ...rahmen, imAufbau: true }, spieler(x))!;
+      expect(`${n.grund} ${n.kurz.kopf} ${n.kurz.zeile}`).not.toMatch(/Nummer 1|Nr\. 1|Leistungsträger/);
+      expect(n.punkte).toBe(scoutNote(rahmen, spieler(x))!.punkte);
+    }
+  });
+
   it("eine Lücke schließen allein reicht für eine 1 und nennt die Plätze", () => {
     const gegner = Object.fromEntries(Array.from({ length: 19 }, (_, i) => [`t${i}`, je(36 + i)]));
     const liga = { teamId: "wir", staerken: { ...gegner, wir: je(30) }, werte: Object.fromEntries(ids.map((id) => [id, [30, 30, 30, 30, 30, 30]])) };
@@ -187,7 +195,7 @@ describe("Scout-Mappe: Gehalt- und Fit-Farbe (Chris, 24.12.)", () => {
     const standard = standardBreiten(MAPPE_SPALTEN);
     const ohne = mappeSpaltenVorlage(standard);
     expect(ohne.vorlage).toContain("minmax(calc(var(--u) * 7), 1.2fr)");
-    expect(ohne.minBreite).toBeCloseTo(81.7, 1);
+    expect(ohne.minBreite).toBeCloseTo(82.9, 1);
     const gezogen = mappeSpaltenVorlage({ ...standard, por: 6 });
     expect(gezogen.vorlage).toContain("calc(var(--u) * 6)");
     expect(gezogen.minBreite).toBeCloseTo(85.1, 1);

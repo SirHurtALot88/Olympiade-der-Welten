@@ -56,6 +56,8 @@ export type ScoutNoteRahmen = {
   ligaMitte: Readonly<Record<string, number>>;
   /** Kaderstärken der Liga für „hebt uns von Platz 18 auf 5“; `null`, solange der eigene Kader im Aufbau ist. */
   liga: TeamVorbereitung | null;
+  /** Kader im Aufbau (Draft): „unsere Nummer 1“ wäre dort jeder, die Sätze sagen dann, worin er herausragt. */
+  imAufbau?: boolean;
   /** Gesamtstärke unseres drittbesten Spielers (mindestens das Mittel der Liga): daran misst sich das Potenzial. */
   leistungstraeger: number;
   /** Marktwert unseres ganzen Kaders: daran misst sich, wie groß eine Ablöse für uns ist. */
@@ -322,11 +324,12 @@ function wegSatz(r: ScoutNoteRahmen, s: ScoutNoteEingabe, t: ReturnType<typeof t
   }
   if (weg.id === "spitze") {
     const [a, b] = t.ueberNummer1;
+    if (r.imAufbau) return `Ragt in ${name(a!.id)}${b && b.plus >= 5 ? ` und ${name(b.id)}` : ""} ${a!.plus >= 20 ? "weit " : ""}heraus`;
     return `Wäre sofort unsere Nummer 1 in ${name(a!.id)}${b && b.plus >= 5 ? ` und ${name(b.id)}` : ""}${a!.plus >= 20 ? ", mit großem Abstand" : ""}`;
   }
   if (weg.id === "zukunft") {
     const ziel = zukunftZiel(r, s);
-    const wofuer = ziel ? `könnte ${ziel.nr1 ? "" : "uns "}in ${name(ziel.id)}${ziel.id2 ? ` und ${name(ziel.id2)}` : ""} ${ziel.nr1 ? "unsere Nummer 1 werden" : "verstärken"}` : "kann besser werden als unsere Leistungsträger";
+    const wofuer = ziel ? `könnte ${ziel.nr1 ? "" : "uns "}in ${name(ziel.id)}${ziel.id2 ? ` und ${name(ziel.id2)}` : ""} ${ziel.nr1 ? r.imAufbau ? "richtig stark werden" : "unsere Nummer 1 werden" : "verstärken"}` : r.imAufbau ? "kann richtig stark werden" : "kann besser werden als unsere Leistungsträger";
     return `${weg.voll >= 0.7 ? "Riesiges" : "Viel"} Potenzial mit ${s.alter} Jahren: ${wofuer}`;
   }
   return breit!;
@@ -355,10 +358,10 @@ function grundKurz(r: ScoutNoteRahmen, s: ScoutNoteEingabe, t: ReturnType<typeof
   };
   if (!t.verglichen && weg.id !== "zukunft") return mit(`Besser als ${Math.min(99, Math.floor(t.staerke * 100))} %`, "aller Spieler");
   if (weg.voll >= 0.25 && weg.id === "luecke") return mit(`Lücke: ${name(t.spruenge[0]!.id)}`, `Platz ${t.spruenge[0]!.vorher} auf ${s.wissen >= 100 ? "" : "etwa "}${t.spruenge[0]!.nachher}`);
-  if (weg.voll >= 0.25 && weg.id === "spitze") return mit(`Nr. 1: ${name(t.ueberNummer1[0]!.id)}`, t.ueberNummer1[0]!.plus >= 20 ? "großer Abstand" : null);
+  if (weg.voll >= 0.25 && weg.id === "spitze") return r.imAufbau ? mit(`Stark: ${name(t.ueberNummer1[0]!.id)}`, t.ueberNummer1[0]!.plus >= 20 ? "ragt weit heraus" : "ragt heraus") : mit(`Nr. 1: ${name(t.ueberNummer1[0]!.id)}`, t.ueberNummer1[0]!.plus >= 20 ? "großer Abstand" : null);
   if (weg.voll >= 0.25 && weg.id === "zukunft") {
     const ziel = zukunftZiel(r, s);
-    return mit(`${weg.voll >= 0.7 ? "Riesiges" : "Viel"} Potenzial`, ziel ? (ziel.nr1 ? `Nr. 1 in ${name(ziel.id)} möglich` : `hilft später in ${name(ziel.id)}`) : `erst ${s.alter} Jahre`);
+    return mit(`${weg.voll >= 0.7 ? "Riesiges" : "Viel"} Potenzial`, ziel ? (ziel.nr1 ? (r.imAufbau ? `kann in ${name(ziel.id)} stark werden` : `Nr. 1 in ${name(ziel.id)} möglich`) : `hilft später in ${name(ziel.id)}`) : `erst ${s.alter} Jahre`);
   }
   return t.besser ? mit(`Hilft in ${t.besser} ${t.besser === 1 ? "Disziplin" : "Disziplinen"}`, t.klar ? `${t.klar} davon klar` : "aber nur knapp") : mit("Nichts Neues für uns");
 }

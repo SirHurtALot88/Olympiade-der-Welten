@@ -76,6 +76,8 @@ export type ScoutPlanSpieler = {
   gehalt: { von: number; bis: number; exakt: boolean };
   /** Name des Klubs; `null` = vereinslos. */
   verein: string | null;
+  /** Id desselben Klubs, für das Logo. */
+  vereinId: string | null;
   geschlecht: string | null;
   /** Wie „Zu zahlen“ im Markt (gelistet oder ablösefrei), schon vernebelt; `null`: nichts Eigenes bekannt. */
   zuZahlen: { text: string; klein: string | null; hover: string; frei: boolean; sortWert: number } | null;
@@ -271,6 +273,7 @@ function baueRahmen(gameState: GameState, teamId: string, feld: ScoutProfilFeld,
       spitze,
       ligaMitte,
       liga,
+      imAufbau,
       leistungstraeger,
       // Im Aufbau ist der Kaderwert noch keiner: dort entscheidet das Gehalt.
       kaderwert: imAufbau ? Number.POSITIVE_INFINITY : kader.reduce((a, p) => a + (p.marketValue ?? 0), 0),
@@ -359,7 +362,7 @@ function scoutPlanBauer(gameState: GameState, teamId: string, anfrage: Pick<Scou
     const stufe = scoutStufeAusWissen(wissen);
     const marktwert = marktwertAnzeigeFuerTeam(gameState, teamId, player) ?? marktwertAnzeigeVon(player.marketValue ?? 0);
     const gehalt = scoutGehaltAnzeige(gameState, player, stufe, teamId);
-    const verein = vereine.get(player.id) ?? null;
+    const verein = vereine.get(player.id)?.name ?? null;
     const liste = gelistet.get(player.id) ?? null;
     let zuZahlen: ScoutPlanSpieler["zuZahlen"] = null;
     // Was an Ablöse ins Geld passen muss; ohne Listenpreis der (vernebelte) Marktwert.
@@ -400,6 +403,7 @@ function scoutPlanBauer(gameState: GameState, teamId: string, anfrage: Pick<Scou
       marktwert,
       gehalt,
       verein,
+      vereinId: vereine.get(player.id)?.id ?? null,
       geschlecht: player.gender ?? null,
       zuZahlen,
       bezahlbar: scoutBezahlbar(rahmen.note, { gehalt, marktwert: preis, eigener: eigene.has(player.id) }),
