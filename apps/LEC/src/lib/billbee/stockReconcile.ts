@@ -1,7 +1,6 @@
 import type { PrismaClient } from "@prisma/client";
 import { BillbeeClient, type BillbeeConfig } from "./client";
 import { loadBillbeeConfig } from "./credentials";
-import { normalizeArticleName } from "../parsing/name";
 import { mapProduct, titleOf, type MasterProduct } from "./map";
 import { pickBestMasters } from "./masters";
 import { BillbeeNotConfigured } from "./sync";
@@ -31,8 +30,6 @@ export interface StockReconcileReport {
   purchasesRevalued: number;
   /** Inaktive LEC-Artikel ohne Billbee-Zeile, die noch Bestand führten (Artikel in Billbee umgewandelt/ersetzt): Bestand auf 0, Artikel und Verkäufe bleiben (bei dryRun: würde). */
   verwaistAufNull: number;
-  /** Von der ersten Fassung fälschlich genullte, in Billbee nur deaktivierte Artikel: alter Bestand zurück. */
-  wiederhergestellt: number;
   dryRun: boolean;
   items: StockCorrection[];
   startedAt: string;
@@ -97,48 +94,18 @@ export async function reconcileStockFromBillbee(
     items.push({ name: a.nameRaw, before: a.stock, after });
     if (!opts.dryRun) await applyStockChange(prisma, a.id, a.stock, after, true, { ek: newEk ?? a.currentEk, now, ekChanged: ekDiffers });
   }
-  // Verwaiste Artikel (Chris 02.01.2027, Öffnung der Geistertore MP24-DE019): wurde ein Billbee-Artikel umgewandelt (Einzel → 3er-Pack), gilt der alte
-  // Name nicht mehr, deactivateMissing schaltet ihn ab, aber sein Bestand blieb stehen und zählte doppelt. Billbee ist die Wahrheit: ohne Billbee-Zeile
-  // kein Bestand. Nur der Bestand geht auf 0; nichts wird gelöscht, Verkäufe, Umsätze und Steuer bleiben.
+  // Nicht aktive Artikel haben Bestand 0 (Chris 02.01.2027: „nicht aktive Artikel bitte ALLE auf 0 setzen im Bestand“). Anlass: wurde ein Billbee-Artikel
+  // umgewandelt (Einzel → 3er-Pack, MP24-DE019), schaltet deactivateMissing den alten ab, sein Bestand blieb aber stehen und zählte doppelt.
+  // Nur der Bestand geht auf 0; nichts wird gelöscht, Verkäufe, EK und Steuer bleiben. Wird der Artikel in Billbee wieder aktiv, kommt sein Bestand von dort.
   let verwaistAufNull = 0;
-  // Schutz: nur bei vollständigem Stamm (mindestens 90 % so viele Billbee-Zeilen, wie LEC Artikel mit billbeeId kennt) und nur für Artikel, die in
-  // Billbee WIRKLICH fehlen (weder Titel noch Id in den rohen Zeilen, auch nicht als deaktivierter Artikel).
+  // Schutz: nur bei vollständigem Stamm (mindestens 90 % so viele Billbee-Zeilen, wie LEC Artikel mit billbeeId kennt), damit eine unvollständige
+  // Antwort nie aktive Artikel nullt. Aktive Artikel (auch wenn nur bei eBay beendet) bleiben unberührt: dort gilt Billbee.
   const mitBillbeeId = await prisma.article.count({ where: { billbeeId: { not: null } } });
   const stammVollstaendig = raw.length >= Math.floor(mitBillbeeId * 0.9);
-  const rohNamen = new Set<string>();
-  const rohIds = new Set<string>();
-  for (const p of raw) {
-    const t = titleOf(p.Title ?? p.Name);
-    if (t) rohNamen.add(normalizeArticleName(t).normalized);
-    if (p.Id !== undefined && p.Id !== null) rohIds.add(String(p.Id));
-  }
-  // Rücknahme (02.01.2027): die erste Fassung las Listen-Titel falsch und nullte auch in Billbee nur DEAKTIVIERTE Artikel. Sie stehen im Protokoll;
-  // steht ihr Name in den rohen Billbee-Zeilen und der Bestand noch auf 0, kommt der alte Bestand zurück. Das Protokoll wird danach als erledigt markiert.
-  let wiederhergestellt = 0;
-  if (!opts.dryRun && stammVollstaendig) {
-    const logs = await prisma.appSetting.findMany({ where: { key: { startsWith: "verwaist-bestand-" } } });
-    for (const log of logs) {
-      let list: { id: string; name: string; before: number }[] = [];
-      try {
-        list = JSON.parse(log.value);
-      } catch {
-        continue;
-      }
-      for (const e of list) {
-        const art = await prisma.article.findUnique({ where: { id: e.id }, select: { id: true, nameNormalized: true, stock: true, currentEk: true, billbeeId: true } });
-        if (!art || art.stock !== 0) continue;
-        if (!rohNamen.has(art.nameNormalized) && !(art.billbeeId && rohIds.has(art.billbeeId))) continue;
-        await applyStockChange(prisma, art.id, 0, e.before, true);
-        wiederhergestellt++;
-      }
-      await prisma.appSetting.delete({ where: { key: log.key } });
-      await prisma.appSetting.create({ data: { key: log.key.replace("verwaist-bestand-", "verwaist-geprueft-"), value: log.value } });
-    }
-  }
-  const verwaist = stammVollstaendig ? await prisma.article.findMany({ where: { active: false, stock: { gt: 0 } }, select: { id: true, nameNormalized: true, nameRaw: true, stock: true, currentEk: true, billbeeId: true } }) : [];
+  const verwaist = stammVollstaendig ? await prisma.article.findMany({ where: { active: false, stock: { gt: 0 } }, select: { id: true, nameNormalized: true, nameRaw: true, stock: true, currentEk: true } }) : [];
   const protokoll: { id: string; name: string; before: number }[] = [];
   for (const a of verwaist) {
-    if (byName.has(a.nameNormalized) || rohNamen.has(a.nameNormalized) || (a.billbeeId && rohIds.has(a.billbeeId))) continue;
+    if (byName.has(a.nameNormalized)) continue;
     verwaistAufNull++;
     items.push({ name: a.nameRaw, before: a.stock, after: 0 });
     protokoll.push({ id: a.id, name: a.nameRaw, before: a.stock });
@@ -146,5 +113,5 @@ export async function reconcileStockFromBillbee(
   }
   // Alter Bestand je Artikel zum Zurücknehmen (zusätzlich zur Bestandsbewegung).
   if (!opts.dryRun && protokoll.length > 0) await prisma.appSetting.create({ data: { key: `verwaist-bestand-${now.toISOString()}`, value: JSON.stringify(protokoll) } });
-  return { checked, corrected: items.length, tooHigh, tooLow, notInBillbee, verwaistAufNull, wiederhergestellt, ekCorrected, purchasesRevalued, dryRun: !!opts.dryRun, items, startedAt, finishedAt: new Date().toISOString() };
+  return { checked, corrected: items.length, tooHigh, tooLow, notInBillbee, verwaistAufNull, ekCorrected, purchasesRevalued, dryRun: !!opts.dryRun, items, startedAt, finishedAt: new Date().toISOString() };
 }
