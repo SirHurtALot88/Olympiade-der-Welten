@@ -1077,6 +1077,8 @@ services:
       OLY_POTENZIAL_SCHADEN: ${OLY_POTENZIAL_SCHADEN:-}
       # climbing-wertung (lib/resolve/climbing-wertung.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_CLIMBING_WERTUNG: ${OLY_CLIMBING_WERTUNG:-}
+      # zeitfahren-solo-rang (lib/resolve/zeitfahren-solo-rang.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_ZEITFAHREN_SOLO_RANG: ${OLY_ZEITFAHREN_SOLO_RANG:-}
     volumes:
       - oly-data:/app/data/persistence
       # Bug-Meldungen MUESSEN ein eigenes Volume haben. Ohne dieses Mount schreibt die Flagge nach
