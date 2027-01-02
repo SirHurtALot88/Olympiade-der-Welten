@@ -122,12 +122,12 @@ function reiterDerSeite(view: FoundationViewId, gameState: GameState): Reiter[] 
       return (
         [
           ["roster", "Kader"],
-          ["depth", "Depth Chart"],
+          ["depth", "Plätze", "depth chart"],
           ["einsaetze", "Einsätze"],
           ["contracts", "Verträge"],
           ["transfer", "Transfers", "transferchronik"],
           ["profile", "Profil", "teamprofil"],
-          ["kapitaen", "Kapitän"],
+          ["kapitaen", "Kabine", "kapitän moral"],
           ["liga", "Alle Teams"],
         ] as Array<[string, string, string?]>
       ).map(([id, label, stichworte]) => ({ id, label, stichworte, oeffnen: { art: "team", reiter: id } }));

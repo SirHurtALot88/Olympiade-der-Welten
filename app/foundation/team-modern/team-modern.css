@@ -176,15 +176,6 @@
   font: 400 calc(1.19 * var(--tsu))/1 var(--bc-haus);
   font-style: normal;
 }
-.tsm-kader {
-  flex: 1;
-}
-.tsm-kader .bc-pan__koerper {
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  padding: calc(0.75 * var(--tsu)) calc(0.9 * var(--tsu));
-}
 .tsm-tag {
   display: inline-flex;
   align-items: center;
@@ -273,11 +264,6 @@ button.tsm-chip.an {
 .tsm-sort option:disabled {
   color: var(--bc-leise, #8b94a6);
 }
-.tsm-legende {
-  color: var(--bc-stumm);
-  border-bottom: 1px dotted var(--bc-linie-2);
-  cursor: help;
-}
 .tsm-chip.kap {
   border-color: rgba(240, 195, 90, 0.55);
   color: var(--bc-gold);
@@ -290,9 +276,6 @@ button.tsm-chip.an {
   50% {
     box-shadow: 0 0 0 calc(0.25 * var(--tsu)) rgba(240, 195, 90, 0.16);
   }
-}
-.tsm-umschalter {
-  margin-left: calc(0.6 * var(--tsu));
 }
 .tsm-link {
   color: var(--bc-gold);
@@ -336,20 +319,6 @@ button.tsm-chip.an {
 }
 
 /* ============ HOLO-PORTRAETKARTEN (Portrait und Holo wie heute: is-star-tier, is-star-holo) ============ */
-.tsm-kartenflaeche {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
-.tsm-kg {
-  display: grid;
-  grid-template-columns: repeat(var(--sp), minmax(0, 1fr));
-  grid-template-rows: repeat(2, minmax(0, 1fr));
-  gap: calc(0.7 * var(--tsu));
-  flex: 1;
-  min-height: 0;
-}
 .tsm-hk {
   --ton: var(--bc-linie-2);
   --kf: var(--bc-stumm);
@@ -677,24 +646,6 @@ button.tsm-chip.an {
 .tsm-hk.frei .tsm-frei-knopf {
   margin-top: calc(0.4 * var(--tsu));
   cursor: pointer;
-}
-.tsm-fussz {
-  display: flex;
-  align-items: center;
-  gap: calc(1 * var(--tsu));
-  font-size: calc(0.8 * var(--tsu));
-  color: var(--bc-stumm);
-  padding-top: calc(0.5 * var(--tsu));
-  flex: none;
-  white-space: nowrap;
-}
-.tsm-fussz i.p {
-  display: inline-block;
-  width: calc(0.7 * var(--tsu));
-  height: calc(0.7 * var(--tsu));
-  border-radius: calc(0.15 * var(--tsu));
-  margin-right: calc(0.3 * var(--tsu));
-  vertical-align: calc(-0.05 * var(--tsu));
 }
 
 /* ============ LISTENANSICHT ============ */
@@ -1386,7 +1337,6 @@ button.tsm-chip.an {
 .tsm-liste .wk {
   font-size: 1em;
 }
-.tsm-kader .wk-schild,
 .tsm-dc .wk-schild,
 .tsv-haupt .wk-schild {
   font-size: 0.72em;

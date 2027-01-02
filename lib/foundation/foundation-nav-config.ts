@@ -75,7 +75,7 @@ export const FOUNDATION_NAV_GROUPS: FoundationNavGroup[] = [
     label: "Mannschaft",
     frage: "Wie mache ich meine Leute besser?",
     items: [
-      { id: "teams", label: "Kader", kurz: "Auch Verträge und Depth Chart", tooltip: "Kader, Depth Chart, Verträge und Teamdetails." },
+      { id: "teams", label: "Kader", kurz: "Auch Plätze und Verträge", tooltip: "Kader, Plätze, Einsätze, Verträge, Kabine und Teamdetails." },
       { id: "trainingCompact", label: "Training", kurz: "Plan und Belastung", tooltip: "Trainingssteuerung pro Spieler." },
       // Ausrüstung (22.11., Phase 1a): Lager, Truhen, Ruhm.
       { id: "ausruestung", label: "Ausrüstung", kurz: "Lager, Truhen und Ruhm", tooltip: "Lager, Truhen und Ruhm: Beute aus Punkten, Gegenstände mit Affixen." },
