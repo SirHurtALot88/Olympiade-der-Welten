@@ -209,7 +209,9 @@ export function gruppiereUndVergleiche(ablesungen, abbildung) {
           if (!einheitenVertraeglich(a, b)) continue;
           paare++;
           verglichen = true;
-          const art = vergleicheZwei(a, b);
+          // Gehälter stehen in Ausgaben-Listen mit Minus ("−38,5 C"), in der Kopfleiste ohne: es zählt der Betrag.
+          const betrag = (x) => (g.kennzahl === "gehaltssumme" && x.wert < 0 ? { ...x, wert: -x.wert } : x);
+          const art = vergleicheZwei(betrag(a), betrag(b));
           if (!art) continue;
           const x = { kennzahl: g.kennzahl, art, seiteA: a.seite, seiteB: b.seite, reiterA: a.reiter ?? "", reiterB: b.reiter ?? "" };
           const s = altlastSchluessel(x);

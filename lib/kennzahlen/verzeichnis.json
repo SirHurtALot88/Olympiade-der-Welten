@@ -961,6 +961,19 @@
       ]
     },
     {
+      "id": "disziplin-kaderrang",
+      "name": "Kader-Rang je Disziplin",
+      "ebene": "team",
+      "bedeutung": "Platz des Kaders in der eigenen Liga je Disziplin: die besten sechs Eignungen, Verletzte zählen mit.",
+      "warum": "Er steigt durch Training und Zugänge und sinkt durch Abgänge oder stärkere Gegner.",
+      "rechenstelle": "lib/foundation/team-discipline-rank-engine.ts#buildTeamDisciplineRankRowsFromGameState",
+      "einheit": "",
+      "nachkommastellen": 0,
+      "beschriftungen": [
+        "Kader-Rang je Disziplin"
+      ]
+    },
+    {
       "id": "ausgaben-bisher",
       "name": "Ausgaben bisher",
       "ebene": "team",

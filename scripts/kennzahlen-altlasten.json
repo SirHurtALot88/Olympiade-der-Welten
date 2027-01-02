@@ -247,20 +247,8 @@
   ],
   "abweichungen": [
     "gehaltssumme|wert|finances>fin-tab-arena|kopfzeile>-",
-    "gehaltssumme|wert|finances>fin-tab-arena|teams>team-reiter-transfer",
     "gehaltssumme|wert|finances>fin-tab-budgets|kopfzeile>-",
-    "gehaltssumme|wert|finances>fin-tab-budgets|teams>team-reiter-transfer",
     "gehaltssumme|wert|finances>fin-tab-geldfluss|kopfzeile>-",
-    "gehaltssumme|wert|finances>fin-tab-geldfluss|teams>team-reiter-transfer",
-    "gehaltssumme|wert|finances>fin-tab-kontoauszug|kopfzeile>-",
-    "gehaltssumme|wert|finances>fin-tab-kontoauszug|teams>team-reiter-transfer",
-    "gehaltssumme|wert|kopfzeile>-|teams>team-reiter-transfer",
-    "gehalt|wert|playerProfile>-|teams>team-reiter-transfer",
-    "gehalt|wert|teams>team-reiter-contracts|teams>team-reiter-transfer",
-    "men|wert|playerProfile>-|teams>-",
-    "pow|wert|playerProfile>-|teams>-",
-    "soc|wert|playerProfile>-|teams>-",
-    "spe|wert|playerProfile>-|teams>-",
-    "transfer-ausgaben|wert|historyV2>-|teams>team-reiter-transfer"
+    "gehaltssumme|wert|finances>fin-tab-kontoauszug|kopfzeile>-"
   ]
 }
