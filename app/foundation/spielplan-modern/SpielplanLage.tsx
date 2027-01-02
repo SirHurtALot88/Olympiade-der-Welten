@@ -8,7 +8,7 @@
 import { erwartungTag, type SpStakeZeile, type SpTabellenZeile } from "@/lib/foundation/spielplan-prognose";
 import type { SpTag } from "@/lib/foundation/spielplan-modell";
 
-import { NamenLink } from "@/components/foundation/broadcast";
+import { NamenLink, TeamLink } from "@/components/foundation/broadcast";
 import { deZahl, DiszMarke, podArt, Wappen, type SpKontext } from "./spielplan-teile";
 import { formatPunkte } from "@/lib/standings/punkte-format";
 
@@ -46,7 +46,9 @@ export default function SpielplanLage({
     return (
       <div key={z.team.teamId} className={`tz${ich ? " ich" : ""}`}>
         <span className="r bc-t">{z.rang}.</span>
-        <Wappen team={z.team} klasse="s" />
+        <TeamLink id={z.team.teamId} als="span" className="spl-bildlink">
+          <Wappen team={z.team} klasse="s" />
+        </TeamLink>
         <span className="n">
           {ctx.onOpenTeam ? (
             <NamenLink als="span" onOpen={() => ctx.onOpenTeam?.(z.team.teamId)} titel={`${z.team.name} · Teamseite öffnen`} testId="spielplan-tabelle-team-name">
@@ -150,9 +152,13 @@ export default function SpielplanLage({
                     return (
                       <div key={m.teamId} className={m.teamId === blickId ? "ich" : ""}>
                         <b className="bc-t">{m.platz ?? i + 1}.</b>
-                        <Wappen team={t} klasse="s" />
+                        <TeamLink id={m.teamId} als="span" className="spl-bildlink">
+                          <Wappen team={t} klasse="s" />
+                        </TeamLink>
                         <span data-bc-tip={t?.name} tabIndex={0}>
-                          {t?.kuerzel}
+                          <TeamLink id={m.teamId} als="span">
+                            {t?.kuerzel}
+                          </TeamLink>
                         </span>
                         <strong className={`bc-t spl-pkt p${(m.punkte ?? 0) * 2}`}>{m.punkte ?? 0}</strong>
                       </div>
@@ -171,8 +177,14 @@ export default function SpielplanLage({
                   return (
                     <span key={m.teamId} className={`fz${m.teamId === blickId ? " ich" : ""}`}>
                       <b className="bc-t">{m.platz ?? "–"}.</b>
-                      <Wappen team={t} klasse="s" />
-                      <span>{t?.kuerzel}</span>
+                      <TeamLink id={m.teamId} als="span" className="spl-bildlink">
+                        <Wappen team={t} klasse="s" />
+                      </TeamLink>
+                      <span>
+                        <TeamLink id={m.teamId} als="span">
+                          {t?.kuerzel}
+                        </TeamLink>
+                      </span>
                     </span>
                   );
                 })}

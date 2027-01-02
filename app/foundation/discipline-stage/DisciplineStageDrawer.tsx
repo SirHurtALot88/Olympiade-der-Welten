@@ -40,6 +40,8 @@ import { getPlayerAvailabilityView } from "@/lib/fatigue/fatigue-injury-service"
 import { getTeamColor, teamHasSecondary, floorTeamAccent } from "@/lib/foundation/team-colors";
 import { fmt1 } from "./stage-format";
 import { traitAnzeige } from "@/lib/traits/trait-anzeige";
+import { SpielerLink } from "@/components/foundation/broadcast";
+import "@/app/foundation/discipline-stage/stage-links.css";
 
 export type DisciplineStageDrawerTarget =
   | { kind: "player"; playerId: string }
@@ -412,14 +414,16 @@ function PlayerBody({
       <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
         {/* --nl-accent lokal auf die Team-Farbe biegen → Portrait-Ring wird team-akzentuiert */}
         <span style={withVars({ "--nl-accent": "var(--accent)" }, { display: "inline-flex", flex: "none" })}>
-          <PlayerMark
-            src={portraitUrl}
-            alt={player.name}
-            size={84}
-            spotlight
-            starTier={headStarTier}
-            title={player.name}
-          />
+          <SpielerLink id={player.id} als="span" className="ds-bildlink">
+            <PlayerMark
+              src={portraitUrl}
+              alt={player.name}
+              size={84}
+              spotlight
+              starTier={headStarTier}
+              title={player.name}
+            />
+          </SpielerLink>
         </span>
         <div style={{ minWidth: 0, flex: 1 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
@@ -435,7 +439,7 @@ function PlayerBody({
             />
             <div style={{ minWidth: 0 }}>
               <div style={{ fontSize: 18, fontWeight: 800, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                {player.name}
+                <SpielerLink id={player.id} als="span">{player.name}</SpielerLink>
               </div>
               {team ? (
                 <div style={{ fontSize: 12, color: "var(--nl-mut)", marginTop: 1 }}>
@@ -565,11 +569,10 @@ function PlayerBody({
         ) : null}
       </Section>
 
-      {/* Kopfzahlen: OVR (groß, --accent), PP, MVS */}
+      {/* Kopfzahlen: OVR (groß, --accent), PP */}
       <div style={{ display: "flex", gap: 6 }}>
         <HeadlineTile label="OVR" value={ovr != null ? fmt1(ovr) : "–"} rank={leagueRankLabel(ovrRank)} role="primary" big />
         <HeadlineTile label="PP" value={pps != null ? fmt1(pps) : "–"} rank={leagueRankLabel(ppsRank)} />
-        <HeadlineTile label="MVS" value={mvs != null ? fmt1(mvs) : "–"} rank={mvs != null ? leagueRankLabel(mvsRank) : null} />
       </div>
 
       {/* Achsen (feste Töne, nie team-eingefärbt) */}

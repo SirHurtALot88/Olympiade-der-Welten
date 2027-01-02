@@ -20,6 +20,7 @@ import type { AbschlussAnsicht } from "@/lib/market/abschluss-ansicht";
 import type { AbschlussProfil, VerkaufsVorschau } from "@/lib/market/abschluss-profil";
 import type { AbschlussArt } from "@/lib/market/abschluss-bestaetigung";
 import { angebotGrundText } from "@/lib/market/angebot-lesen";
+import { SpielerLink, TeamLink } from "@/components/foundation/broadcast";
 
 import "./abschluss.css";
 
@@ -40,9 +41,13 @@ export function AbschlussProfilKarte({ profil }: { profil: AbschlussProfil }) {
   const ovr = profil.ovrVerdeckt ? null : bewertung.ovr;
   return (
     <div className="abk-profil">
-      <span className="abk-bild" style={profil.portraitUrl ? { backgroundImage: `url("${profil.portraitUrl}")` } : undefined} aria-hidden />
+      <SpielerLink id={profil.playerId} als="span" className="abk-bildlink">
+        <span className="abk-bild" style={profil.portraitUrl ? { backgroundImage: `url("${profil.portraitUrl}")` } : undefined} />
+      </SpielerLink>
       <div className="abk-wer">
-        <b className="abk-name">{profil.name}</b>
+        <b className="abk-name">
+          <SpielerLink id={profil.playerId} als="span">{profil.name}</SpielerLink>
+        </b>
         <span className="abk-zeile">
           <KlassenFarbTag className={profil.klasse} mitAchse={false} />
           {profil.rasse ? <span>{profil.rasse}</span> : null}
@@ -139,9 +144,13 @@ export function AbschlussKarte({
       </header>
       <AbschlussProfilKarte profil={ansicht} />
       <div className="abk-weg">
-        <span>{ansicht.klubVon}</span>
+        <span>
+          <TeamLink id={verkauf ? ansicht.teamId : null} als="span">{ansicht.klubVon}</TeamLink>
+        </span>
         <i aria-hidden>→</i>
-        <span>{ansicht.klubNach}</span>
+        <span>
+          <TeamLink id={verkauf ? null : ansicht.teamId} als="span">{ansicht.klubNach}</TeamLink>
+        </span>
       </div>
       {/* Über den Zahlen, damit er ohne Scrollen zu sehen ist. */}
       <ApronHinweis warnung={ansicht.apron} />

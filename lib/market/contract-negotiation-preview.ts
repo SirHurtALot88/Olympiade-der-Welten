@@ -123,6 +123,8 @@ type NegotiationPreviewInput = {
    * ohne Wert rechnet die Vorschau exakt wie vorher.
    */
   handgeldAufschlag?: number | null;
+  /** Stempel `angebotsRegel`: Extra-Handgeld wird in Gehalt je Saison der Laufzeit umgerechnet (`handgeld-aufschlag.ts`). */
+  handgeldWertNeu?: boolean;
   /**
    * GEHALTSNACHLASS (24.12., Stempel `gehaltsNachlass`): wer zum Klub will, gibt beim Gehalt nach (`lib/contracts/gehalts-nachlass.ts`).
    * `null` = Regel aus, die Vorschau rechnet wie bisher. `alsForderung` (KI-Abschluss): der Nachlass senkt die Forderung selbst; beim Menschen
@@ -363,6 +365,8 @@ export type PlayerContractPreference = {
 };
 
 export type ContractNegotiationPreview = {
+  /** Nur mit Stempel `angebotsRegel`: womit das Extra-Handgeld umgerechnet wurde. */
+  handgeldLaufzeit?: { laufzeit: number; vorneSchwer: boolean } | null;
   expectedSalary: number | null;
   baseExpectedSalary: number | null;
   demandMultiplier: number | null;
@@ -2064,6 +2068,9 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
     contractLength,
     contractShape,
   });
+  const handgeldLaufzeit = input.handgeldWertNeu
+    ? { laufzeit: contractLength, vorneSchwer: contractPreference?.shapePreference === "front_loaded" }
+    : null;
   // LAUFZEIT-FORDERUNG (28.11.): Aufschlag fuer die Abweichung von seinem Fenster, Absage bei mehr als einer Saison darunter.
   const laufzeitBewertung = input.laufzeitFenster && input.player ? bewerteLaufzeit(input.laufzeitFenster, contractLength) : null;
   const wunschLage = input.wuensche && input.player && !draftForderung ? input.wuensche : null;
@@ -2676,7 +2683,7 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
     });
 
     // EXTRA-HANDGELD: alle Geld-Vergleiche laufen in „gefühltem Gehalt" (Angebot × f); genannte Gehälter werden am Ende zurückgerechnet.
-    const hgFaktor = 1 + handgeldBonusFuer(input.handgeldAufschlag, offeredSalary);
+    const hgFaktor = 1 + handgeldBonusFuer(input.handgeldAufschlag, offeredSalary, handgeldLaufzeit);
     if (offerRatio >= 1.1) {
       reasons.push("Angebot liegt deutlich über dem Erwartungsgehalt.");
     } else if (offerRatio >= 1) {
@@ -3007,6 +3014,7 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
   warnings.push("preview_only_contract_negotiation");
 
   return {
+    handgeldLaufzeit,
     expectedSalary,
     baseExpectedSalary,
     demandMultiplier: demandMultiplier != null ? roundMoney(demandMultiplier, 4) : null,

@@ -2825,7 +2825,7 @@ export function previewContractRenewalAction(eingang: {
     negotiationPreview,
     gehaltsBoden,
     vertragsPunkte: vertragsPunkte?.praemie
-      ? { ...vertragsPunkte, praemie: { ...vertragsPunkte.praemie, jeEinsatz: praemieJeEinsatz(neuesGehalt) } }
+      ? { ...vertragsPunkte, praemie: { ...vertragsPunkte.praemie, jeEinsatz: praemieJeEinsatz(neuesGehalt, vertragsPunkte.praemie.neu), gehalt: neuesGehalt } }
       : vertragsPunkte,
     ...(input.action === "release" ? { exitValue: buildContractExitValue(input.save.gameState, player, rosterEntry).exitValue } : {}),
     morale: morale

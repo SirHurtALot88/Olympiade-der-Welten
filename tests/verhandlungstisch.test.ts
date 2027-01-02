@@ -14,7 +14,7 @@ import { frischeVerschobenesZielAuf, getTeamObjectives, zaehltInsLaufendeVertrau
 import { vorstandAktionAnfrage } from "@/lib/finance/vorstand-aktion-anfrage";
 import { ligaGroesseVon } from "@/lib/finance/vereinbartes-ziel";
 import { bindeZusagen } from "@/lib/finance/vorstand-gespraech";
-import { liesBudgetEntwurf, merkeBudgetEntwurf } from "@/lib/finance/budget-gespraech-entwurf";
+import { gezeigteTischPunkte, liesBudgetEntwurf, merkeBudgetEntwurf } from "@/lib/finance/budget-gespraech-entwurf";
 import { BUDGET_VORSCHLAG, beurteileBudgetWahl, fuehreKiBudgetGespraech, kiBudgetWahl, lesBudgetVereinbarung, stempleVorschlag, vorstandZielRang, wendeWahl } from "@/lib/finance/vorstand-budget-gespraech";
 import {
   beurteileTisch,
@@ -429,5 +429,37 @@ describe("Entwurf übers Neuladen", () => {
     merkeBudgetEntwurf(ort, { schritt: 2, wahl: BUDGET_VORSCHLAG, punkte: { rivale: 0 } }, speicher);
     expect(liesBudgetEntwurf(ort, BUDGET_VORSCHLAG, speicher)?.punkte).toEqual({ rivale: 0 });
     expect(liesBudgetEntwurf({ ...ort, teamId: "W-L" }, BUDGET_VORSCHLAG, speicher)).toBeNull();
+  });
+});
+
+describe("Ohne Änderung akzeptieren: offene Bitten verfallen (Testlauf 02.01.)", () => {
+  const offen: Array<[TischPunktId, number]> = [["ruecklage", 0], ["freigabe", 0], ["tief", 0], ["tausch", 0], ["verkauf", 0]];
+
+  it("stempelt nur den Vorschlag und zeigt danach keine der Bitten", () => {
+    const u = unterschreibeTisch(gs, "S-C", {}, "user_local");
+    expect(u.ok).toBe(true);
+    expect(vorstandZielRang(u.gameState, "S-C")).toBe(vorstandZielRang(gs, "S-C"));
+    const lage = tischLage(u.gameState, "S-C");
+    const gestempelt = u.gameState.seasonState.vorstandBudget!["S-C"]!.tisch!.wahl;
+    expect(gestempelt).toEqual({});
+    for (const [id, stufe] of offen) {
+      const gezeigt = gezeigteTischPunkte(3, gestempelt, { [id]: stufe });
+      const urteil = beurteileTisch(u.gameState, "S-C", lage, gezeigt);
+      expect(urteil.bitten, id).toEqual([]);
+      expect(urteil.urteil, id).toBe("zustimmung");
+      expect(urteil.zielRang, id).toBe(vorstandZielRang(gs, "S-C"));
+    }
+  });
+
+  it("zeigt in Schritt 2 weiter den Entwurf und ohne Stempel auch in Schritt 3", () => {
+    expect(gezeigteTischPunkte(2, {}, { tief: 0 })).toEqual({ tief: 0 });
+    expect(gezeigteTischPunkte(3, null, { tief: 0 })).toEqual({ tief: 0 });
+  });
+
+  it("die Seite liest die Vereinbarung über die gezeigten Punkte", () => {
+    const seite = fs.readFileSync("app/foundation/office/BudgetGespraech.tsx", "utf8");
+    expect(seite).toContain("tischZeilen(lageTisch.angebot.gib, gezeigtePunkte)");
+    expect(seite).toContain("tischZeilen(lageTisch.angebot.nimm, gezeigtePunkte)");
+    expect(seite).toContain("beurteileTisch(gameState, teamId, lageTisch, gezeigtePunkte)");
   });
 });

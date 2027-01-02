@@ -24,6 +24,9 @@ import { OVR_SPALTE, ovrAusEignungen, ovrAusSicht } from "./draft-ovr";
 import { baueKartenfarbenLage } from "./DraftMeinKopf";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { sichereDraftMarke } from "./draft-tor";
+import { DraftVereinslosHinweis } from "./DraftVereinslosHinweis";
+import { assistentinPortrait } from "@/lib/assistent/assistentin-portraet";
+import { gesamtRangAusStaerken, setzeDraftKopfRang } from "@/lib/foundation/draft-kopf-rang";
 import { setFoundationView } from "@/lib/foundation/foundation-navigation";
 
 import FoundationSeitenKennzahlen, { type SeitenKachel } from "@/app/foundation/shell/FoundationSeitenKennzahlen";
@@ -433,6 +436,13 @@ export default function LigaDraftSeite({
     [gameState, ansicht],
   );
   const raenge = kaderSicht?.zeilen ?? null;
+  // Kopfzeile „Kaderstärke“ liest während des Drafts denselben Rang wie die Tafel (`draft-kopf-rang.ts`).
+  const kopfTeamId = ansicht?.mein?.teamId ?? null;
+  const kopfRang = kaderSicht && kopfTeamId && ansicht?.status !== "fertig" && (ansicht?.mein?.kader ?? 0) > 0 ? gesamtRangAusStaerken(kaderSicht.staerken, kopfTeamId) : null;
+  useEffect(() => {
+    setzeDraftKopfRang(kopfTeamId && kopfRang != null ? { teamId: kopfTeamId, rang: kopfRang } : null);
+    return () => setzeDraftKopfRang(null);
+  }, [kopfTeamId, kopfRang]);
   // „Mein Kader“ und „Wirkung auf deinen Kader“ (UX 19.11.): dieselbe Rechnung wie Transfermarkt (`transfermarkt-kaderstaerke.ts`), hier
   // mit den Live-Picks des Drafts.
   const vorbereitung = useMemo(
@@ -899,6 +909,7 @@ export default function LigaDraftSeite({
         <div className="dv drf-seite" data-testid="draft-live">
           <div className="folge df">
             <Kopfleiste k={kontext} tempo={draft.tempo} setTempo={draft.setTempo} onPause={draft.pausiere} immerVor={draft.immerVor} setImmerVor={draft.setImmerVor} onSkip={() => { draft.setTempo(0); setSkipOffen(true); }} onVor={() => void aktionen.kiHintergrund()} onFertig={() => setFertigOffen(true)} zeig={draft.zeig} />
+            <DraftVereinslosHinweis saveId={activeSaveId} bild={assistentinPortrait(gameState)} />
           </div>
           <DraftBrett k={kontext} aktionen={aktionenMitFrage} tastenAktiv={tastenFrei} onVorauswahl={vorauswahl} listenRef={listenRef} />
           <section className="pan" id="l-blatt">

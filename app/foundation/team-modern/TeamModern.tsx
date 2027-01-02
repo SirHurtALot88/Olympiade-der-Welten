@@ -8,7 +8,7 @@ import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from
 import { klassenKartenfarbe } from "@/app/foundation/KlassenFarbTag";
 import KaderKarte from "@/app/foundation/team-modern/KaderKarte";
 import { KlasseTag } from "@/app/foundation/team-modern/KaderKartenHuelle";
-import { BcFormPfeil, BcMoralGesicht, BcPanel, BcSheet, NamenLink, useZeilenWahl } from "@/components/foundation/broadcast";
+import { BcFormPfeil, BcMoralGesicht, BcPanel, BcSheet, NamenLink, useZeilenWahl, SpielerLink } from "@/components/foundation/broadcast";
 import { buildAxisPpsFromRating } from "@/components/foundation/player-portrait-card/FoundationPlayerPortraitCard";
 import { achsenWert } from "@/lib/foundation/achsen-schnitt";
 import { bereichFarbTip } from "@/lib/foundation/bereich-relativ";
@@ -36,7 +36,7 @@ import {
 } from "@/lib/foundation/player-star-tier";
 import { deriveRosterTargets } from "@/lib/foundation/roster-limits";
 import { gehaltJeSpieltag } from "@/lib/foundation/spielerprofil-modell";
-import { formatAchsenWert, formatMvsKarte, formatPpKarte, kartenRaster, verkaufenStatus, verlaengernStatus } from "@/lib/foundation/team-seite-karten";
+import { formatAchsenWert, formatPpKarte, kartenRaster, verkaufenStatus, verlaengernStatus } from "@/lib/foundation/team-seite-karten";
 import { achseDerDisziplin, heutigeDisziplinIds, verletzteIdsVon, MUEDE_AB, type NebelStufe } from "@/lib/foundation/team-seite-modell";
 import DisziplinRangLeiste, { type LeistenZeile } from "@/app/foundation/shared/DisziplinRangLeiste";
 import { BELASTUNG_GRENZEN_7 } from "@/lib/foundation/stufen-farbe";
@@ -395,7 +395,6 @@ export default function TeamModern(props: TeamModernProps) {
     ovr: { wert: (s: KartenSpieler) => s.ovr },
     alter: { wert: (s: KartenSpieler) => s.alter, standard: "ab" as const },
     pp: { wert: (s: KartenSpieler) => s.pps },
-    mvs: { wert: (s: KartenSpieler) => s.mvs },
     mw: { wert: (s: KartenSpieler) => s.mwVkZahl },
     diff: { wert: (s: KartenSpieler) => s.diff },
     geh: { wert: (s: KartenSpieler) => s.gehalt, standard: "auf" as const },
@@ -816,7 +815,6 @@ export default function TeamModern(props: TeamModernProps) {
   const sortChips: Array<{ key: keyof typeof spalten; text: string; titel: string }> = [
     { key: "ovr", text: wertName, titel: verdeckt ? "Stärke (Spanne aus deinem Scouting), sortiert nach der Mitte" : "Gesamtwert" },
     { key: "pp", text: "PP Saison", titel: "Player Points der Saison" },
-    { key: "mvs", text: "MVS", titel: "Marktwert-Score" },
     { key: "mw", text: vkWeg ? "MW" : "MW · VK", titel: vkWeg ? "Marktwert" : "Gezeigte Zahl: VK bei eigenen Spielern, sonst Marktwert" },
     ...(vkWeg ? [] : [{ key: "diff" as const, text: "VK − MW", titel: "Differenz zwischen Verkaufspreis und Marktwert" }]),
     { key: "geh", text: "Gehalt", titel: "Gehalt je Saison (günstig zuerst)" },
@@ -1369,7 +1367,7 @@ export default function TeamModern(props: TeamModernProps) {
                   >
                     <span className="n bc-t">{i + 1}</span>
                     <span className="w">
-                      <b>{k.playerName}</b>
+                      <b><SpielerLink id={k.playerId} als="span">{k.playerName}</SpielerLink></b>
                       <small>
                         {kapitaensStilLabel(k.style)}
                         {k.playerId === props.selectedTeamCaptainPlayerId ? " · Kapitän" : ""}
@@ -1442,11 +1440,11 @@ function ListenAnsicht({
   ligaFeldOvr: ReadonlyArray<number>;
   feldName: string;
   spieler: KartenSpieler[];
-  kopf: ReturnType<typeof useTabellenSortierung<KartenSpieler, "ovr" | "alter" | "pp" | "mvs" | "mw" | "diff" | "geh" | "lz" | "name">>["kopf"];
+  kopf: ReturnType<typeof useTabellenSortierung<KartenSpieler, "ovr" | "alter" | "pp" | "mw" | "diff" | "geh" | "lz" | "name">>["kopf"];
   eigenesTeam: boolean;
   onOpen: (s: KartenSpieler) => void;
 }) {
-  const sp = (key: "ovr" | "alter" | "pp" | "mvs" | "mw" | "diff" | "geh" | "lz" | "name", text: string, titel: string, links = false) => {
+  const sp = (key: "ovr" | "alter" | "pp" | "mw" | "diff" | "geh" | "lz" | "name", text: string, titel: string, links = false) => {
     const k = kopf(key);
     return (
       <th key={key} aria-sort={k.ariaSort} title={titel} className={links ? "l" : undefined}>
@@ -1469,7 +1467,6 @@ function ListenAnsicht({
             {sp("ovr", wertName, wertName === "OVR" ? "Gesamtwert" : "Stärke als Spanne aus deinem Scouting")}
             {mitAlter ? sp("alter", "Alter", "Alter in Jahren (alte zuerst)") : null}
             {sp("pp", "PP", "Player Points der Saison")}
-            {sp("mvs", "MVS", "Marktwert-Score")}
             {sp("mw", eigenesTeam && !vkWeg ? "VK" : "MW", vkWeg ? "Marktwert" : "Gezeigte Zahl: VK bei eigenen Spielern, sonst Marktwert; Klammer VK − MW")}
             {eigenesTeam ? sp("geh", "Gehalt", "Gehalt je Saison, klein je Spieltag") : null}
             {sp("lz", "Vertrag", "Letzte Vertragssaison (früh zuerst)")}
@@ -1488,7 +1485,6 @@ function ListenAnsicht({
               </td>
               {mitAlter ? <td className="bc-t" data-testid="team-liste-alter">{s.alter ?? "—"}</td> : null}
               <td className="bc-t">{formatPpKarte(s.pps)}</td>
-              <td className="bc-t">{formatMvsKarte(s.mvs)}</td>
               <td className="bc-t">
                 {s.mwText ?? (s.mwVkZahl != null ? de(s.mwVkZahl) : "—")}
                 {s.diff != null && Math.abs(s.diff) >= 0.05 ? <> <Delta wert={s.diff} klammer tag="em" /></> : null}

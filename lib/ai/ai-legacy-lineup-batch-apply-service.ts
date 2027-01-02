@@ -6,6 +6,7 @@ import { kartenEffektMitRegel } from "@/lib/lineups/formkarten-wirkung";
 import { farbregelAusRegeln } from "@/lib/morale/form-moral-regeln";
 import type { FormkartenFarbregel } from "@/lib/lineups/formkarten-farbregel";
 import { baueKartenLage } from "@/lib/ai/ai-form-card-lage";
+import { legeSchuetzenhilfeKarte } from "@/lib/klub/klub-schuetzenhilfe";
 import { kiKartenPlanSchluesselAktiv, planeKartenStufen, planeSchluesselKarten } from "@/lib/ai/ai-form-card-key-games";
 import {
   buildAiFormCardSeasonPlan,
@@ -1551,6 +1552,12 @@ function legeKartenNachSchluesselspielen(
   return true;
 }
 
+/** Schützenhilfe (Klubgespräch): das Wort vom Gesprächstisch geht vor dem eigenen Kartenplan. */
+function legeVersprocheneKarte(context: LegacyLineupLoadedContext, modifiers: LineupDraftModifiers): void {
+  const teamId = context.teamId ?? context.team?.id;
+  if (context.gameState && teamId) legeSchuetzenhilfeKarte(context.gameState, teamId, context.matchdayId, context.formCards ?? [], modifiers);
+}
+
 export function buildAiLegacyLineupModifiers(
   context: LegacyLineupLoadedContext,
   plannedEntries: LegacyLineupEntryInput[] = context.existingDraft?.entries ?? context.entries ?? [],
@@ -1567,6 +1574,7 @@ export function buildAiLegacyLineupModifiers(
   const positiveCards = formCards.filter((card) => card.value > 0);
   // Schluesselspiele (25.12., `ai-form-card-key-games`): ersetzt die Kartenwahl darunter, wenn es einen Duell-Spielplan gibt.
   if (legeKartenNachSchluesselspielen(context, modifiers, plannedEntries, currentMatchdayIndex, totalMatchdays)) {
+    legeVersprocheneKarte(context, modifiers);
     applyAiTeamPowers(context, modifiers, plannedEntries);
     applyAiIntensity(context, modifiers, plannedEntries);
     return modifiers;
@@ -1870,6 +1878,7 @@ export function buildAiLegacyLineupModifiers(
   // KI-Team bekam damit garantierte Treffer, waehrend das menschliche Team (das kein Auswahlfeld
   // dafuer hat) auf den blinden Spieltags-Wurf angewiesen war. Die Mutatoren sind eine Eigenschaft
   // der Disziplin und fuer alle 32 Teams dieselben; die Wertung nimmt jetzt den Wurf.
+  legeVersprocheneKarte(context, modifiers);
   return modifiers;
 }
 

@@ -8,6 +8,7 @@ import { managerCharakterFuer } from "@/lib/ai/manager-charakter";
 import { kiMerklisteFuerTeam } from "@/lib/ai/ki-merkliste-lesen";
 import { istKiTeam } from "@/lib/klub/klub-beziehung";
 import { klubGespraechAktivFuer } from "@/lib/resolve/klub-gespraech";
+import { klubPaketAktivFuer } from "@/lib/resolve/klub-paket";
 import { kalenderFuer } from "@/lib/season/saison-kalender";
 
 export const leererKlubHandel = (): KlubHandel => ({ abmachungen: [], gefallen: [], anrufe: [], gespraeche: {}, berichte: [], wortbruch: [], verlauf: [] });
@@ -160,8 +161,8 @@ export function postenText(gameState: GameState, posten: GespraechPosten): { tit
       return { titel: `Nicht bieten: ${spielerName(gameState, posten.playerId)}`, unter: "diese Saison" };
     case "gefallen":
       return posten.groesse === "klein"
-        ? { titel: "Kleiner Gefallen", unter: "ein Bericht, zwei Saisons einlösbar" }
-        : { titel: "Großer Gefallen", unter: "eine Abmachung, zwei Saisons einlösbar" };
+        ? { titel: "Kleiner Gefallen", unter: klubPaketAktivFuer(gameState) ? "Bericht, Vortritt oder Leihe, zwei Saisons" : "ein Bericht, zwei Saisons einlösbar" }
+        : { titel: "Großer Gefallen", unter: klubPaketAktivFuer(gameState) ? "Schützenhilfe, günstiger Kredit oder Rate später, zwei Saisons" : "eine Abmachung, zwei Saisons einlösbar" };
     case "kredit":
       return {
         titel: `Kredit ${geldText(posten.betrag)}`,
@@ -174,7 +175,13 @@ export function postenText(gameState: GameState, posten: GespraechPosten): { tit
     case "freundschaftsspiel":
       return { titel: "Freundschaftsspiel", unter: "vor der Saison, mit der zweiten Reihe" };
     case "einloesen":
-      return { titel: "Gefallen einlösen", unter: klubHandelVon(gameState).gefallen.find((g) => g.id === posten.gefallenId)?.groesse === "gross" ? "eine Abmachung ohne Gegenleistung" : "ein Bericht ohne Gegenleistung" };
+    {
+      const gross = klubHandelVon(gameState).gefallen.find((g) => g.id === posten.gefallenId)?.groesse === "gross";
+      const neu = klubPaketAktivFuer(gameState);
+      return { titel: "Gefallen einlösen", unter: gross ? (neu ? "Schützenhilfe, günstiger Kredit oder Rate später" : "eine Abmachung ohne Gegenleistung") : neu ? "Bericht, Vortritt oder Leihe ohne Gegenleistung" : "ein Bericht ohne Gegenleistung" };
+    }
+    case "schuetzenhilfe":
+      return { titel: `Schützenhilfe gegen ${teamName(gameState, posten.rivaleTeamId)}`, unter: `beste freie Formkarte, Spieltag ${(gameState.season.matchdayIds ?? []).indexOf(posten.matchdayId) + 1}` };
   }
 }
 

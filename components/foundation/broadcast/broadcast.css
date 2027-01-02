@@ -361,6 +361,22 @@ body > .bc-hk * {
   text-decoration-thickness: 0.08em;
 }
 
+/* Sprung-Karte: anklickbare Zahl, Zeile oder Kachel (`sprungEigenschaften`). Nur Zeiger und Rahmen, kein Layout. */
+.bc [data-sprung-link] {
+  cursor: pointer;
+}
+.bc [data-sprung-link]:hover,
+.bc [data-sprung-link]:focus-visible {
+  outline: 1px solid var(--bc-gold);
+  outline-offset: 1px;
+}
+/* Die angesprungene Stelle auf der Zielseite. */
+.bc [data-sprung-markiert] {
+  outline: 2px solid var(--bc-gold);
+  outline-offset: -2px;
+  background-color: color-mix(in srgb, var(--bc-gold) 16%, transparent);
+}
+
 /* ---------- Knöpfe ---------- */
 .bc-btn {
   flex: none;
@@ -986,353 +1002,10 @@ button.bc-chip:hover {
   }
 }
 
-/*
- * ICON-SCHIENE (Chris 18.11.: „kompakte Leiste mit den Icons ohne Text … kurz ausklappen, wenn man
- * drüber hovert, oder alternativ ein und aus stellen“). Vorlage: `.rail` im Mockup
- * public/mockups/einsatzliste-modern-17-11.html. Die globale Navigation wird NICHT ersetzt: dieselbe
- * Seitenleiste (Team-Wahl, Breitenschalter, Sortierung per Ziehen, Gruppen) ist nur standardmäßig
- * 64 px schmal und zeigt Symbole. `FoundationSidebar` setzt `data-rail`:
- *   compact — nur Symbole (Standard)
- *   open    — Hover (nach kurzer Verzögerung) oder Tastaturfokus: 288 px als Überlagerung, der Inhalt
- *             verschiebt sich nicht
- *   pinned  — „Beschriftung immer zeigen“: 288 px fest in der Spalte, der Inhalt rückt nach rechts
- * Phone: eine Symbolzeile oben (siehe Ende des Blocks).
- */
-.foundation-sidebar .foundation-rail-head {
-  display: none;
-}
-.foundation-rail-svg {
-  width: 22px;
-  height: 22px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.9;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  flex: none;
-  display: block;
-}
-.foundation-rail-glyph {
-  font-size: 18px;
-  line-height: 1;
-}
-.foundation-rail-icon {
-  width: 24px;
-  opacity: 1;
-}
-.foundation-rail-zahl {
-  position: absolute;
-  right: 2px;
-  top: 2px;
-  min-width: 16px;
-  height: 16px;
-  border-radius: 8px;
-  background: var(--bc-warn, #ff6058);
-  color: #fff;
-  font: 700 11px/1 var(--bc-zahl, var(--schrift-zahl));
-  display: grid;
-  place-items: center;
-  padding: 0 3px;
-}
-.foundation-rail-pin {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  min-height: 34px;
-  padding: 0 10px;
-  border: 1px solid transparent;
-  border-radius: 9px;
-  background: transparent;
-  color: var(--bc-stumm, #7a869c);
-  cursor: pointer;
-  font-size: 0.78rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-.foundation-rail-pin svg {
-  width: 18px;
-  height: 18px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.9;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  flex: none;
-  transform: rotate(35deg);
-  transition: transform 0.18s ease;
-}
-.foundation-rail-pin:hover {
-  background: var(--bc-flaeche-2, #121824);
-  color: var(--bc-tinte, #eef2f8);
-}
-.foundation-rail-pin[aria-pressed="true"] {
-  color: var(--bc-gold, #f0c35a);
-}
-.foundation-rail-pin[aria-pressed="true"] svg {
-  transform: rotate(0deg);
-}
-/* Die Leiste klebt am Fensterrand (`position: fixed`). Der rechte Rahmen (`.app-shell`) rückt um die
-   Leistenbreite nach rechts und nutzt seit 18.11. die GANZE restliche Fensterbreite (kein zentrierter
-   Rahmen mit Maximalbreite mehr: auf dem 32"-4K-Monitor bei 2560 px blieben sonst ~300 px je Seite
-   leer); `--rw` ist die jeweilige Leistenbreite (64 px kompakt, 288 px angeheftet). Hover-Ausklappen
-   überlagert nur. Der frühere Breitenschalter (Standard/Breit/Cinema) ist entfallen. */
-@media (min-width: 761px) {
-  .foundation-shell.app-shell:has(.foundation-shell-layout.is-bc-rail) {
-    --rw: 64px;
-    width: calc(100vw - var(--rw) - 24px);
-    max-width: none;
-    margin-left: calc(var(--rw) + 12px);
-    margin-right: 0;
-    transition:
-      margin-left 0.18s ease,
-      width 0.18s ease;
-  }
-  .foundation-shell.app-shell:has(.foundation-shell-layout.is-rail-pinned) {
-    --rw: 288px;
-  }
-  .foundation-shell-layout.is-bc-rail {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0;
-  }
-  .foundation-shell-layout.is-bc-rail .foundation-shell-main {
-    max-width: none;
-    min-width: 0;
-  }
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar {
-    position: fixed;
-    top: 0;
-    left: 0;
-    z-index: 70;
-    width: 64px;
-    height: 100vh;
-    max-height: 100vh;
-    padding: 10px 9px;
-    gap: 6px;
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    overflow-x: hidden;
-    overflow-y: auto;
-    scrollbar-width: none;
-    border-radius: 0;
-    border-width: 0 1px 0 0;
-    background: #080b11;
-    transition:
-      width 0.18s ease,
-      box-shadow 0.18s ease,
-      padding 0.18s ease;
-  }
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar::-webkit-scrollbar {
-    display: none;
-  }
-  /* Deckend, auch gegen das Team-Theme (`.foundation-shell.is-new-look[data-team-theme] …`): die
-     ausgefahrene Leiste liegt über dem Inhalt und darf ihn nicht durchscheinen lassen. */
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar[data-rail] {
-    background: #080b11 !important;
-    box-shadow: none;
-  }
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar[data-rail="open"] {
-    box-shadow: 14px 0 40px rgba(0, 0, 0, 0.55) !important;
-  }
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar[data-rail="open"],
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar[data-rail="pinned"] {
-    width: 288px;
-    padding: 12px 14px;
-    scrollbar-width: thin;
-  }
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar[data-rail="open"] {
-    z-index: 80;
-    box-shadow: 14px 0 40px rgba(0, 0, 0, 0.55);
-  }
-  /* Kompakt: nur Symbole. */
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar[data-rail="compact"] .foundation-sidebar-brand,
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar[data-rail="compact"] .foundation-sidebar-viewwidth,
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar[data-rail="compact"] .foundation-sidebar-team-picker,
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar[data-rail="compact"] .foundation-sidebar-group-label,
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar[data-rail="compact"] .foundation-sidebar-item-label,
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar[data-rail="compact"] .foundation-sidebar-item-badge,
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar[data-rail="compact"] .foundation-sidebar-drag-handle,
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar[data-rail="compact"] .foundation-rail-pin-text {
-    display: none;
-  }
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar .foundation-rail-head {
-    display: grid;
-    gap: 4px;
-    margin-bottom: 4px;
-  }
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar[data-rail="compact"] .foundation-rail-pin {
-    justify-content: center;
-    padding: 0;
-  }
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar[data-rail="open"] .foundation-sidebar-group + .foundation-sidebar-group,
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar[data-rail="pinned"] .foundation-sidebar-group + .foundation-sidebar-group {
-    margin-top: 8px;
-    padding-top: 10px;
-    border-top: 1px solid var(--bc-linie, rgba(244, 230, 196, 0.13));
-  }
-  /* Gruppen: dezente Trenner statt Überschriften. */
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar[data-rail="compact"] .foundation-sidebar-group + .foundation-sidebar-group {
-    margin-top: 4px;
-    padding-top: 6px;
-    border-top: 1px solid var(--bc-linie, rgba(244, 230, 196, 0.13));
-  }
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar[data-rail="compact"] .foundation-sidebar-items {
-    gap: 2px;
-  }
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar[data-rail="compact"] .foundation-sidebar-item {
-    position: relative;
-    justify-content: center;
-    width: 44px;
-    height: 40px;
-    margin: 0 auto;
-    padding: 0;
-    border-color: transparent;
-    border-radius: 9px;
-  }
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar[data-rail="open"] .foundation-sidebar-item,
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar[data-rail="pinned"] .foundation-sidebar-item {
-    position: relative;
-  }
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar[data-rail="open"] .foundation-rail-zahl,
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar[data-rail="pinned"] .foundation-rail-zahl {
-    position: static;
-    margin-left: auto;
-  }
-  /* Aktive Seite: Goldbalken links und Goldverlauf wie im Mockup. */
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar .foundation-sidebar-item.is-active {
-    background: linear-gradient(180deg, rgba(240, 195, 90, 0.2), rgba(240, 195, 90, 0.06));
-    border-color: transparent;
-    color: var(--bc-gold, #f0c35a);
-  }
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar .foundation-sidebar-item.is-active .foundation-sidebar-icon {
-    color: var(--bc-gold, #f0c35a);
-    opacity: 1;
-  }
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar .foundation-sidebar-item.is-active::before {
-    content: "";
-    position: absolute;
-    left: -9px;
-    top: 9px;
-    bottom: 9px;
-    width: 3px;
-    border-radius: 2px;
-    background: var(--bc-gold, #f0c35a);
-  }
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar[data-rail="open"] .foundation-sidebar-item.is-active::before,
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar[data-rail="pinned"] .foundation-sidebar-item.is-active::before {
-    left: -14px;
-  }
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar .foundation-sidebar-item:focus-visible,
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar .foundation-rail-pin:focus-visible {
-    outline: 2px solid var(--bc-gold, #f0c35a);
-    outline-offset: 1px;
-  }
-  /* Beschriftung blendet weich ein, statt aufzuspringen. */
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar[data-rail="open"] .foundation-sidebar-item-label,
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar[data-rail="open"] .foundation-sidebar-group-label {
-    animation: foundation-rail-ein 0.2s ease both;
-  }
-}
-@keyframes foundation-rail-ein {
-  from {
-    opacity: 0;
-    transform: translateX(-4px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-/* Phone: Symbolzeile oben (das vorhandene Muster; die Leiste links hätte 64 von 412 px gefressen). */
-@media (max-width: 760px) {
-  /* Block statt Grid: die Leiste ist oben am Fenster festgesetzt (`fixed`, `sticky` greift hier nicht: der
-     Rahmen `.app-shell` hat `overflow: auto`) und der Inhalt rückt darunter. */
-  .foundation-shell-layout.is-bc-rail {
-    display: block;
-    padding-top: 44px;
-  }
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar {
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    z-index: 70;
-    width: auto;
-    height: auto;
-    max-height: none;
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    overflow-x: auto;
-    overflow-y: hidden;
-    scrollbar-width: none;
-    /* rechts Platz für die Bug-Flagge (fixed, oben rechts) */
-    padding: 6px 52px 6px 8px;
-    gap: 2px;
-    box-shadow: none;
-    border-radius: 0;
-    border-width: 0 0 1px 0;
-    background: #080b11;
-  }
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar::-webkit-scrollbar {
-    display: none;
-  }
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar .foundation-rail-head,
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar .foundation-sidebar-brand,
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar .foundation-sidebar-viewwidth,
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar .foundation-sidebar-team-picker,
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar .foundation-sidebar-group-label,
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar .foundation-sidebar-item-label,
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar .foundation-sidebar-item-badge,
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar .foundation-sidebar-drag-handle {
-    display: none;
-  }
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar .foundation-sidebar-group,
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar .foundation-sidebar-items {
-    display: flex;
-    flex-direction: row;
-    gap: 2px;
-  }
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar .foundation-sidebar-group + .foundation-sidebar-group {
-    margin-left: 4px;
-    padding-left: 6px;
-    border-left: 1px solid var(--bc-linie, rgba(244, 230, 196, 0.13));
-  }
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar .foundation-sidebar-item {
-    position: relative;
-    justify-content: center;
-    width: 44px;
-    height: 44px;
-    padding: 0;
-    flex: none;
-  }
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar .foundation-sidebar-item.is-active {
-    background: linear-gradient(180deg, rgba(240, 195, 90, 0.2), rgba(240, 195, 90, 0.06));
-    border-color: transparent;
-    color: var(--bc-gold, #f0c35a);
-  }
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar .foundation-sidebar-item.is-active::after {
-    content: "";
-    position: absolute;
-    left: 9px;
-    right: 9px;
-    bottom: 2px;
-    height: 3px;
-    border-radius: 2px;
-    background: var(--bc-gold, #f0c35a);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .bc *,
   .bc-blatt,
-  .bc-schleier,
-  .foundation-shell-layout.is-bc-rail,
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar,
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar *,
-  .foundation-rail-pin svg {
+  .bc-schleier {
     animation: none !important;
     transition: none !important;
   }
@@ -1385,3 +1058,29 @@ tr.bc-zeile-wahl.is-gewaehlt > td {
   outline: 1px solid rgba(244, 230, 196, 0.28);
   outline-offset: -1px;
 }
+
+/* ---------- Reiter-Zeile: Wappen und Reiter mit Zahlen in einer Zeile, so hoch wie die obersten Kennzahlen (Chris, 02.01.) ---------- */
+.bc-reiterzeile { flex: none; display: flex; align-items: stretch; gap: 12px; padding: 4px 14px 0; border-bottom: 1px solid var(--bc-linie); }
+.bc-reiterzeile__wappen { flex: none; align-self: center; width: clamp(36px, 2.1vw, 54px); height: clamp(36px, 2.1vw, 54px); margin-bottom: 3px; }
+.bc-reiterzeile__wappen img { width: 100%; height: 100%; object-fit: contain; }
+.bc-reiterzeile__reiter { flex: 1; min-width: 0; display: flex; align-items: stretch; gap: 6px; }
+.bc .bc-reiterzeile .bc-reiter { flex: 1 1 0; min-width: 0; max-width: none; min-height: clamp(54px, 2.9vw, 70px); display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; align-content: center; column-gap: 9px; row-gap: 0; row-gap: 2px; padding: 5px 14px 6px; }
+.bc .bc-reiterzeile .bc-reiter.is-kachel { grid-template-columns: minmax(0, 1fr); cursor: default; }
+.bc .bc-reiterzeile .bc-reiter__ic { grid-row: 1 / -1; align-self: center; width: 28px; height: 28px; font-size: 17px; }
+.bc .bc-reiterzeile .bc-reiter__ti { font-size: clamp(14px, 0.78vw, 20px); line-height: 1.1; white-space: nowrap; overflow: hidden; }
+.bc .bc-reiterzeile .bc-reiter__wert { grid-column: 2; display: flex; align-items: baseline; gap: 6px; text-align: left; white-space: nowrap; min-width: 0; overflow: hidden; line-height: 1.1; }
+.bc .bc-reiterzeile .bc-reiter.is-kachel .bc-reiter__wert { grid-column: 1; }
+.bc .bc-reiterzeile .bc-reiter__wert strong { font-size: clamp(18px, 1.04vw, 27px); line-height: 1.05; }
+.bc .bc-reiterzeile .bc-reiter__wert strong span { font-size: inherit; letter-spacing: 0; }
+.bc .bc-reiterzeile .bc-reiter__wert .is-minus { color: var(--richtung-schlecht); font-weight: 700; }
+@media (max-width: 1800px) {
+  .bc .bc-reiterzeile .bc-reiter { grid-template-columns: minmax(0, 1fr); padding-inline: 12px; }
+  .bc .bc-reiterzeile .bc-reiter__ic { display: none; }
+  .bc .bc-reiterzeile .bc-reiter__wert { grid-column: 1; }
+}
+/* Keine Trennlinie und kein Abstand zwischen der obersten Leiste und der Reiter-Zeile: sie schließt direkt an (Chris, 02.01.). */
+/* Doppelte Klassen, damit diese Regeln die Abstände aus rahmen.css schlagen. */
+.foundation-shell.app-shell .foundation-shell-main:has(.bc-reiterzeile) .foundation-shell-header.fb-band { border-bottom: 0; padding-bottom: 2px; }
+.foundation-shell.app-shell .foundation-shell-main .foundation-shell-content.foundation-view-enter:has(.bc-reiterzeile),
+.foundation-shell.app-shell .foundation-shell-main .foundation-shell-content:has(.bc-reiterzeile) { padding-top: 0; }
+.foundation-shell.app-shell .bc:has(> .bc-reiterzeile) { border-top: 0; }

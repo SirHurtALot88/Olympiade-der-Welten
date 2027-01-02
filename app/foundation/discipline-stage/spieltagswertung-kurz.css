@@ -47,7 +47,7 @@
 .oly-sw .sw-glas{background:var(--glas);border:1px solid var(--linie);border-radius:calc(.625*var(--u));overflow:hidden}
 .oly-sw .sw-band .sw-oben{display:grid;grid-template-columns:minmax(0,1fr) calc(25*var(--u)) calc(25*var(--u)) calc(27*var(--u));height:calc(6.4*var(--u))}
 .oly-sw .sw-tm{display:flex;align-items:center;gap:calc(.9*var(--u));padding:0 calc(1.1*var(--u));min-width:0;background:linear-gradient(90deg,rgba(240,195,90,.22),transparent);border-left:calc(.35*var(--u)) solid var(--gold)}
-.oly-sw .sw-tm>img{width:calc(4.3*var(--u));height:calc(4.3*var(--u));border-radius:calc(.5*var(--u));border:1px solid var(--linie-2);object-fit:cover;flex:none}
+.oly-sw .sw-tm>img,.oly-sw .sw-tm>.sw-bildlink>img{width:calc(4.3*var(--u));height:calc(4.3*var(--u));border-radius:calc(.5*var(--u));border:1px solid var(--linie-2);object-fit:cover;flex:none}
 .oly-sw .sw-tm>div{min-width:0}
 .oly-sw .sw-tm h2{margin:0;font:400 calc(2.15*var(--u))/1.05 var(--haus);color:#fff;overflow-wrap:anywhere}
 .oly-sw .sw-tm p{margin:calc(.3*var(--u)) 0 0;display:flex;gap:calc(.4*var(--u));align-items:center;font-size:calc(.9*var(--u));color:var(--leise);white-space:nowrap}
@@ -281,3 +281,7 @@
 .oly-sw .sw-next .sw-gg>div:not(.sw-lt)>b{font-size:calc(1.15*var(--u))}
 .oly-sw .sw-next .sw-gg>.sw-lt{flex:none}
 .oly-sw .sw-fuss .wk{min-width:1.9em}
+
+/* Team-Links (Teamseite): der Textlink erbt alles von seiner Umgebung, der Bildlink hat keinen eigenen Kasten. */
+.oly-sw bdi[role="link"][tabindex]{display:inline;margin:0;padding:0;font:inherit;color:inherit;letter-spacing:inherit;font-variant-numeric:inherit}
+.oly-sw bdi.sw-bildlink[role="link"][tabindex]{display:contents}

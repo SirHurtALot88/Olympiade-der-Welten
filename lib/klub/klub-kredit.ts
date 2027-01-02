@@ -24,18 +24,18 @@ export const KLUB_KREDIT = {
   taktikerZugabeAbAnteil: 0.5,
   hitzkopfNeinAb: -2,
   /** Zinsnachlass für eine Zugabe des Nehmers, als Anteil vom Banksatz (Deckel und Untergrenze gelten trotzdem). */
-  nachlass: { gefallenKlein: 0.05, gefallenGross: 0.1, vorkaufsrecht: 0.1 },
+  nachlass: { gefallenKlein: 0.05, gefallenGross: 0.1, vorkaufsrecht: 0.1, gefallenEingeloest: 0.3 },
 } as const;
 
 const K = KLUB_KREDIT;
 
 /** Zugaben, die den Satz senken dürfen. */
 export function istZugabe(posten: GespraechPosten): boolean {
-  return posten.art === "gefallen" || posten.art === "vorkaufsrecht";
+  return posten.art === "gefallen" || posten.art === "vorkaufsrecht" || posten.art === "einloesen";
 }
 
 export function zugabeNachlass(zugaben: GespraechPosten[]): number {
-  return zugaben.reduce((s, p) => s + (p.art === "vorkaufsrecht" ? K.nachlass.vorkaufsrecht : p.art === "gefallen" ? (p.groesse === "gross" ? K.nachlass.gefallenGross : K.nachlass.gefallenKlein) : 0), 0);
+  return zugaben.reduce((s, p) => s + (p.art === "vorkaufsrecht" ? K.nachlass.vorkaufsrecht : p.art === "gefallen" ? (p.groesse === "gross" ? K.nachlass.gefallenGross : K.nachlass.gefallenKlein) : p.art === "einloesen" ? K.nachlass.gefallenEingeloest : 0), 0);
 }
 
 /** So viel kann dieser Geber dem Nehmer jetzt leihen, in ganzen C. Ein Mensch: was über seinem Puffer liegt. */
@@ -110,6 +110,8 @@ export function kiNimmtNicht(gameState: GameState, ki: string, betrag: number, l
 
 /** Was der Manager eines KI-Gebers an diesem Kredit stört (Charakter); `null` = er macht es. */
 export function charakterNein(gameState: GameState, geber: string, nehmer: string, betrag: number, laufzeit: number, zugaben: GespraechPosten[]): { stufe: "fehlt" | "keine_chance"; grund: string } | null {
+  // Wer seinen großen Gefallen einlöst (Regel `klubPaket`), bekommt den Kredit ohne Charakterfrage.
+  if (zugaben.some((p) => p.art === "einloesen")) return null;
   const charakter = managerCharakterFuer(gameState, geber);
   const max = kreditMax(gameState, geber, nehmer);
   if (charakter === "hitzkopf" && stimmungGegen(gameState, geber, nehmer) <= K.hitzkopfNeinAb) return { stufe: "keine_chance", grund: "Von mir gibt es bei dieser Stimmung kein Geld." };

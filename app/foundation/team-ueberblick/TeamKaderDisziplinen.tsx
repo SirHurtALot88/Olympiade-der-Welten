@@ -30,10 +30,7 @@ export default function TeamKaderDisziplinen({
   kd,
   saisonNr,
   onOpenPlayer,
-  ohneMatrix = false,
 }: {
-  /** Auslandsklub: dort gibt es keine PP je Disziplin, nur Verträge und Gehaltslast. */
-  ohneMatrix?: boolean;
   kd: TeamKaderDisziplinen;
   /** Nummer der laufenden Saison, für die Spaltenköpfe der Verträge („S4“). */
   saisonNr: number;
@@ -82,10 +79,9 @@ export default function TeamKaderDisziplinen({
 
   return (
     <div
-      className={`tue-koerper tue-koerper--kd${ohneMatrix ? " tue-koerper--ohne-matrix" : ""}`}
+      className="tue-koerper tue-koerper--kd"
       data-testid="team-kader-disziplinen"
     >
-      {ohneMatrix ? null : (
       <BcPanel
         className="tue-kader tue-kdp"
         titel="Wer holt wo die Punkte"
@@ -222,7 +218,6 @@ export default function TeamKaderDisziplinen({
           </div>
         </div>
       </BcPanel>
-      )}
 
       <div className="tue-rechts">
         <BcPanel

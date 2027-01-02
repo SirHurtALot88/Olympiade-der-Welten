@@ -13,7 +13,7 @@ import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { getClassColorToken } from "@/app/foundation/classVisuals";
 import { getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
 import { getRaceIconSrc } from "@/app/foundation/RaceIcon";
-import { BcMoralGesicht, BcSeg } from "@/components/foundation/broadcast";
+import { BcMoralGesicht, BcSeg, SpielerLink } from "@/components/foundation/broadcast";
 import { getClassIconSrc } from "@/app/foundation/classVisuals";
 import { getPlayerPortraitBrowserUrl } from "@/lib/data/mediaAssets";
 import type { GameState, TransferBilanzCharakter, TransferBilanzRecord, TransferBilanzStufe, TransferBilanzZeile } from "@/lib/data/olyDataTypes";
@@ -32,6 +32,7 @@ import { OfficeBilanzLaufend } from "./OfficeBilanzLaufend";
 
 import "./transfer-bilanz.css";
 import { bisEinschlText } from "@/lib/contracts/vertragsende";
+import { SpielerBildLink } from "@/app/foundation/shared/ProfilBild";
 
 type Ansicht = "bilanz" | "detail" | "laufend";
 export type TransferBilanzSpielerAktion = (aktion: "profil" | "einsatzliste" | "verkaufen", playerId: string) => void;
@@ -363,9 +364,9 @@ function BilanzSicht({
                     <td className="l sp">
                       <span className="spz">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        {bild ? <img className="p" src={bild} alt="" /> : <span className="p" />}
+                        <SpielerBildLink id={z.playerId}>{bild ? <img className="p" src={bild} alt="" /> : <span className="p" />}</SpielerBildLink>
                         <span>
-                          <b>{z.playerName}{z.verkauft ? " (verkauft)" : ""}</b>
+                          <b><SpielerLink id={z.playerId} als="span">{z.playerName}</SpielerLink>{z.verkauft ? " (verkauft)" : ""}</b>
                           <span className="u"><KlasseChip klasse={z.className} /><RasseChip rasse={z.race} /></span>
                         </span>
                       </span>
@@ -682,10 +683,10 @@ function DetailSicht({
         </div>
         <div className="bild" style={{ "--kf": klassenFarbe(z.className) } as CSSProperties}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          {bild ? <img className="g" src={bild} alt="" /> : null}
+          {bild ? <SpielerBildLink id={z.playerId}><img className="g" src={bild} alt="" /></SpielerBildLink> : null}
           <span className="stp"><Stempel stufe={z.stufe} gross /></span>
           <div className="un">
-            <h2>{z.playerName}</h2>
+            <h2><SpielerLink id={z.playerId}>{z.playerName}</SpielerLink></h2>
             <div className="u">
               <KlasseChip klasse={z.className} />
               <RasseChip rasse={z.race} />
@@ -800,7 +801,7 @@ function DetailSicht({
                     const ich = k.playerId === z.playerId;
                     const max = kader[0]!.pp || 1;
                     return (
-                      <FragmentKader key={k.playerId} nr={j + 1} name={k.name} ich={ich} neu={k.neu} anteil={(k.pp / max) * 100} pp={k.pp} schnitt={j === 5} />
+                      <FragmentKader key={k.playerId} playerId={k.playerId} nr={j + 1} name={k.name} ich={ich} neu={k.neu} anteil={(k.pp / max) * 100} pp={k.pp} schnitt={j === 5} />
                     );
                   })}
                 </div>
@@ -902,11 +903,11 @@ function FragmentBest({ ikon, name, text, pp }: { ikon: string | null; name: str
   );
 }
 
-function FragmentKader({ nr, name, ich, neu, anteil, pp, schnitt }: { nr: number; name: string; ich: boolean; neu: boolean; anteil: number; pp: number; schnitt: boolean }) {
+function FragmentKader({ playerId, nr, name, ich, neu, anteil, pp, schnitt }: { playerId: string; nr: number; name: string; ich: boolean; neu: boolean; anteil: number; pp: number; schnitt: boolean }) {
   return (
     <>
       <span>{nr}</span>
-      <b className={ich ? "ich" : ""} style={neu && !ich ? { color: "var(--tinte)" } : undefined}>{name}</b>
+      <b className={ich ? "ich" : ""} style={neu && !ich ? { color: "var(--tinte)" } : undefined}><SpielerLink id={playerId}>{name}</SpielerLink></b>
       <span className="bal"><i className={ich ? "" : "b"} style={{ width: `${Math.max(2, anteil)}%`, ...(ich ? {} : neu ? { opacity: 0.75 } : { background: "#4a566b" }) }} /></span>
       <em className="t">{de(pp, 1)}</em>
       {schnitt ? <i className="cut"><u>die besten 6</u></i> : null}

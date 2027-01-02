@@ -11,7 +11,7 @@
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { buildKontoauszuege, type KontoauszugArt } from "@/lib/finance/kontoauszug";
 
-const ARTEN: ReadonlySet<KontoauszugArt> = new Set<KontoauszugArt>(["gebaeude_wartung", "ereignis", "leiden_behandlung_spieltag", "strafzins_spieltag", "strafe_einbehalt"]);
+const ARTEN: ReadonlySet<KontoauszugArt> = new Set<KontoauszugArt>(["gebaeude_wartung", "ereignis", "marketing_aktion", "vorschuss_rate", "leiden_behandlung_spieltag", "strafzins_spieltag", "strafe_einbehalt"]);
 
 /** Nebenkosten beider Ligen in C (positiv = Geld ist abgeflossen). */
 export function geldNebenkostenDerSaison(gameState: GameState, seasonId: string): number {

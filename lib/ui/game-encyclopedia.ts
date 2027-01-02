@@ -35,7 +35,7 @@ const GAME_ENCYCLOPEDIA_BASIS: GameEncyclopediaEntry[] = [
     factors: [
       "Kernwerte und Attributprofil",
       "Disziplinprofil und Breite des Spielers",
-      "gespeicherte Saisonleistung wie PPs und MVS, sobald vorhanden",
+      "gespeicherte Saisonleistung wie PPs, sobald vorhanden",
       "Normalisierung gegen den aktuellen Spielerpool",
     ],
     usage: "Nutze OVR zum schnellen Vorsortieren. Für Aufstellungen sind Disziplinwert, Slotrolle, Erschöpfung, Form und Mutatoren wichtiger.",
@@ -54,24 +54,6 @@ const GAME_ENCYCLOPEDIA_BASIS: GameEncyclopediaEntry[] = [
     caveat: "PPs sagen nichts über Sieg oder Niederlage des Teams; dafür gibt es die Duellpunkte.",
   },
   {
-    id: "mvs",
-    term: "MVS",
-    // Alte Schreibweisen bleiben als Alias stehen, damit die Suche sie weiter findet.
-    aliases: ["market value score", "matchday value score", "value score", "matchday value"],
-    category: "Kennzahl",
-    short: "Market Value Score — was ein Spieler auf dem Platz wert ist.",
-    meaning:
-      "MVS bewertet, wie nützlich ein Spieler im Saison- und Spieltagskontext war. Er schaut nicht nur auf reine Stärke, sondern auf verwertbaren Impact.",
-    factors: [
-      "Disziplin-Rankpunkte über beide Ligen: Saisonrang 1 bringt 20 Punkte, danach fallend bis 0,5 auf Rang 50 (ältere Spielstände: 10 Punkte bis Rang 30)",
-      "Clutch-Disziplinen und Top-Platzierungen",
-      "Vielseitigkeit über mehrere Disziplinen",
-      "Anzahl und Qualität der Einsätze",
-    ],
-    usage: "Nutze MVS für Preis-Leistungs-Fragen: Wer hilft wirklich, wer sieht nur auf dem Papier gut aus, wer ist sein Gehalt wert?",
-    caveat: "MVS braucht gespeicherte Saisonleistung. Bei neuen Free Agents ist er bewusst oft nicht sichtbar.",
-  },
-  {
     id: "mw",
     term: "MW",
     aliases: ["marktwert", "market value", "wert"],
@@ -79,7 +61,7 @@ const GAME_ENCYCLOPEDIA_BASIS: GameEncyclopediaEntry[] = [
     short: "Wirtschaftlicher Spielerwert für Kaufen, Verkaufen und Kaderwert.",
     meaning:
       "MW ist die grobe Marktwert-Sicht. Er verbindet sportliche Qualität mit Leistung, Nachfrage und wirtschaftlichem Kontext.",
-    factors: ["OVR und Leistungsprofil", "MVS/PPs, wenn belegt", "Rolle, Bedarf und Roster-Kontext", "Vertrags- und Gehaltsdruck"],
+    factors: ["OVR und Leistungsprofil", "PPs, wenn belegt", "Rolle, Bedarf und Roster-Kontext", "Vertrags- und Gehaltsdruck"],
     usage: "Nutze MW für Deal-Gefühl und Verkaufspotenzial. Vergleiche ihn immer mit Gehalt und Bedarf.",
     caveat: "MW ist keine Kaufempfehlung. Ein billiger Spieler mit perfektem Slotfit kann wertvoller sein.",
   },
@@ -91,7 +73,7 @@ const GAME_ENCYCLOPEDIA_BASIS: GameEncyclopediaEntry[] = [
     short: "Sportlicher Nutzen im Verhältnis zu Kosten.",
     meaning:
       "Preis-Leistung beantwortet die Managerfrage: Bekomme ich für Gehalt, Cash oder Slotverbrauch genug Wirkung zurück?",
-    factors: ["PPs und MVS", "Gehalt und Marktwert", "Kaderbedarf", "Rolle im Team", "Risiko durch Vertrag, Erschöpfung oder Moral"],
+    factors: ["PPs", "Gehalt und Marktwert", "Kaderbedarf", "Rolle im Team", "Risiko durch Vertrag, Erschöpfung oder Moral"],
     usage: "Nutze Preis-Leistung bei Verkaufsfragen, Vertragsdruck und Transfermarkt-Vergleichen.",
   },
   {
@@ -171,7 +153,7 @@ const GAME_ENCYCLOPEDIA_BASIS: GameEncyclopediaEntry[] = [
     short: "Entwicklungspunkte für Wachstum, Erhalt und Rückschritt.",
     meaning:
       "XP entsteht aus Training und Performance. Netto-XP zeigt, ob ein Spieler eher wachsen, stabil bleiben oder regressieren wird.",
-    factors: ["Trainingsmodus", "Einsätze", "MVS und gedeckelte PPs", "Gebäude", "Potential", "Wesenszug-Bonus und Wesenszug-Malus"],
+    factors: ["Trainingsmodus", "Einsätze", "gedeckelte PPs", "Gebäude", "Potential", "Wesenszug-Bonus und Wesenszug-Malus"],
     usage: "Nutze XP, um zu entscheiden, wer hart trainiert, wer geschont wird und wo Upgrades sinnvoll sind.",
     caveat: "Baseline und Regression können Wachstum auffressen, wenn ein Spieler wenig spielt oder schlecht passt.",
   },

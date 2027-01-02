@@ -9,6 +9,8 @@ import { useState, type ReactNode } from "react";
 
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { klassenKartenfarbe } from "@/app/foundation/KlassenFarbTag";
+import { SpielerLink } from "@/components/foundation/broadcast";
+import { SpielerBildLink } from "@/app/foundation/shared/ProfilBild";
 
 import "./office-vorstand.css";
 import "./office-liste.css";
@@ -64,12 +66,16 @@ export function SortKopf<S extends string>({
 }
 
 /** Bild, Name in Klassenfarbe und was dahinter stehen soll (Klasse, Marke). */
-export function SpielerZelle({ name, portrait, className, children }: { name: string; portrait: string | null; className: string; children?: ReactNode }) {
+export function SpielerZelle({ playerId, name, portrait, className, children }: { playerId?: string | null; name: string; portrait: string | null; className: string; children?: ReactNode }) {
   const farbe = klassenKartenfarbe(className)?.farbe;
   return (
     <span className="ol-spieler">
-      <OptimizedMediaImage src={portrait} alt="" className="ol-spieler__bild" fallback={<span className="ol-spieler__ohne" aria-hidden="true" />} />
-      <b style={farbe ? { color: farbe } : undefined}>{name}</b>
+      <SpielerBildLink id={playerId}>
+        <OptimizedMediaImage src={portrait} alt="" className="ol-spieler__bild" fallback={<span className="ol-spieler__ohne" aria-hidden="true" />} />
+      </SpielerBildLink>
+      <b style={farbe ? { color: farbe } : undefined}>
+        <SpielerLink id={playerId} als="span">{name}</SpielerLink>
+      </b>
       {children}
     </span>
   );

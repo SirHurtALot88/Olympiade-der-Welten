@@ -28,7 +28,7 @@ export type KartenAktion =
   | { id: string; label: string; hinweis?: string; gesperrt?: boolean; art: "truhe" }
   | { id: string; label: string; hinweis?: string; gesperrt?: boolean; art: "aufheben" };
 
-export type KartenBild = { art: "spieler" | "team" | "truhe" | "zeichen"; src: string | null; kuerzel: string };
+export type KartenBild = { art: "spieler" | "team" | "truhe" | "zeichen"; src: string | null; kuerzel: string; /** Spieler- bzw. Team-Kennung für den Link aufs Profil. */ id?: string };
 
 export type KartenInhalt = {
   karte: Karte;
@@ -52,14 +52,14 @@ function spielerBild(gameState: GameState, playerId: string | null): KartenBild 
   const player = playerId ? gameState.players.find((p) => p.id === playerId) : null;
   if (!player) return null;
   const bild = getPlayerPortraitMediaModel(player);
-  return { art: "spieler", src: bild.src, kuerzel: bild.initials };
+  return { art: "spieler", src: bild.src, kuerzel: bild.initials, id: player.id };
 }
 
 function teamBild(gameState: GameState, teamId: string | null | undefined): KartenBild | null {
   const team = teamId ? gameState.teams.find((t) => t.teamId === teamId) : null;
   if (!team) return null;
   const bild = getTeamLogoModel(team);
-  return { art: "team", src: bild.src, kuerzel: bild.initials };
+  return { art: "team", src: bild.src, kuerzel: bild.initials, id: team.teamId };
 }
 
 const zeichen = (kuerzel: string): KartenBild => ({ art: "zeichen", src: null, kuerzel });

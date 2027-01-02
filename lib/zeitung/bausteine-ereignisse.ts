@@ -5,12 +5,13 @@
  * passiert ist:
  *   K01 Sensation, K02 Absturz (`lib/season/sensation.ts`), K03 Fortsetzung (greift eine frühere Ausgabe auf),
  *   K04 öffentliche Antwort auf einen Brief, K05 Revanche, K06 gegen den alten Klub, K07 Freunde auf zwei Seiten,
- *   K08 Serie eines Spielers, K09 Ansage vor dem Spieltag (`lib/ansage/ansage.ts`), K18 Herausforderungen, K10 Managerwechsel mitten in der Saison (Manager-Karussell),
+ *   K08 Serie eines Spielers, K09 Ansage vor dem Spieltag (`lib/ansage/ansage.ts`), H0 Herausforderungen, K10 Managerwechsel mitten in der Saison (Manager-Karussell),
  *   K11 eigenes Derby, K12 eigene Verletzte, K13 eigene Zugaenge (Klubs der Menschen).
  *
  * Privat bleibt privat: aus dem Ereignisbuch nur die Antworten, die der Brief selbst als öffentlich beschreibt; Freunde nur
  * aus der bekannten Vorgeschichte; bei Sensation und Absturz nie der Rang nach Werten, nur eine grobe Stufe (Nebel).
  */
+import { spanneDativ } from "@/lib/verletzung/verletzungs-spanne";
 import type { TransferHistoryEntry } from "@/lib/data/olyDataTypes";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { einordneSpieler } from "@/lib/zeitung/einordnung";
@@ -34,7 +35,7 @@ import { abweichungenAm, papierStufe, type Abweichung } from "@/lib/season/sensa
 import { frisch, klub, sortiert, type Kandidat, type Lage } from "@/lib/zeitung/baustein";
 import { zitatVon } from "@/lib/zeitung/bausteine-sport";
 import type { Auftritt, Klub, Spieler } from "@/lib/zeitung/lage";
-import { reihe, satz, streu, zahl, zahlwort, Zahlwort } from "@/lib/zeitung/sprache";
+import { reihe, satz, streu, zahl, zahlwort, Zahlwort, komma } from "@/lib/zeitung/sprache";
 import type { Text } from "@/lib/zeitung/typen";
 
 /** Aus der anderen Liga kommt nur das ganz Große in die Zeitung. */
@@ -757,7 +758,7 @@ const DUELL_ANLASS: Record<HerausforderungAnlass, string> = {
 };
 
 /**
- * K18: die Herausforderungen der Spieler (`lib/herausforderung`). Die eines Menschen kommt sicher, von den übrigen die größte
+ * H0: die Herausforderungen der Spieler (`lib/herausforderung`). Die eines Menschen kommt sicher, von den übrigen die größte
  * Sensation. Verfallene und gebremste Duelle sind keine Meldung. PP sind öffentlich, Werte und Moral bleiben draußen.
  */
 function k18Herausforderung({ lage, eigene }: Umfeld): Kandidat[] {
@@ -791,10 +792,10 @@ function k18Herausforderung({ lage, eigene }: Umfeld): Kandidat[] {
       ausgang === "dagegen" ? satz`Verloren, aber ${b.n} hat geschwitzt.`
       : sensation ? satz`Damit hatte außer ${a.n} kaum jemand gerechnet.`
       : satz``;
-    const vorweg = lage.w(`K18v${i}`, [satz`${DUELL_ANLASS[e.anlass].replace("{a}", a.name).replace("{b}", b.name)}`]);
+    const vorweg = lage.w(`H0v${i}`, [satz`${DUELL_ANLASS[e.anlass].replace("{a}", a.name).replace("{b}", b.name)}`]);
     return [
       {
-        z: i ? "K18b" : "K18",
+        z: i ? "H0b" : "H0",
         rubrik: "Duell",
         plaetze: ["C", "E", "G"],
         punkte: sensation ? 72 : mensch ? 60 : david ? 48 : 38,
@@ -1030,7 +1031,7 @@ function k12Verletzt({ lage }: Umfeld): Kandidat[] {
   const P = v ? lage.saison.spieler(v.spielerId) : null;
   if (!v || !P) return [];
   const K = klub(lage, v.klubId);
-  const dauer = v.spieltage === 1 ? "am nächsten Spieltag" : `in den nächsten ${zahlwort(v.spieltage)} Spieltagen`;
+  const dauer = v.dauer.min !== v.dauer.max ? `in den nächsten ${spanneDativ(v.dauer)}` : v.dauer.max === 1 ? "am nächsten Spieltag" : `in den nächsten ${zahlwort(v.dauer.max)} Spieltagen`;
   const weitere = faelle.filter((x) => x.klubId === v.klubId).length - 1;
   return [
     {
@@ -1041,11 +1042,24 @@ function k12Verletzt({ lage }: Umfeld): Kandidat[] {
       ereignis: true,
       klubs: [K.id],
       spieler: [P.id],
-      baue: () => ({
-        titel: lage.w("K12t", [satz`${P.n} fällt aus.`, satz`${K.Nom} ${K.v("muss", "müssen")} ohne ${P.n} planen.`]),
-        text: [satz`${P.n} fehlt ${K.dat} ${dauer}.${weitere > 0 ? ` Dazu fällt noch ${weitere === 1 ? "ein weiterer Spieler" : `${zahlwort(weitere)} weitere Spieler`} aus.` : ""}`],
-        bild: P.bild,
-      }),
+      baue: () => {
+        // 02.01. (Grund und Folge): Diagnose, was fehlt, wer am naechsten dran ist.
+        const wer = einordneSpieler(lage.saison, v.spielerId, lage.nr);
+        const E = wer?.ersatzId ? lage.saison.spieler(wer.ersatzId) : null;
+        const stark = wer?.staerksteDisziplin ? lage.saison.disziplinName(wer.staerksteDisziplin.id) : null;
+        const beitrag = wer && wer.einsaetze > 0 ? satz` Damit fehlen ${komma(wer.pp, 1)} PP aus ${zahl(wer.einsaetze)} ${wer.einsaetze === 1 ? "Einsatz" : "Einsätzen"}${stark ? `, die meisten davon ${stark.im}` : ""}.` : satz` Bisher kam ${P.n} noch nicht zum Einsatz.`;
+        const folge = E ? satz` Am nächsten dran ist ${E.n}.` : [];
+        return {
+          titel: wer?.rolle === "leistungstraeger" ? satz`${K.Nom} ${K.v("verliert", "verlieren")} ${K.v("den", "den")} Besten: ${P.n} fällt aus.` : satz`${P.n} fällt ${K.bei} ${dauer} aus.`,
+          text: [satz`${v.diagnose ? `${v.diagnose}: ` : ""}${P.n} fehlt ${K.dat} ${dauer}.${beitrag}${folge}${weitere > 0 ? ` Dazu fällt noch ${weitere === 1 ? "ein weiterer Spieler" : `${zahlwort(weitere)} weitere Spieler`} aus.` : ""}`],
+          bild: P.bild,
+          fakten: [
+            { feld: "Diagnose", wert: v.diagnose ?? "nicht bekannt" },
+            { feld: "Ausfall", wert: dauer },
+            ...(E ? [{ feld: "Nächster Mann", wert: E.name }] : []),
+          ],
+        };
+      },
     },
   ];
 }

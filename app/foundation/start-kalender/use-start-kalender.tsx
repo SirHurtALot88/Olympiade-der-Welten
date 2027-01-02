@@ -40,6 +40,7 @@ import { baueStartKalender } from "@/lib/foundation/start-kalender/modell";
 import type { StartseiteDaten } from "@/lib/foundation/startseite-modern";
 import type { StartseiteNeu } from "@/lib/foundation/startseite-neu";
 import { kalenderFuer } from "@/lib/season/saison-kalender";
+import { SEITEN_STAND_PRAEFIX } from "@/lib/foundation/seiten-stand";
 import { formAusVerlauf, type SaisonVerlauf } from "@/lib/season/saisonstand-modern-logik";
 
 export type StartKalenderEingabe = {
@@ -134,7 +135,8 @@ export function useStartKalender(eingabe: StartKalenderEingabe): StartKalenderAn
   const vorschau = useMemo(() => {
     if (!kalender || !teamId || !naechstes?.matchdayId) return null;
     const v = baueGegnerVorschau({ gameState, teamId, matchdayId: naechstes.matchdayId, karten: naechstes.karten });
-    return v ? { ...v, zuletzt: formAusVerlauf(verlauf?.byTeamId[v.gegnerTeamId], 3).map((f) => f.punkte) } : null;
+    const form = (id: string) => formAusVerlauf(verlauf?.byTeamId[id], 3).map((f) => f.punkte);
+    return v ? { ...v, zuletzt: form(v.gegnerTeamId), eigeneForm: form(teamId) } : null;
   }, [kalender, gameState, teamId, naechstes, verlauf]);
   const kurzVorschau = useCallback(
     (wochenNr: number) => {
@@ -294,6 +296,12 @@ export function useStartKalender(eingabe: StartKalenderEingabe): StartKalenderAn
       eigenesTeam={{ name: team.name, logoUrl: logo.src, logoInitials: logo.initials }}
       naechstes={naechstes}
       vorschau={vorschau}
+      onAufstellen={(seite) => {
+        eingabe.onAnsicht("lineup");
+        // Die Einsatzliste liest ihre Seite aus dem Verlaufseintrag (`useSeitenStand`), der gerade angelegt wurde.
+        window.history.replaceState({ ...(window.history.state ?? {}), [`${SEITEN_STAND_PRAEFIX}taktik:seite`]: seite }, "");
+      }}
+      letztes={startseite?.letzterSpieltag ? { ...startseite.letzterSpieltag, spieler: startseite.spielerDesTages } : null}
       kurzVorschau={kurzVorschau}
       aufstellung={startseite?.neu.aufstellung ?? {}}
       geld={startseite?.neu ?? null}

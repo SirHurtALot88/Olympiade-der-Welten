@@ -20,6 +20,8 @@ const prozent = (teil: number, gesamt: number) => (gesamt > 0 ? `${Math.round((t
 /** Ab diesem Anteil der Achse steht der Name im Segment, darunter nur im Hover und in der Zeile unter dem Balken. */
 const MIN_BESCHRIFTUNG = 0.055;
 
+const mehrzahl = (label: string) => ["Sponsoren", "Vorstandsziele", "TV-Gelder", "Tickets", "Ticket-Einnahmen", "Gehälter"].includes(label);
+
 function Segment({
   p,
   index,
@@ -51,14 +53,17 @@ function Segment({
           {beschriftet ? (
             <>
               {/* Im Balken ist wenig Platz: der volle Name steht beim Drüberfahren. */}
-              <b>{p.key === "tickets" ? "Tickets" : p.label}</b>
-              <span className="bc-t">
-                {zahl(p.betrag)}
-                {anteil >= 0.12 ? ` · ${prozent(p.betrag, summe)}` : ""}
-              </span>
-              {p.teile?.map((t) => (
+              {/* Mit Quellen darunter stehen Name und Zahl in einer Zeile, sonst wird die letzte Quelle unten abgeschnitten. */}
+              <div className={p.teile && p.key !== "kleinkram" && anteil >= 0.15 ? "fin-gf-segkopf" : "fin-gf-segstapel"}>
+                <b>{p.key === "tickets" ? "Tickets" : p.label}</b>
+                <span className="bc-t">
+                  {zahl(p.betrag)}
+                  {anteil >= 0.12 ? ` · ${prozent(p.betrag, summe)}` : ""}
+                </span>
+              </div>
+              {(p.key === "kleinkram" ? undefined : p.teile)?.map((t) => (
                 <small key={t.label} className="bc-t">
-                  {t.label} {zahl(t.betrag)}
+                  {t.label === "Dauerkarten" ? "Karten" : t.label} {zahl(t.betrag)}
                 </small>
               ))}
             </>
@@ -115,7 +120,14 @@ function Balken({
   g: GeldflussModell;
   rest?: ReactNode;
 }) {
+  // Viele kleine Posten sind als Zeile nicht lesbar: sie stehen zusammen als „Sonstiges“, die Einzelheiten im Hover.
   const klein = posten.filter((p) => p.betrag / g.achseMax < MIN_BESCHRIFTUNG);
+  const sonstiges: GeldflussPosten | null =
+    klein.length > 1
+      ? { key: "kleinkram", label: "Sonstiges", betrag: Math.round(klein.reduce((x, p) => x + p.betrag, 0) * 100) / 100, note: null, teile: klein.map((p) => ({ label: p.label, betrag: p.betrag })) }
+      : null;
+  const gezeigt = sonstiges ? [...posten.filter((p) => !klein.includes(p)), sonstiges] : posten;
+  const unten = sonstiges ? (sonstiges.betrag / g.achseMax < MIN_BESCHRIFTUNG ? [sonstiges] : []) : klein;
   return (
     <div className="fin-gf-zeile">
       <div className="fin-gf-kopf">
@@ -123,18 +135,21 @@ function Balken({
         <strong className={`bc-t is-${seite}`}>{C(summe)}</strong>
       </div>
       <div className="fin-gf-bahn">
-        {posten.map((p, i) => (
+        {gezeigt.map((p, i) => (
           <Segment key={p.key} p={p} index={i} achseMax={g.achseMax} seite={seite} summe={summe} hover={<PostenHover p={p} summe={summe} seite={seite} />} />
         ))}
         {rest}
       </div>
-      {klein.length > 0 ? (
+      {unten.length > 0 ? (
         <div className="fin-gf-klein bc-t">
-          {klein.map((p) => (
-            <span key={p.key}>
-              {p.label} {C(p.betrag)}
-              {p.teile ? ` (${p.teile.map((t) => `${t.label} ${zahl(t.betrag)}`).join(", ")})` : ""}
-            </span>
+          {unten.map((p) => (
+            <HoverKarte<HTMLSpanElement> key={p.key} inhalt={<PostenHover p={p} summe={summe} seite={seite} />}>
+              {(h) => (
+                <span {...h} tabIndex={0}>
+                  {p.label} {C(p.betrag)}
+                </span>
+              )}
+            </HoverKarte>
           ))}
         </div>
       ) : null}
@@ -186,6 +201,26 @@ function Investitionen({ g }: { g: GeldflussModell }) {
               </div>
             )}
           </HoverKarte>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Kredite und Vorschüsse, jede Art für sich: Aufnahme, Rate, Ablösung, Rückfluss. */
+function Kredite({ g }: { g: GeldflussModell }) {
+  if (g.kreditPosten.length === 0) return null;
+  return (
+    <div className="fin-gf-invest" data-testid="fin-gf-kredite">
+      <div className="fin-gf-kopf">
+        <span>Kredite und Vorschüsse (nicht in der GuV)</span>
+      </div>
+      <div className="fin-gf-karten">
+        {g.kreditPosten.map((p) => (
+          <div key={p.key} className="fin-gf-karte">
+            <span>{p.label}</span>
+            <strong className={`bc-t is-${p.betrag >= 0 ? "ein" : "aus"}`}>{vz(p.betrag)}{C(Math.abs(p.betrag))}</strong>
+          </div>
         ))}
       </div>
     </div>
@@ -246,7 +281,7 @@ export function GeldflussGrafik({ m }: { m: FinanzSeiteModell }) {
       <div className="fin-gf-leg" aria-hidden="true">
         <span><i className="is-ein" /> Einnahmen</span>
         <span><i className="is-aus" /> Ausgaben</span>
-        <span><i className="is-luecke" /> {fehlt ? "Lücke" : "Überschuss"}</span>
+        {fehlt || ueberschuss ? <span><i className={fehlt ? "is-luecke" : "is-uebrig"} /> {fehlt ? "Lücke" : "Überschuss"}</span> : null}
         <span>alle Balken im selben Maßstab, Linien alle {zahl(g.schritt, 0)} C</span>
       </div>
       <div className="fin-gf-feld">
@@ -286,7 +321,21 @@ export function GeldflussGrafik({ m }: { m: FinanzSeiteModell }) {
             ) : null
           }
         />
-        <Balken titel="Ausgaben ganze Saison" seite="aus" posten={g.ausgaben} summe={g.summeAus} g={g} />
+        <Balken
+          titel="Ausgaben ganze Saison"
+          seite="aus"
+          posten={g.ausgaben}
+          summe={g.summeAus}
+          g={g}
+          rest={
+            ueberschuss ? (
+              <div className="fin-gf-seg is-uebrig" style={{ width: `${(-luecke / g.achseMax) * 100}%` }} data-testid="fin-gf-uebrig">
+                <b>übrig</b>
+                <span className="bc-t">{zahl(-luecke)} C</span>
+              </div>
+            ) : null
+          }
+        />
         <div className="fin-gf-achse bc-t" aria-hidden="true">
           {linien.map((v) => (
             <span key={v} style={{ left: prozentX(v) }}>
@@ -295,17 +344,20 @@ export function GeldflussGrafik({ m }: { m: FinanzSeiteModell }) {
           ))}
         </div>
       </div>
-      <Investitionen g={g} />
+      <div className="fin-gf-nebeneinander">
+        <Investitionen g={g} />
+        <Kredite g={g} />
+      </div>
       <Kassenzeile g={g} />
       <div className="fin-gf-satz">
         {g.einnahmen[0] ? (
           <span>
-            <b>{g.einnahmen[0].label}</b> bringt {C(g.einnahmen[0].betrag)}, das sind {prozent(g.einnahmen[0].betrag, g.summeEin)} aller Einnahmen.
+            <b>{g.einnahmen[0].label}</b> {mehrzahl(g.einnahmen[0].label) ? "bringen" : "bringt"} {C(g.einnahmen[0].betrag)}, das sind {prozent(g.einnahmen[0].betrag, g.summeEin)} aller Einnahmen.
           </span>
         ) : null}
         {g.ausgaben[0] ? (
           <span>
-            <b>{g.ausgaben[0].label}</b> sind {C(g.ausgaben[0].betrag)} von {C(g.summeAus)} Ausgaben ({prozent(g.ausgaben[0].betrag, g.summeAus)}).
+            <b>{g.ausgaben[0].label}</b> {mehrzahl(g.ausgaben[0].label) ? "sind" : "ist"} {C(g.ausgaben[0].betrag)} von {C(g.summeAus)} Ausgaben ({prozent(g.ausgaben[0].betrag, g.summeAus)}).
           </span>
         ) : null}
         <span>

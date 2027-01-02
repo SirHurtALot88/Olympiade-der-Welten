@@ -10,7 +10,7 @@
  */
 import { useEffect, useMemo, useState } from "react";
 
-import { BcHero, BcPanel } from "@/components/foundation/broadcast";
+import { BcHero, BcPanel, TeamLink } from "@/components/foundation/broadcast";
 import { Delta } from "@/components/foundation/broadcast/Delta";
 import { arenaAktiv } from "@/lib/arena/arena-regel";
 import { gebaeudeArtenAktivFuer } from "@/lib/resolve/gebaeude-arten";
@@ -50,6 +50,7 @@ import {
 
 import "./gebaeude-modern.css";
 import { spieltagKurz, spieltagStand } from "@/lib/season/spieltag-stand";
+import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
 
 type SortKey = "name" | "stufe" | "kosten" | "unterhalt" | "einnahmen" | "zustand";
 
@@ -103,13 +104,13 @@ export default function GebaeudeModern(props: FacilitiesV2ClientProps) {
   const faelligDieseSaison = useMemo(() => computeFacilitySeasonCash(gameState, teamId, null).paidUpkeep, [gameState, teamId]);
   const radar = useMemo(() => baueRadar(rows, f, beliebtheit), [rows, f, beliebtheit]);
 
-  const [sel, setSel] = useState<string>(() => rows.find((r) => r.level > 0 && r.level < MAX_STUFE)?.id ?? rows[0]?.id ?? "steh");
-  const [tab, setTab] = useState<BlattTab>("ausbau");
+  const [sel, setSel] = useSeitenStand<string>("gebaeude:auswahl", () => rows.find((r) => r.level > 0 && r.level < MAX_STUFE)?.id ?? rows[0]?.id ?? "steh");
+  const [tab, setTab] = useSeitenStand<BlattTab>("gebaeude:reiter", "ausbau");
   const phase = useMemo(() => phaseHinweis(gameState, tab === "ausbau" ? "ausbau" : tab === "wartung" ? "wartung" : "rueck"), [gameState, tab]);
-  const [ansicht, setAnsicht] = useState<"liste" | "karten">("liste");
+  const [ansicht, setAnsicht] = useSeitenStand<"liste" | "karten">("gebaeude:ansicht", "liste");
   // Unten links: die kleine Stadt (Standard) oder der Arena-Block mit Steh, Sitz und Loge.
-  const [unten, setUnten] = useState<"stadt" | "arena">("stadt");
-  const [filter, setFilter] = useState<FilterId>("alle");
+  const [unten, setUnten] = useSeitenStand<"stadt" | "arena">("gebaeude:unten", "stadt");
+  const [filter, setFilter] = useSeitenStand<FilterId>("gebaeude:filter", "alle");
   const [ziele, setZiele] = useState<Partial<Record<FacilityId, number>>>({});
 
   // Sprung von woanders her (Postfach, Startseite): Gebaeude waehlen und Reiter setzen. Das Ziel wird beim Rendern uebernommen (kein Effekt),
@@ -198,7 +199,7 @@ export default function GebaeudeModern(props: FacilitiesV2ClientProps) {
         wappenAlt={selectedTeam.name}
         dachzeile={
           <>
-            {selectedTeam.name} · {saisonText}
+            <TeamLink id={selectedTeam.teamId}>{selectedTeam.name}</TeamLink> · {saisonText}
             {` · ${spieltagKurz(tagStand)}`}
           </>
         }

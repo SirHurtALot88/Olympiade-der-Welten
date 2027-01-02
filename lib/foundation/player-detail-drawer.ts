@@ -1,4 +1,5 @@
 import { ehemaligerVon, mitEhemaligen, nachfolgeVerweise } from "@/lib/alter/ehemalige";
+import { ausfallDauerFuer, verpasstBisher } from "@/lib/verletzung/verletzungs-anzeige";
 import { istAuslandKlubId, sichtFuerSpieler } from "@/lib/market/ausland-direktkauf";
 import { grundGehaltFuer } from "@/lib/contracts/grund-gehalt";
 import { draftGehaltSpanneVon } from "@/lib/draft/draft-gehalt-anzeige";
@@ -2434,10 +2435,18 @@ export function buildPlayerDrawerDataFromGameState(input: {
       matchdayId: row.matchdayId,
       seasonId: row.seasonId,
     }),
+  })).map((row) => {
+    const spanne = ausfallDauerFuer(input.gameState, { seasonId: row.seasonId, playerId: player.id, matchdayId: row.matchdayId, dauer: row.matchdaysMissed });
+    return spanne.min === spanne.max ? row : { ...row, ausfallSpanne: spanne };
+  });
+  // Summen zählen eine laufende Verletzung nur bis heute, sonst verrät die Summe ihr Ende.
+  const bisHeute = injuryHistoryRows.map((row) => ({
+    ...row,
+    matchdaysMissed: verpasstBisher(input.gameState, { seasonId: row.seasonId, playerId: player.id, matchdayId: row.matchdayId, dauer: row.matchdaysMissed }),
   }));
-  const injurySummary = buildPlayerInjurySummary(injuryHistoryRows);
+  const injurySummary = buildPlayerInjurySummary(bisHeute);
   const injuryBySeasonId = new Map(
-    aggregatePlayerInjuryHistoryBySeason(injuryHistoryRows).map((entry) => [entry.seasonId, entry] as const),
+    aggregatePlayerInjuryHistoryBySeason(bisHeute).map((entry) => [entry.seasonId, entry] as const),
   );
   const averageFatigueBySeasonId = buildPlayerAverageMatchdayFatigueBySeason(input.gameState, player.id);
   const historyRows = buildHistoryRows({
@@ -2766,8 +2775,8 @@ export function buildPlayerDrawerDataFromGameState(input: {
     mvsDeltaSourceLabel: previousHistoryRow?.mvs != null ? `Vergleich zu ${previousHistoryRow.seasonName}` : null,
     mvsSourceLabel:
       playerRating?.sourceStatus.mvs === "ready"
-        ? "MVS aus Retool-Season-Rankpunkten, Clutch, Vielseitigkeit und Einsaetzen"
-        : "Keine belegte MVS-Quelle",
+        ? "Saisonleistung aus den Spieltagen"
+        : "Keine belegte Leistungsquelle",
     marketValue: economy.marketValue,
     marktwertSpanne: player.marktwertAnzeige ?? null,
     marktwertVerlauf: player.marktwertVerlauf ?? null,
@@ -3239,8 +3248,8 @@ export function buildPlayerDrawerDataFromLegacyContext(input: {
     mvsDeltaSourceLabel: null,
     mvsSourceLabel:
       playerRating?.sourceStatus.mvs === "ready"
-        ? "MVS aus Retool-Season-Rankpunkten, Clutch, Vielseitigkeit und Einsaetzen"
-        : "Keine belegte MVS-Quelle",
+        ? "Saisonleistung aus den Spieltagen"
+        : "Keine belegte Leistungsquelle",
     marketValue: economy.marketValue,
     marktwertSpanne: catalogPlayer?.marktwertAnzeige ?? null,
     marketValueSource: economy.marketValueSource,

@@ -36,6 +36,11 @@
 - **Anzeige:** eine Quelle `lib/verletzung/verletzungs-anzeige.ts` (`verletzungsAngabeFuer`: Name, Schwere, Ursache, Restdauer). Ohne Namen (alter Regelstand) bleiben die bisherigen Texte.
 - **„× 50 %“:** eine reine Einsatzverletzung trägt `ohneAbzug`; die Leistung an ihrem Spieltag ist nicht halbiert (bis V2). Jede Anzeige fragt `halbiertAmSpieltag`.
 
+## Dauer als Spanne (Chris 02.01., reine Anzeige)
+Wortlaut: „bei schweren Verletzungen, wie zum Beispiel hier bei Nile Deep, 16 Spieltage Pause, dass gesagt wird, weiß ich nicht, 12 bis 20 Spieltage Pause. Und je näher man dem Ende kommt, desto genauer wird es dann entsprechend. Und wenn er in Behandlung ist […] dann ist es natürlich eher am unteren Ende.“
+- **Nie die gebuchte Dauer zeigen.** Laufende Verletzungen nur über `verletzungsAngabeFuer` / `ausfallDauerFuer` (`lib/verletzung/verletzungs-anzeige.ts`), Rechnung in `verletzungs-spanne.ts`. Summen über `verpasstBisher`, Vorschauen über `ausfallFuerVorschau` (bis zum oberen Ende).
+- Bis 3 Spieltage (Dauer oder Rest) genau; darüber halbe Dauer als Breite; wird nur enger. Reha-Stufe beim Verletzen (`InjuryEventRecord.rehaStufe`) rückt die echte Dauer ans untere Ende; die Verkürzung selbst steht unter „Reha“.
+
 ## Wächter
 
 `tests/verletzungs-diagnosen.test.ts` (Spannen, Abdeckung, Anzeige, keine Halbierungs-Anzeige bei Einsatzverletzung).
@@ -95,7 +100,7 @@
 - **Gerechnet** (30.12., nur die Würfelrechnung, 40 Klubs, 240 Einsatzverletzungen je Saison, Attribute aus dem Live-Stand, kein Saisonlauf): 14 Fälle mit Schaden je Saison, 183 verlorene Punkte, 104 bleibend. Je Fall verloren / bleibend / Marktwert bleibend: mittel 5,4 / 1,3 / −1 %, schwer 14,2 / 9,3 / −5 %, sehr schwer 28,8 / 18,7 / −11 %. Nach zehn Saisons höchstens rund 1.040 bleibende Punkte, 0,3 % aller Attributpunkte der 40 Klubs (Karriereenden nehmen davon wieder heraus).
 - **Konto:** `setzeAttributAbzug(…, "verletzung", …)`, derselbe Bogen für Wertung, Arena, KI, Marktwert. Verlauf je Fall in `player.verletzungsSchaeden`.
 - **Kein doppelter Abbau, kein Nachholen:** der gemerkte Saisonstart wandert mit (die Bremsen der Entwicklung sehen den Verlust nicht), und Entfaltung wie Wachstumsformel messen die Luft zum Potenzial ohne den Abzug (`verletzungs-abzug.ts`).
-- **Anzeige:** Akte (Karriere, „Verlorene Werte“; Marke an den Attributen; Zeile „Verletzung (heute)“), Postfach (beim Schaden und nach der Erholung). Zahlen nur für den eigenen Klub.
+- **Anzeige:** Akte (Karriere, „Verlorene Werte“; Marke an den Attributen; Zeile „Verletzung (heute)“); im Überblick je Attribut im Klartext „32 → 19, erholt sich auf 25“ (`attributSchadenText`), Postfach (beim Schaden und nach der Erholung). Zahlen nur für den eigenen Klub.
 - **Buchung:** `bucheVerletzungsSchadenNachSpieltag`, nach Leiden, vor dem Marktwert. Auslandsverletzungen kommen am Spieltag danach an; die vom letzten Spieltag einer Saison bleiben ohne Schaden.
 - **Schalter:** neue Spiele; Rückweg `OLY_VERLETZUNG_SCHADEN=alt` (gibt alle Abzüge zurück), Notbremse `alt-sofort`. Wirkt nur zusammen mit `verletzungsFolgen`.
 - **Offen:** Anfälligkeit (V6), Potenzial-Anzeige (V5).

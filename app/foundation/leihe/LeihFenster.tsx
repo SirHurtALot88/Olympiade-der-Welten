@@ -16,6 +16,8 @@ import { pronomen } from "@/lib/text/pronomen";
 
 import "../verhandlung/angebots-tisch.css";
 import "./leihe.css";
+import { SpielerLink, TeamLink } from "@/components/foundation/broadcast";
+import { useZuBeiTeamseite } from "@/app/foundation/verhandlung/use-zu-bei-teamseite";
 
 export type LeiheSende = (daten: Record<string, unknown>) => Promise<{ success?: boolean; error?: string | null; ansicht?: LeiheAnsicht | null }>;
 
@@ -90,6 +92,7 @@ export function LeiheFenster({ ruf, sende, onZu, onKlub }: { ruf: LeiheRufDaten;
     window.addEventListener("keydown", taste, true);
     return () => window.removeEventListener("keydown", taste, true);
   }, [onZu]);
+  useZuBeiTeamseite(onZu);
 
   if (!a) {
     return (
@@ -128,10 +131,10 @@ export function LeiheFenster({ ruf, sende, onZu, onKlub }: { ruf: LeiheRufDaten;
   return (
     <div className="atisch leihfenster" data-testid="leihe" role="dialog" aria-modal="true" aria-label={`Leihe mit ${a.partner.name}`}>
       <header className="kopf">
-        {a.partner.logo ? <OptimizedMediaImage src={a.partner.logo} alt={a.partner.name} className="wappen gross" /> : null}
+        {a.partner.logo ? <TeamLink id={a.partner.teamId} als="span" className="durch-link"><OptimizedMediaImage src={a.partner.logo} alt={a.partner.name} className="wappen gross" /></TeamLink> : null}
         <div>
           <span>{a.fenster === "winter" ? "Winterpause" : a.fenster === "sommer" ? "Vor der Saison" : "Leihen"}</span>
-          <h2>Leihvertrag mit {a.partner.name}</h2>
+          <h2>Leihvertrag mit <TeamLink id={a.partner.teamId} als="span">{a.partner.name}</TeamLink></h2>
         </div>
         <div className="richtung">
           <Wahl wert={a.richtung} optionen={[["leihen", "Ich leihe aus"], ["verleihen", "Ich verleihe"]]} onWahl={(richtung) => aendern({ richtung, playerId: null })} />
@@ -145,8 +148,8 @@ export function LeiheFenster({ ruf, sende, onZu, onKlub }: { ruf: LeiheRufDaten;
         <section className="t spieler">
           {a.wahl ? (
             <>
-              <h2>{a.wahl.name} will spielen</h2>
-              {a.wahl.bild ? <OptimizedMediaImage src={a.wahl.bild} alt={a.wahl.name} className="gross" loading="eager" /> : null}
+              <h2><SpielerLink id={a.wahl.id} als="span">{a.wahl.name}</SpielerLink> will spielen</h2>
+              {a.wahl.bild ? <SpielerLink id={a.wahl.id} als="span" className="durch-link"><OptimizedMediaImage src={a.wahl.bild} alt={a.wahl.name} className="gross" loading="eager" /></SpielerLink> : null}
               {a.wahl.bringt ? <p className="bringt">{a.wahl.bringt}</p> : null}
               <dl>
                 <div><dt>Alter</dt><dd>{a.wahl.alter ?? "unbekannt"}</dd></div>
@@ -162,9 +165,9 @@ export function LeiheFenster({ ruf, sende, onZu, onKlub }: { ruf: LeiheRufDaten;
             {a.spieler.map((s) => (
               <li key={s.id}>
                 <button type="button" aria-pressed={s.id === a.wahl?.id} disabled={Boolean(s.sperre)} onClick={() => aendern({ playerId: s.id })}>
-                  {s.bild ? <OptimizedMediaImage src={s.bild} alt="" className="klein" /> : <span className="klein" />}
+                  {s.bild ? <SpielerLink id={s.id} als="span" className="durch-link"><OptimizedMediaImage src={s.bild} alt="" className="klein" /></SpielerLink> : <span className="klein" />}
                   <span>
-                    <b>{s.name}</b>
+                    <b><SpielerLink id={s.id} als="span">{s.name}</SpielerLink></b>
                     <small>{s.sperre ?? [s.nichtHin ? "will nicht dorthin" : null, `${s.alter ?? "?"} Jahre`, s.staerkste, s.einsaetze].filter(Boolean).join(" · ")}</small>
                   </span>
                 </button>
@@ -259,7 +262,7 @@ export function LeiheFenster({ ruf, sende, onZu, onKlub }: { ruf: LeiheRufDaten;
                 {a.klubWahl.map((klub) => (
                   <li key={klub.teamId}>
                     <button type="button" aria-pressed={klub.teamId === a.partner.teamId} onClick={() => onKlub(klub.teamId, a.wahl?.id ?? "")}>
-                      <b>{klub.name}</b>
+                      <b><TeamLink id={klub.teamId} als="span">{klub.name}</TeamLink></b>
                       <small>{klub.satz}</small>
                     </button>
                   </li>
@@ -292,7 +295,7 @@ export function LeiheFenster({ ruf, sende, onZu, onKlub }: { ruf: LeiheRufDaten;
               <ul className="laufend">
                 {a.laufend.map((l) => (
                   <li key={l.playerId}>
-                    <b>{l.name}</b>
+                    <b><SpielerLink id={l.playerId} als="span">{l.name}</SpielerLink></b>
                     <small>{l.richtung === "leihen" ? "von" : "an"} {l.klub}, {l.bis}, {l.einsaetze}</small>
                     {l.rueckruf ? <button type="button" className="kn" onClick={() => tu({ aktion: "rueckruf", playerId: l.playerId })}>Zurückholen</button> : null}
                     {l.kaufOption != null ? (
@@ -327,7 +330,7 @@ export function LeiheFenster({ ruf, sende, onZu, onKlub }: { ruf: LeiheRufDaten;
                     {a.partner.bild ? (
                       <OptimizedMediaImage src={a.partner.bild} alt={a.partner.manager} className="gmbild" loading="eager" />
                     ) : a.partner.logo ? (
-                      <OptimizedMediaImage src={a.partner.logo} alt={a.partner.name} className="gmbild wappenbild" loading="eager" />
+                      <TeamLink id={a.partner.teamId} als="span" className="durch-link"><OptimizedMediaImage src={a.partner.logo} alt={a.partner.name} className="gmbild wappenbild" loading="eager" /></TeamLink>
                     ) : null}
                   </div>
                   <b>{a.partner.manager}</b>

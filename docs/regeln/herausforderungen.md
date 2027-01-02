@@ -13,6 +13,6 @@ Teil `herausforderung` der Regel `menschenRegel`, nur neue Spiele mit Kalender. 
 - **Folgen:** nur Fan-Stimmung und Moral der zwei Spieler, nie Punkte. Augenhöhe ±3/±3. David: Sensation +10 (+16 ab 25 Punkten) und Moral +8, dagegen +2/+2, unter −3/−3; Goliath verliert −3/−4, gewinnt 0.
 - **Manager:** nichts tun ist normal. Rücken stärken: eigene Folgen mal 1,5. Bremsen: fällt aus, eigener Spieler Moral −2. Zu, sobald die Arena offen war oder Ergebnisse stehen. Jeder nur beim eigenen Spieler. KI und abgegebener Bereich „ereignisse“: der GM.
 - **KI-Aufstellung:** ein beteiligter Spieler eines KI-Klubs wird in der Disziplin aufgestellt (`buildKiLineupPreview`), sonst verfielen die meisten Duelle.
-- **Arenabote K18**, mit Fakten für den Textschreiber.
+- **Arenabote H0**, mit Fakten für den Textschreiber.
 
 Schritt 2 (offen): Anzeige in der Arena, Kabine, wachsende Rivalität und Revanche-Geschichten.

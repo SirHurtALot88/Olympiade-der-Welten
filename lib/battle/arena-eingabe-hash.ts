@@ -46,7 +46,9 @@ import { schiriAktivFuer } from "@/lib/resolve/schiri-regel";
 import { schiriNachsichtUmschlag } from "@/lib/resolve/schiri-nachsicht";
 import { kampfRegelFuer } from "@/lib/resolve/kampf-regel";
 import { kampfRollenUmschlag } from "@/lib/resolve/kampf-rollen";
+import { podFormatUmschlag } from "@/lib/battle/pod-format-umschlag";
 import { minidmFallenUmschlag } from "@/lib/resolve/minidm-fallen";
+import { minidmSchuetzenUmschlag } from "@/lib/resolve/minidm-schuetzen";
 import { battlefieldBundUmschlag } from "@/lib/resolve/battlefield-bund";
 import { zeitfahrenStreckeFuer } from "@/lib/resolve/zeitfahren-strecke";
 import { zeitfahrenRundfahrtUmschlag } from "@/lib/resolve/zeitfahren-rundfahrt";
@@ -374,6 +376,9 @@ export function berechneMiniDmFfaEingabeHash(input: {
         ...sozialBausteinUmschlag(input.gameState, "mini-dm", input.matchdayId),
         ...kampfRollenUmschlag(input.gameState, input.matchdayId),
         ...minidmFallenUmschlag(input.gameState, input.matchdayId),
+        ...minidmSchuetzenUmschlag(input.gameState, input.matchdayId),
+        // POD-KAMPFART (02.01.): der ganze Umschlag, nur unter dem Stempel.
+        ...podFormatUmschlag(input.gameState, "mini-dm", input.matchdayId),
       }),
     )
     .digest("hex");
@@ -475,6 +480,8 @@ export function berechneBattlefieldPodEingabeHash(input: {
         ...kampfRollenUmschlag(input.gameState, input.matchdayId),
         // BATTLEFIELD-BUND (23.12., lib/resolve/battlefield-bund.ts): ebenso nur unter dem Stempel.
         ...battlefieldBundUmschlag(input.gameState, input.matchdayId),
+        // POD-KAMPFART (02.01.): der ganze Umschlag, nur unter dem Stempel.
+        ...podFormatUmschlag(input.gameState, "battlefield", input.matchdayId),
         playerCount: input.playerCount,
         teile,
         mutatoren,

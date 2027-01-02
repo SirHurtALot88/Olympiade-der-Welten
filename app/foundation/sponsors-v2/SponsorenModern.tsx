@@ -9,7 +9,7 @@
  */
 import { formatPunkte } from "@/lib/standings/punkte-format";
 import { SeitenInfo } from "@/components/foundation/info-fenster/SeitenInfo";
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 
 import { BcHero, BcIcon, BcReiter } from "@/components/foundation/broadcast";
 import { getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
@@ -33,6 +33,8 @@ import type { SponsorUebersicht } from "@/lib/sponsors/sponsor-uebersicht";
 import { AuszahlungsKurve, FarbMarke, LeistungVerlaufDiagramm, SponsorWappenBild } from "./sponsoren-bits";
 import { SponsorenLigaAnsicht, SponsorenRechnungAnsicht } from "./SponsorenLigaRechnung";
 import "./sponsoren-modern.css";
+import { TeamLink } from "@/components/foundation/broadcast";
+import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
 
 export type SponsorenAnsicht = "vertrag" | "angebote" | "liga" | "rechnung";
 
@@ -98,7 +100,7 @@ export default function SponsorenModern({
   terminBeschaeftigt,
   startAnsicht,
 }: SponsorenModernProps) {
-  const [ansicht, setAnsicht] = useState<SponsorenAnsicht>(startAnsicht ?? (u.vertrag ? "vertrag" : "angebote"));
+  const [ansicht, setAnsicht] = useSeitenStand<SponsorenAnsicht>("sponsoren:ansicht", startAnsicht ?? (u.vertrag ? "vertrag" : "angebote"));
   const eigen = u.liga_vergleich.find((t) => t.teamId === teamId) ?? null;
   const wappen = getStaticTeamLogoUrl(teamId) ?? gameState.teams.find((t) => t.teamId === teamId)?.logoPath ?? null;
   const platzText = eigen?.platz != null ? `Platz ${eigen.platz}` : "vor Spieltag 1";
@@ -114,7 +116,7 @@ export default function SponsorenModern({
         dachzeile={<>{u.gebuchteSpieltage <= 0 ? "Vor Spieltag 1" : `Nach Spieltag ${u.gebuchteSpieltage} von ${u.spieltage}`}</>}
         untertitel={
           <>
-            <b className="bc-t">{teamName}</b> · Liga {u.liga} · {platzText} · Erwartung <b className="bc-t">{erwText}</b>
+            <b className="bc-t"><TeamLink id={teamId}>{teamName}</TeamLink></b> · Liga {u.liga} · {platzText} · Erwartung <b className="bc-t">{erwText}</b>
           </>
         }
         mitte={
@@ -323,7 +325,13 @@ function VertragAnsicht({
                   </div>
                   {p ? (
                     <div className="so-z klein" style={{ borderBottom: 0, paddingTop: 0 }}>
-                      <span style={{ color: "var(--bc-stumm)" }}>vorn: {p.rangliste.slice(0, 3).map((r, i) => `${i + 1}. ${gameState.teams.find((t) => t.teamId === r.teamId)?.shortCode ?? r.teamName} ${formatPunkte(r.punkte)}`).join(" · ")}</span>
+                      <span style={{ color: "var(--bc-stumm)" }}>vorn:{" "}
+                        {p.rangliste.slice(0, 3).map((r, i) => (
+                          <Fragment key={r.teamId}>
+                            {i > 0 ? " · " : ""}
+                            {i + 1}. <TeamLink id={r.teamId}>{gameState.teams.find((t) => t.teamId === r.teamId)?.shortCode ?? r.teamName}</TeamLink> {formatPunkte(r.punkte)}
+                          </Fragment>
+                        ))}</span>
                       <b />
                     </div>
                   ) : null}

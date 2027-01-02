@@ -240,7 +240,8 @@ export function bestimmeVerletzung(
     }
   }
   const angabe = verletzt && data.playerId ? verletzungsAngabeFuer(gameState, data.playerId) : null;
-  if (angabe) noch = angabe.restSpieltage;
+  // Nie die gebuchte Dauer weitergeben: das obere Ende der Spanne (fürs Vorausrechnen); `null` = bis Saisonende.
+  if (angabe) noch = angabe.spanne?.max ?? null;
   const letzte = verletzt ? data.injuryHistoryRows?.[0] : null;
   const halbe = ((letzte?.ohneAbzug ? [] : letzte?.disciplines) ?? []).map((disziplin) => ({ disziplinId: disziplin.disciplineId, name: disziplin.name }));
   const text = !verletzt

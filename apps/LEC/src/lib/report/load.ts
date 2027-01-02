@@ -9,6 +9,7 @@ import { taxReminders, FRIST_VORLAUF_TAGE, type TaxReminder } from "../tax/remin
 import type { ZahlplanEintrag } from "../tax/zahlung";
 import { loadZahlplan } from "../tax/zahlplan";
 import { loadFiled, loadQuarterTax } from "../tax/load";
+import { anzeigenText, ladeAnzeigenLage } from "../ads/anzeigenMeldung";
 import { buildMorningReport, catchUpDays, type EinkaufStand, type MorningInput, type MorningReport, type MorningState, type RennerArticle, EMPTY_STATE, RENNER_MIN_STUECK, RENNER_MAX_BESTAND } from "./morning";
 import { loadRechnungsStand, rechnungOffen } from "../rechnung/pruefung";
 import { loadRadar } from "../reorder/load";
@@ -141,11 +142,13 @@ export async function loadMorningInput(prisma: PrismaClient, now: Date, opts: Lo
     }, null),
     safe("Monatsabschluss", fehler, async () => (await loadAbschluesse(prisma, today)).filter((a) => !a.zu).map((a) => ({ month: a.month, label: monatName(a.month), offen: a.offen, gesamt: a.punkte.length, bis: a.bis })), []),
   ]);
+  // Anzeigen-Zeile: Satzänderungen seit dem Beginn des ersten gemeldeten Tages (Nachholtage eingeschlossen), Einblendungen der letzten vollen Wochen.
+  const anzeigen = await safe("Anzeigen-Lage", fehler, () => ladeAnzeigenLage(prisma, new Date(now.getTime() - days.length * 86_400_000), now).then(anzeigenText), null);
   const use: MorningState = opts.useState ? state : { ...EMPTY_STATE, rennerShown: {}, lastRunDay: state.lastRunDay, offen: state.offen };
   return {
     today,
     state,
-    input: { articles, priceMoves, tax, calendar, reportAt: reportAt ? reportAt.toISOString().slice(0, 10) : null, autoAds, adsWoche, state: use, tests, einkauf: einkauf?.stand ?? null, einkaufArtikelIds: einkauf?.ids ?? [], days, done, now: now.toISOString(), fehler, steuerart, zugaenge, abschluss, rechnungen },
+    input: { anzeigen, articles, priceMoves, tax, calendar, reportAt: reportAt ? reportAt.toISOString().slice(0, 10) : null, autoAds, adsWoche, state: use, tests, einkauf: einkauf?.stand ?? null, einkaufArtikelIds: einkauf?.ids ?? [], days, done, now: now.toISOString(), fehler, steuerart, zugaenge, abschluss, rechnungen },
   };
 }
 

@@ -854,3 +854,6 @@
   gap: 1em;
   white-space: nowrap;
 }
+.arb-innen:empty {
+  display: none;
+}

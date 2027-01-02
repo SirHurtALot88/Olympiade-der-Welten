@@ -585,7 +585,8 @@ function buildPlayerHealthInboxTasks(input: {
             : `${kurzmeldung("verletzt", `verletzt:${seasonId}:${matchdayId}:${entry.playerId}`, {
             name: getPlayerName(input.gameState, entry.playerId),
             mit: diagnose ? ` mit ${diagnose.diagnose} (${diagnose.schwereName}, ${diagnose.ursacheText})` : "",
-            bis: availability.injuryUntilMatchday ? ` bis ${resolveMatchdayDisplayLabel(input.gameState, availability.injuryUntilMatchday)}` : "",
+            // Benannt: nur die Spanne („noch 8 bis 14 Spieltage“); unbenannt (alter Regelstand) dauert immer einen Spieltag.
+            bis: diagnose ? ` (${diagnose.restText})` : availability.injuryUntilMatchday ? ` bis ${resolveMatchdayDisplayLabel(input.gameState, availability.injuryUntilMatchday)}` : "",
           })}${causeDetail}`,
           targetView: "lineup",
           targetParams: { team: input.team.teamId, player: entry.playerId },
@@ -987,7 +988,7 @@ function buildTeamTasks(input: BuildGameInboxInput, visibleTeamIds: Set<string>,
           teamId: team.teamId,
           category: "sponsor",
           severity: event.cashDelta >= 0 ? "info" : "warning",
-          title: event.eventType === "activation_bonus" ? "Sponsor-Aktion" : "Sponsor-Ereignis",
+          title: event.eventType === "activation_bonus" ? "Sponsor-Aktion" : "Sponsorentermin",
           description: event.message,
           targetView: "prize",
           targetParams: { team: team.teamId, panel: "sponsor-choice", sponsorEventId: event.eventId },

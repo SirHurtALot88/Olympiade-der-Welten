@@ -1160,7 +1160,7 @@ button.fin-tz:hover {
 
 /* ---------- Geldfluss (Chris, 20.12.): zwei Balken im selben Maßstab, Richtungsfarben ---------- */
 .fin-gf {
-  --gf-hoehe: clamp(70px, 6.2vw, 120px);
+  --gf-hoehe: clamp(62px, 5.2vw, 120px);
   flex: 1;
   min-height: 0;
   display: flex;
@@ -1192,6 +1192,9 @@ button.fin-tz:hover {
 }
 .fin-gf-leg i.is-luecke {
   border: 2px dashed var(--richtung-schlecht);
+}
+.fin-gf-leg i.is-uebrig {
+  border: 2px dashed var(--richtung-gut);
 }
 .fin-gf-feld {
   position: relative;
@@ -1292,8 +1295,17 @@ button.fin-tz:hover {
 .fin-gf-seg span {
   font: 700 clamp(17px, 1.05vw, 28px) / 1.1 var(--bc-zahl);
 }
+.fin-gf-segstapel {
+  display: contents;
+}
+.fin-gf-segkopf {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  white-space: nowrap;
+}
 .fin-gf-seg small {
-  font: 600 clamp(14px, 0.8vw, 21px) / 1.15 var(--bc-zahl);
+  font: 600 clamp(13px, 0.72vw, 21px) / 1.15 var(--bc-zahl);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1323,6 +1335,13 @@ button.fin-tz:hover {
   align-items: center;
   text-align: center;
 }
+.fin-gf-seg.is-uebrig {
+  background: transparent;
+  border: 2px dashed var(--richtung-gut);
+  color: var(--richtung-gut);
+  align-items: center;
+  text-align: center;
+}
 .fin-gf-seg.is-luecke b {
   font-size: clamp(15px, 0.9vw, 24px);
 }
@@ -1348,6 +1367,16 @@ button.fin-tz:hover {
   gap: 6px;
   border-top: 1px solid var(--bc-linie);
   padding-top: 8px;
+}
+.fin-gf-nebeneinander {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
+}
+.fin-gf-nebeneinander > .fin-gf-invest {
+  flex: 1 1 0;
+  min-width: 300px;
 }
 .fin-gf-karten {
   display: flex;
@@ -1461,35 +1490,88 @@ button.fin-tz:hover {
   flex-direction: column;
   border-bottom: 2px solid var(--bc-linie);
 }
+.fin-boni > summary {
+  cursor: pointer;
+}
 .fin-boni .fin-th {
   position: static;
 }
 
-/* ---------- Eine Kachelreihe für alle Ansichten (Chris, 24.12.): Zeile 1 Team und Ausblick, Zeile 2 die Kacheln über die volle Breite ---------- */
-.fin .bc-hero.fin-hero-kacheln { grid-template-columns: minmax(0, 1fr) auto; row-gap: 0; column-gap: 22px; padding-top: 10px; }
-.fin-hero-kacheln .bc-hero__kopf,
-.fin-hero-kacheln .bc-hero__rechts { padding-bottom: 8px; }
-.fin-hero-kacheln .bc-hero__mitte { grid-column: 1 / -1; align-items: stretch; gap: 6px; container: fin-kacheln / inline-size; }
-.fin .fin-hero-kacheln .bc-reiter { max-width: none; }
-/* Schmaler als 4K: Zahl und Einheit stehen unter dem Titel, so passen alle neun Kacheln in eine Zeile. */
-@container fin-kacheln (max-width: 2300px) {
-  .fin .fin-hero-kacheln .bc-reiter { flex: 1 1 0; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; align-content: center; gap: 0 9px; padding: 8px 16px 9px 16px; }
-  .fin .fin-hero-kacheln .bc-reiter__ic { grid-row: 1 / -1; width: 32px; height: 32px; font-size: 19px; }
-  .fin .fin-hero-kacheln .bc-reiter__wert { grid-column: 2; display: flex; align-items: baseline; gap: 5px; text-align: left; white-space: nowrap; min-width: 0; }
-  .fin .fin-hero-kacheln .bc-reiter__wert strong { font-size: 22px; }
-}
-@media (max-width: 1800px) {
-  .fin .fin-hero-kacheln .bc-reiter { grid-template-columns: minmax(0, 1fr); gap: 0; padding-inline: 14px; }
-  .fin .fin-hero-kacheln .bc-reiter__wert { grid-column: 1; }
-}
-.fin-hero-kacheln .bc-hero__kopf { grid-column: 1; grid-row: 1; }
-.fin-hero-kacheln .bc-hero__rechts { grid-column: 2; grid-row: 1; }
-.fin-hero-kacheln .bc-hero__mitte { grid-row: 2; }
-/* Das Vorzeichen-Feld ist ein span: ohne diese Zeile bekäme es die kleine Schrift der Einheit. */
-.fin-hero-kacheln .bc-reiter__wert strong span { font-size: inherit; letter-spacing: 0; }
-/* Die Vorstands-Box der Kredite ist dreizeilig: feste Zeilenhöhe, damit die Kacheln beim Wechsel nicht springen. */
-@media (min-width: 2200px) { .fin-hero-kacheln .bc-hero__kopf { min-height: 92px; } }
+/* Hover der Reiter: kurze Zeilen „Name  Zahl“. */
+.fin-rh { display: grid; grid-template-columns: auto auto; gap: 3px 18px; align-items: baseline; }
+.fin-rh strong { text-align: right; }
+.fin-rh .is-minus { color: var(--richtung-schlecht); }
+.fin-rh-text { width: 300px; margin-top: 6px; white-space: normal; }
 
 /* Schalter der Hausregel bei Karten (nur mit der Regel kartenStrafen). */
 .fin-hausregel { flex: none; padding: 6px 14px; }
 .fin-hausregel:empty { display: none; }
+
+/* ---------- Hover-Karten mit Balken je Posten (Chris, 2.1.) ---------- */
+.fin-postk {
+  width: 400px;
+}
+.fin-postk-block + .fin-postk-block {
+  margin-top: 7px;
+}
+.fin-postk-titel,
+.fin-postk-fuss {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--bc-stumm);
+}
+.fin-postk-fuss {
+  margin-top: 7px;
+  padding-top: 5px;
+  border-top: 1px solid var(--bc-linie);
+  align-items: baseline;
+}
+.fin-postk strong {
+  letter-spacing: 0;
+  text-align: right;
+  font-size: 13.5px;
+}
+.fin-postk-zeile {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) 62px;
+  align-items: center;
+  column-gap: 8px;
+  min-height: 18px;
+}
+.fin-postk-zeile > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fin-postk-posten small {
+  display: block;
+  font-size: 11px;
+  color: var(--bc-stumm);
+}
+.fin-postk-balken {
+  display: block;
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(244, 230, 196, 0.08);
+  overflow: hidden;
+}
+.fin-postk-balken i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+}
+.fin-postk .is-ein {
+  color: var(--richtung-gut);
+}
+.fin-postk .is-aus {
+  color: var(--richtung-schlecht);
+}
+.fin-postk-balken i.is-ein {
+  background: var(--richtung-gut);
+}
+.fin-postk-balken i.is-aus {
+  background: var(--richtung-schlecht);
+}

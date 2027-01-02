@@ -22,6 +22,7 @@ import { marketingAktiv } from "@/lib/marketing/marketing-regel";
 import { buildMoraleLookupIndex } from "@/lib/morale/player-morale-service";
 import { getObjectiveCashByTeam } from "@/lib/board/objective-settlement-cash-source";
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { laufendeGuvPosten } from "@/lib/finance/guv-laufend";
 import { buildApronProjection } from "@/lib/finance/apron-projection";
 import { bauFolgenDerSaison } from "@/lib/finance/bau-folgekosten";
 import { getApronCashByTeam } from "@/lib/finance/apron-settlement-cash-source";
@@ -46,6 +47,8 @@ export type SeasonGuvResolveOptions = {
   salaryTotalByTeamId?: Map<string, number> | null;
   /** Der Posten „Vorstandsziele“ bleibt 0: für Aufrufer, die ihn ohnehin weglassen (er rechnet sonst alle Ziele der Liga durch). */
   ohneBoardziele?: boolean;
+  /** Ohne die laufenden Posten aus dem Kontoauszug (`guv-laufend.ts`). */
+  ohneLaufendePosten?: boolean;
   /** Nur diese Teams ausrechnen (Sponsor und Apron bleiben ligaweit). Jede Zeile ist dieselbe wie ohne die Einschränkung. */
   nurTeamIds?: ReadonlySet<string>;
 };
@@ -125,6 +128,10 @@ export function resolveSeasonGuvPartsByTeam(
       sponsorEventCash: sponsorEventCash.byTeamId.get(team.teamId) ?? 0,
       ereignisCash: ereignisKasse.get(team.teamId) ?? 0,
       sponsorEventCount: sponsorEventCash.anzahlByTeamId.get(team.teamId) ?? 0,
+      // Vorstandsziele (`ohneLaufendePosten`) werten weiter die bisherige GuV: die laufenden Posten sind eine Anzeige-Ergänzung, keine neue Spielregel.
+      laufendePosten: options?.ohneLaufendePosten
+        ? null
+        : laufendeGuvPosten(gameState, team.teamId, (gameState.seasonState.sponsorPayoutLogs ?? []).some((l) => l.teamId === team.teamId && l.seasonId === gameState.season.id && l.phase === "season_end")),
       facilityIncome: facilities.income + bau.income,
       marketingCash: marketingSaisonbetrag(gameState, team.teamId, moralIndex),
       ticketsCash: tickets.gesamt,

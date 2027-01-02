@@ -53,6 +53,12 @@ export const LAUFZEIT_FORDERUNG = {
   ABLEHNUNG_AB: 2,
   LAUFZEIT_MIN: 1,
   LAUFZEIT_MAX: 5,
+  /** Stempel `angebotsRegel`: Aufschlag je Saison über der WUNSCHLÄNGE, Talent, Charakter; Nachlass auf die Wunschlänge. */
+  LANG_JE_SAISON: 0.08,
+  LANG_TALENT: 0.1,
+  LANG_GIERIG_PLUS: 0.04,
+  LANG_LOYAL_MINUS: 0.03,
+  WUNSCH_NACHLASS: 0.05,
 } as const;
 
 /** Das Wunschprofil, aus dem das Fenster abgeleitet wird (Teilmenge von `PlayerContractPreference`). */
@@ -76,6 +82,8 @@ export type LaufzeitFenster = {
   alterPreis?: readonly number[];
   /** Stempel `alterLaufzeitRegel`: ein Star. Unter seiner Forderung unterschreibt er nur 1 bis 2 Saisons. */
   star?: boolean;
+  /** Stempel `angebotsRegel`: Aufschlag je Saison über dem Wunsch (statt je Saison über der Höchstlaufzeit), Wunsch −5 %. */
+  langJeSaison?: number;
   /** Stempel `starLohn`: ein selbstbewusstes Talent unterschreibt nie laenger als das, egal was es kostet. */
   nieUeber?: number;
 };
@@ -148,15 +156,17 @@ export function laufzeitFenster(profil: LaufzeitWunschprofil, festigkeit: number
 export function bewerteLaufzeit(fenster: LaufzeitFenster, laufzeit: number): LaufzeitBewertung {
   const l = begrenze(ganz(laufzeit, fenster.wunsch), LAUFZEIT_FORDERUNG.LAUFZEIT_MIN, LAUFZEIT_FORDERUNG.LAUFZEIT_MAX);
   const unter = Math.max(0, fenster.mindest - l);
-  const ueber = Math.max(0, l - fenster.hoechst);
+  const lang = fenster.langJeSaison;
+  const ueber = Math.max(0, l - (lang != null ? fenster.wunsch : fenster.hoechst));
   const proUnter = LAUFZEIT_FORDERUNG.UNTER_GRUND + LAUFZEIT_FORDERUNG.UNTER_FEST * fenster.festigkeit;
-  const proUeber = LAUFZEIT_FORDERUNG.UEBER_GRUND + LAUFZEIT_FORDERUNG.UEBER_FEST * fenster.festigkeit;
+  const proUeber = lang ?? LAUFZEIT_FORDERUNG.UEBER_GRUND + LAUFZEIT_FORDERUNG.UEBER_FEST * fenster.festigkeit;
   // TENDENZ: nie eine harte Ablehnung; jede Saison darunter zaehlt, der Aufschlag skaliert mit der Anziehung des Teams.
   const tendenz = fenster.tendenz ?? null;
   const abgelehnt = (fenster.nieUeber != null && l > fenster.nieUeber) || (tendenz ? false : unter >= LAUFZEIT_FORDERUNG.ABLEHNUNG_AB);
   const faktor = tendenz ? tendenz.aufschlagFaktor : 1;
   const aufschlagPct = (tendenz ? (unter > 0 ? unter * proUnter : ueber * proUeber) * faktor : unter > 0 ? proUnter : ueber * proUeber);
-  return { ...fenster, laufzeit: l, unter, ueber, aufschlagPct: Math.round(aufschlagPct * 10000) / 10000, abgelehnt, alterFaktor: fenster.alterPreis?.[l - 1] ?? 1 };
+  const wunschNachlass = lang != null && unter === 0 && l === fenster.wunsch ? LAUFZEIT_FORDERUNG.WUNSCH_NACHLASS : 0;
+  return { ...fenster, laufzeit: l, unter, ueber, aufschlagPct: Math.round((aufschlagPct - wunschNachlass) * 10000) / 10000, abgelehnt, alterFaktor: fenster.alterPreis?.[l - 1] ?? 1 };
 }
 
 /** Gehaltsfaktor der Forderung ((1 + Aufschlag) x Alters-Faktor). Bei Ablehnung ebenfalls der Faktor einer Saison darunter (die Zahl steht nur zur Anzeige). */
@@ -205,7 +215,7 @@ export function naechsteAnnehmbareLaufzeit(
 
 /** Satz fuer die Anzeige („will mindestens 3 Saisons oder geht“). */
 export function laufzeitForderungSatz(
-  b: Pick<LaufzeitBewertung, "mindest" | "wunsch" | "hoechst" | "abgelehnt" | "unter" | "ueber" | "aufschlagPct" | "tendenz" | "nieUeber"> & { alterFaktor?: number },
+  b: Pick<LaufzeitBewertung, "mindest" | "wunsch" | "hoechst" | "abgelehnt" | "unter" | "ueber" | "aufschlagPct" | "tendenz" | "nieUeber"> & { alterFaktor?: number; langJeSaison?: number },
   /** Mit Spielstand steht hinter jeder Länge das Vertragsende. */
   gameState?: Pick<GameState, "season" | "gamePhase"> | null,
 ): string {
@@ -225,6 +235,8 @@ export function laufzeitForderungSatz(
         : `Unter der Mindestlaufzeit (${s(b.mindest)}): +${Math.round(b.aufschlagPct * 100)} % auf die Forderung.`,
     );
   }
+  if (b.ueber > 0 && b.langJeSaison != null) return mit(`Länger als gewünscht (Wunsch ${s(b.wunsch)}): +${Math.round(b.aufschlagPct * 100)} % auf die Forderung.`);
+  if (b.aufschlagPct < 0) return mit(`Genau die Wunschlänge: ${Math.round(b.aufschlagPct * 100)} % auf die Forderung.`);
   if (b.ueber > 0) return mit(`Länger als gewünscht (höchstens ${s(b.hoechst)}): +${Math.round(b.aufschlagPct * 100)} % auf die Forderung.`);
   return mit(gameState ? `Im Fenster ${b.mindest} bis ${s(b.hoechst)}, am liebsten ${s(b.wunsch)}.` : `Im Fenster ${b.mindest}–${b.hoechst} Saisons (Wunsch ${b.wunsch}).`);
 }

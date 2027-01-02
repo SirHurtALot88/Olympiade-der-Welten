@@ -19,6 +19,7 @@ import { SkalaSchild, WertBalken } from "@/components/foundation/broadcast/WertK
 import { ABDECKUNG_GRENZEN_7, stufeFuer, stufenKlasse } from "@/lib/foundation/stufen-farbe";
 import { gehaltSpanneText } from "@/app/foundation/transfermarkt-modern/tm-format";
 import VertragsEnde from "@/app/foundation/shared/VertragsEnde";
+import { TeamLink } from "@/components/foundation/broadcast";
 
 const dName = (id: string) => (officialDisciplineWeightLabels as Record<string, string>)[id] ?? id;
 
@@ -334,8 +335,8 @@ function LigaUebersicht({ k, d }: { k: DraftKontext; d: ErgebnisDaten }) {
           return (
             <span className="nm">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              {w ? <img className="wp" src={w} alt="" /> : <span className="wp" />}
-              <b>{t.name}</b>
+              {w ? <TeamLink id={t.teamId} als="span" className="durch-link"><img className="wp" src={w} alt="" /></TeamLink> : <span className="wp" />}
+              <b><TeamLink id={t.teamId} als="span">{t.name}</TeamLink></b>
               {t.liga ? <span className={`lg${t.liga === 1 ? " e" : ""}`}>L{t.liga}</span> : null}
             </span>
           );

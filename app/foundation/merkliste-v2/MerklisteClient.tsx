@@ -1,5 +1,6 @@
 "use client";
 
+import { TeamLink } from "@/components/foundation/broadcast";
 import { SeitenInfo } from "@/components/foundation/info-fenster/SeitenInfo";
 import { formatNlNumber } from "@/components/foundation/new-look";
 import type { MerklistenAnsicht } from "@/lib/merkliste/merkliste-ansicht";
@@ -138,7 +139,7 @@ export default function MerklisteClient({
                     <td>{zeile.className ?? "—"}</td>
                     {/* Vertragslos ist kein Fehler, sondern ein Zustand — deshalb ein eigenes Wort
                         und nicht derselbe Gedankenstrich wie bei einer fehlenden Angabe. */}
-                    <td>{zeile.teamName ?? (zeile.fehlt ? "—" : "ohne Team")}</td>
+                    <td>{zeile.teamName ? <TeamLink id={zeile.teamId} als="span">{zeile.teamName}</TeamLink> : zeile.fehlt ? "—" : "ohne Team"}</td>
                     <td onClick={(event) => event.stopPropagation()}>
                       <EntfernenStern
                         label={`${zeile.name} von der Merkliste nehmen`}

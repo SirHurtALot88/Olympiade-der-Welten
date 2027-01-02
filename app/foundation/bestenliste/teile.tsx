@@ -13,6 +13,7 @@ import { HoverKarte } from "@/components/foundation/broadcast/HoverKarte";
 import type { BlAchse } from "@/lib/foundation/bestenlisten/saisons";
 import type { BlSpieler } from "@/lib/foundation/bestenlisten/spieler-modell";
 import type { BlTeam } from "@/lib/foundation/bestenlisten/team-modell";
+import { SpielerLink, TeamLink } from "@/components/foundation/broadcast";
 
 export const ACHSE_FARBE: Record<BlAchse, string> = { pow: "var(--bereich-pow)", spe: "var(--bereich-spe)", men: "var(--bereich-men)", soc: "var(--bereich-soc)" };
 
@@ -127,6 +128,23 @@ export function DisziplinBild({ id, name }: { id: string; name: string }) {
 export function Wappen({ team, className = "bl-wp" }: { team: Pick<BlTeam, "logoSrc" | "initials" | "name"> | undefined; className?: string }) {
   if (!team) return null;
   return <OptimizedMediaImage src={team.logoSrc} alt={team.name} className={className} loading="eager" fallback={<span className={`${className} bl-ph`}>{team.initials}</span>} />;
+}
+
+/** Wappen bzw. Porträt als Link; `bl-bl` hält das Bild an seinem Platz in der Zeile. */
+export function WappenLink({ team, teamId, className }: { team: Parameters<typeof Wappen>[0]["team"]; teamId: string | null | undefined; className?: string }) {
+  if (!team) return null;
+  return (
+    <TeamLink id={teamId} className="bl-bl">
+      <Wappen team={team} className={className} />
+    </TeamLink>
+  );
+}
+export function PortraitLink({ s, playerId }: { s: Parameters<typeof Portrait>[0]["s"]; playerId: string | null | undefined }) {
+  return (
+    <SpielerLink id={playerId} className="bl-bl">
+      <Portrait s={s} />
+    </SpielerLink>
+  );
 }
 
 /** Name, Klasse und Schild (früheres Leben, Ausland …). */

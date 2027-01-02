@@ -14,7 +14,7 @@ import { findeMitIndex } from "@/lib/foundation/finde-mit-index";
 import { gemerktJe } from "@/lib/foundation/rechen-merker";
 import { auslandsVerletzungAm } from "@/lib/schatten/schatten-verletzungen";
 import { parseSeasonNumber } from "@/lib/season/season-economy-factors";
-import { applyRecoveryFacilityModifiers, getRecoveryInjuryReductionPct, getTeamFacilityState } from "@/lib/facilities/facility-effects";
+import { applyRecoveryFacilityModifiers, getFacilityLevel, getRecoveryInjuryReductionPct, getTeamFacilityState } from "@/lib/facilities/facility-effects";
 import {
   appendPlayerInjuryHistory,
   injuryEventToPlayerHistoryRecord,
@@ -59,7 +59,8 @@ import { rehaMinderungWirktFuer } from "@/lib/resolve/reha-verletzung";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import { ARTEN } from "@/lib/verletzung/verletzungs-arten";
 import { SCHWERE_NAME } from "@/lib/verletzung/verletzungs-tabelle";
-import { halbiertAmSpieltag, spieltageText } from "@/lib/verletzung/verletzungs-anzeige";
+import { halbiertAmSpieltag } from "@/lib/verletzung/verletzungs-anzeige";
+import { restSpanne, spanneText, SPANNE_GENAU_BIS } from "@/lib/verletzung/verletzungs-spanne";
 import { ausdauerDiagnose, ausdauerMoment, wuerfleEinsatzVerletzung, type EinsatzWurfErgebnis } from "@/lib/verletzung/verletzungs-wurf";
 import { verletzungsMomentAktivFuer } from "@/lib/resolve/verletzungs-moment";
 import { tdmFormatIdFuer } from "@/lib/resolve/tdm-format";
@@ -1811,7 +1812,21 @@ function buildInjuryEventId(input: {
   return `injury-event__${input.saveId}__${input.seasonId}__${input.matchdayId}__${input.teamId}__${input.playerId}`;
 }
 
+function rehaStufeFeld(gameState: GameState, teamId: string, dauer: number): { rehaStufe?: number } {
+  if (dauer <= SPANNE_GENAU_BIS) return {};
+  const stufe = getFacilityLevel(getTeamFacilityState(gameState, teamId), "recovery_center");
+  return stufe > 0 ? { rehaStufe: stufe } : {};
+}
+
 function buildInjuryHighlight(event: InjuryEventRecord, playerName: string, matchdayResultId: string) {
+  const dauerText = spanneText(
+    restSpanne({
+      dauer: event.unavailableForMatchdays ?? 1,
+      vergangen: 0,
+      schluessel: `${event.seasonId}::${event.playerId}::${event.matchdayId}`,
+      rehaStufe: event.rehaStufe,
+    }),
+  );
   return {
     id: `discipline-highlight__${matchdayResultId}__injury_event__${event.teamId}__${event.playerId}`,
     matchdayResultId,
@@ -1824,9 +1839,9 @@ function buildInjuryHighlight(event: InjuryEventRecord, playerName: string, matc
     shortSummary:
       event.result === "injured"
         ? event.ursache === "einsatz" && event.art && event.schwere
-          ? `${playerName} verletzt sich: ${event.diagnose ?? ARTEN[event.art as keyof typeof ARTEN]?.name ?? event.art}, ${SCHWERE_NAME[event.schwere]}, ${spieltageText(event.unavailableForMatchdays ?? 1)} Ausfall.`
+          ? `${playerName} verletzt sich: ${event.diagnose ?? ARTEN[event.art as keyof typeof ARTEN]?.name ?? event.art}, ${SCHWERE_NAME[event.schwere]}, ${dauerText} Ausfall.`
           : event.ursache === "training"
-            ? `${playerName} verletzt sich beim harten Training: ${event.diagnose}, ${spieltageText(event.unavailableForMatchdays ?? 1)} Ausfall.`
+            ? `${playerName} verletzt sich beim harten Training: ${event.diagnose}, ${dauerText} Ausfall.`
           : event.diagnose
             ? `${playerName} verletzt sich nach Überlastung: ${event.diagnose}.`
             : `${playerName} verletzt sich nach Überlastung.`
@@ -2331,6 +2346,7 @@ export function applyFatigueAndInjuryAfterMatchday(input: {
       roll: roll.roll,
       result: verletzt ? "injured" : "healthy",
       unavailableForMatchdays: dauer,
+      ...(verletzt ? rehaStufeFeld(gameState, use.teamId, dauer) : {}),
       unavailableUntil: verletzt ? ende.bis : null,
       normalRecovery: recovery.normalRecovery,
       injuryRecovery: verletzt ? recovery.injuryRecovery : null,
@@ -2399,6 +2415,7 @@ export function applyFatigueAndInjuryAfterMatchday(input: {
         diagnose: fall.diagnose,
         ohneAbzug: true,
         unavailableForMatchdays: dauerFall,
+        ...rehaStufeFeld(gameState, roster.teamId, dauerFall),
         unavailableUntil: ende.bis,
         ...(ende.ueberhang > 0 ? { ueberhangSpieltage: ende.ueberhang } : {}),
         normalRecovery: recovery.normalRecovery,

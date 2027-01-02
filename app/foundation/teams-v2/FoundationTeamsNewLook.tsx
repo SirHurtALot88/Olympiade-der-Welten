@@ -1419,7 +1419,6 @@ export default function FoundationTeamsNewLook({
             <tr>
               <th className="nl-teams-th-player">Spieler</th>
               <th>OVR</th>
-              <th>MVS</th>
               <th>PPs</th>
               <th title="Marktwert">MW</th>
               <th>Gehalt</th>
@@ -1488,7 +1487,6 @@ export default function FoundationTeamsNewLook({
                     </button>
                   </td>
                   <td>{formatNlNumber(row.playerOvr, 0)}</td>
-                  <td>{formatNlNumber(row.playerMvs, 1)}</td>
                   <td>{formatNlNumber(row.playerPps, 1)}</td>
                   <td>
                     <span className="nl-teams-money-stack">
@@ -1608,7 +1606,7 @@ export default function FoundationTeamsNewLook({
         </table>
       </div>
       <p className="nl-teams-table-legend">
-        <strong>OVR</strong> Gesamtstärke · <strong>MVS</strong> Marktwert-Score · <strong>PPs</strong>{" "}
+        <strong>OVR</strong> Gesamtstärke · <strong>PPs</strong>{" "}
         Performance-Punkte · <strong>MW</strong> Marktwert · Vertrag = Restlaufzeit. Tiefe Vertragswerkzeuge
         (Buyout, Netto bei Verkauf, Board-Vorschlag) liegen im Reiter „Verträge".
       </p>

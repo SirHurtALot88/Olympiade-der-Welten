@@ -75731,7 +75731,7 @@ function hypot(...werte) {
     if(f.art==="ruf")return 2;
     if(/STACHELN|REINGETRETEN|BEUTE|K\.O\.|bleibt/.test(f.text))return 5;
     if(/fängt|dagegen|ausgewichen/.test(f.text))return 4;
-    if(/STOSS|Gezerre|FINISHER/.test(f.text))return 3;
+    if(/STOSS|Gezerre|FINISHER|reicht/.test(f.text))return 3;
     return f.text[0]==="−"?1:0;
   }
   function mdiTextWahl(z,now){
@@ -84893,7 +84893,7 @@ function hypot(...werte) {
   // Chris, 15.12.: "Genauso wie Schiedsrichter, wie agieren die Schiedsrichter, was passiert, etc. Das muss alles rein." und: ein Schiri darf nicht dauernd mit gezueckter Karte
   // herumlaufen, die Karte steckt am Hosenbund und kommt nur beim Urteil (Figuren Okto Binde und Brando Bizeps, PR #2350). Kern: lib/resolve/schiri-kern.ts (Regeln, Charaktere),
   // Stempel lib/resolve/schiri-regel.ts (`seasonState.schiriRegel`, Server-Standard AUS, Schalter OLY_SCHIRI=an). Doku docs/design/schiri-zeitfahren-15-12.md.
-  // GATE: nur mit `zfSchiriAn()` = Kontakt-System an (zfKoAn) UND Umschlag `formatByDisciplineId.schiri==="neu"` (oder Messhebel schiriQa). Ohne Gate ist jede Funktion hier ein Nichts: kein rr(),
+  // GATE: nur mit `zfSchiriAn()` = Kontakt-System an (zfKoAn) UND Umschlag `formatByDisciplineId.schiri` = "neu" (Einzel-Umschlag) bzw. "an" (Umschlag "alle") (oder Messhebel schiriQa). Ohne Gate ist jede Funktion hier ein Nichts: kein rr(),
   // kein Zuschlag, kein Bild; die Wertung bleibt bit-gleich. Zustaende nur in WeakMaps und in `zfSchiriRn` (je Rennen), nichts an Laeufer-Objekten (Fingerabdruck); kein Math.random().
   // WAS ES TUT: Der Schiri laeuft am Wegrand mit dem Feld (Mitte der Fahrenden). Jeder Kontakt, den das Kontakt-System schon aus echter Naehe rechnet (Rausschub, Lava-Sturz, misslungener Angriff;
   // 64-06 zfKoBegegnung), geht als Ereignis an den Kern. Der Kern entscheidet: sauber, nicht gesehen, Verwarnung, Zeitstrafe, Platzverweis. Wie gut er sieht, haengt an seinem Abstand zum Geschehen.
@@ -84992,7 +84992,9 @@ function hypot(...werte) {
   function zfSchiriAn(){
     if(!zfKoAn)return false;
     if(ZF_SCHIRI_QA!=null)return ZF_SCHIRI_QA!==false&&!(typeof ZF_SCHIRI_QA==="object"&&ZF_SCHIRI_QA.aus);
-    return !!(echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.schiri==="neu");
+    // "an" ist derselbe Stempel im Umschlag "alle" (das TDM schreibt dort dasselbe Feld): ohne ihn pfiff in der Arena niemand, in der Buchung schon (02.01., docs/regeln/gezeigt-gebucht.md).
+    const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.schiri;
+    return f==="neu"||f==="an";
   }
   const zfSchiriZeigt=()=>!stumm&&zfSchiriAn();
   // Zeitaufschlag (Sim-Sekunden) auf die Etappenzeit; 0 ohne Schiri (bahnZeit in 52-02 addiert ihn)
@@ -120904,7 +120906,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
           const ta=t0+dauer*(i++)/n;
           schlagT.set(e.wer,ta+0.08);
           k[e.wer].lunge={ziel:e.ziel, t:ta, d:Math.min(lang?0.45:0.2,dauer*0.9)};
-          if(e.typ==="daneben"||e.typ==="leer")effekt({art:"text", side:e.ziel, t:ta+0.08, text:e.typ==="leer"?"ins Leere":"daneben", farbe:"#d8dde6"});
+          if(e.typ==="daneben"||e.typ==="leer")effekt({art:"text", side:e.ziel, t:ta+0.08, text:e.typ==="leer"?"ins Leere":e.bedraengt?"bedrängt, daneben":"daneben", farbe:"#d8dde6"});
           else if(e.typ==="finisher")effekt({art:"text", side:e.ziel, t:ta+0.08, text:"FINISHER", farbe:"#ffd36b", gross:true});
           else{
             effekt({art:"hieb", von:e.wer, side:e.ziel, t:ta+0.08, farbe:FARBE_HELL[e.wer], schwach:e.typ==="schwachstelle"});
@@ -120934,6 +120936,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
             halteMf+=0.7/tempo();
             blutMelden({typ:"treffer", wer:e.ausgang==="drin"?e.wer:e.ziel, ziel:e.ausgang==="drin"?e.ziel:e.wer, wucht:e.wucht},t1+0.3,false);
           }else effekt({art:"text", side:e.ziel, t:t1, farbe:"#b6f0a0", gross:true, text:e.ausgang==="rand"?nB+" fängt sich!":e.ausgang==="gewarnt"?"ausgewichen!":nB+" hält dagegen!"});
+        }else if(e.typ==="gegenangriff"){ effekt({art:"text", side:e.wer, t:t0+dauer*0.5, text:"Jetzt reicht's!", farbe:"#ffd36b", gross:true});
         }else if(e.typ==="deckt"){
           effekt({art:"ruf", side:e.wer, t:t0+dauer*0.3, lang:true, text:k[e.wer].n.split(" ")[0]+" deckt "+k[e.ziel].n.split(" ")[0]+"!", farbe:"#9fe0ff"});
         }else if(e.typ==="beute-da"){
@@ -126769,6 +126772,67 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     F.beute=null;
   }
   // ===================================================================================
+  // MINI-DM: WER BESCHOSSEN WIRD, WEHRT SICH (02.01.) -- Chris: ein schwaecherer Fernkaempfer haelt sich raus, ballert nur von hinten und sammelt Punkte.
+  //
+  // Nur mit Stempel `seasonState.minidmSchuetzen` (lib/resolve/minidm-schuetzen.ts; Umschlag `formatByDisciplineId.minidmSchuetzen="an"` bzw. Event-Option;
+  // Messhebel `window.__arena.miniDmSchuetzen("an"|"alt"|null)`) UND nur mit Kampf-Rollen (82-06). Ohne sie rechnet jeder Takt wie vorher.
+  //
+  //   GENUG     Nach `schwelle` Treffern desselben Schuetzen geht der Getroffene `dauer` Takte lang auf ihn los (er laeuft hin, Reichweite wie immer).
+  //   FREI      Wer keinen Gegner in Schlagweite hat, sucht sich Schuetzen, die niemand bedraengt.
+  //   BEDRAENGT Ein Schuetze mit einem Nahkaempfer in Schlagweite trifft schlechter.
+  //   ANTEIL    K.o.- und Finisher-Punkte gehen nach Anteil am Schaden an alle, die ihn gemacht haben; Schaden zaehlt nur bis zum vorhandenen Stand.
+  // Alle Rechnung nur in Maps des Kampfes, kein neues Feld am Kaempfer-Objekt, keine neuen Wuerfe.
+  // ===================================================================================
+  const MDS=Object.freeze({schwelle:2, dauer:4, frei:0.15, bedraengt:0.15});
+  let MDS_EXPLIZIT=null, MDS_LAUF=null;
+  function mdsAktiv(){
+    if(MDS_EXPLIZIT!=null)return MDS_EXPLIZIT==="an";
+    if(MDS_LAUF!=null)return MDS_LAUF==="an";
+    const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.minidmSchuetzen;
+    return f==="an";
+  }
+  function mdsStart(){ return {zaehler:new Map(), groll:new Map(), anteil:new Map()}; }
+  // Das Ziel des Grolls, solange er laeuft und der Schuetze noch erlaubt ist (nicht ausgeschieden, nicht verbuendet).
+  function mdsGroll(S,A,feinde,t){
+    const g=S.groll.get(A);
+    return g&&t<=g.bis&&feinde.includes(g.gegen)?g.gegen:null;
+  }
+  // Ein Treffer eines Schuetzen: beim `schwelle`-ten hat der Getroffene genug.
+  function mdsTreffer(S,A,Z,t,ereignisse){
+    if(krVorn(A)||Z.raus)return;
+    const g=S.groll.get(Z); if(g&&t<g.bis&&!g.gegen.raus)return;
+    const m=S.zaehler.get(Z)||new Map(), n=(m.get(A)||0)+1; S.zaehler.set(Z,m);
+    if(n<MDS.schwelle){ m.set(A,n); return; }
+    m.set(A,0); S.groll.set(Z,{gegen:A, bis:t+MDS.dauer});
+    ereignisse.push({typ:"gegenangriff", wer:Z.side, ziel:A.side});
+  }
+  // Schuetzen, an denen kein Nahkaempfer dran ist, sind ein lohnendes Ziel fuer jeden, der selbst niemanden vor sich hat.
+  const mdsAmMann=(a,b)=>krDist(a,b)<=KR_MD.treffer;
+  function mdsZusatz(A,alle,basis){
+    const frei=krVorn(A)&&!alle.some(k=>k!==A&&!k.raus&&krVorn(k)&&mdsAmMann(A,k));
+    return (B,d)=>{
+      let w=basis(B,d);
+      if(frei&&!krVorn(B)&&!alle.some(k=>k!==A&&k!==B&&!k.raus&&krVorn(k)&&(mdsAmMann(B,k)||k.kzwZiel===B.kzwI)))w+=MDS.frei;
+      return w;
+    };
+  }
+  function mdsBedraengt(A,alle){ return !krVorn(A)&&alle.some(k=>k!==A&&!k.raus&&krVorn(k)&&mdsAmMann(A,k)); }
+  // Schaden merken (nur bis zum vorhandenen Stand); gibt den gutzuschreibenden Teil zurueck.
+  function mdsSchaden(S,A,Z,dmg){
+    const g=Math.max(0,Math.min(dmg,Z.stand));
+    const m=S.anteil.get(Z)||new Map(); m.set(A,(m.get(A)||0)+g); S.anteil.set(Z,m);
+    return g;
+  }
+  // `bonus` nach Anteil am Schaden auf alle verteilen, die `Z` beschaedigt haben. Gibt den mit dem groessten Anteil zurueck (sonst `ersatz`).
+  function mdsTeile(S,Z,ersatz,bonus,alle,beute){
+    const m=S.anteil.get(Z), teile=m?alle.filter(k=>k!==Z&&m.get(k)>0):[];
+    const summe=teile.reduce((s,k)=>s+m.get(k),0);
+    if(!(summe>0)){ ersatz.wert+=bonus; beute(ersatz,bonus); return ersatz; }
+    let bester=teile[0];
+    for(const k of teile){ const a=bonus*m.get(k)/summe; k.wert+=a; beute(k,a); if(m.get(k)>m.get(bester))bester=k; }
+    return bester;
+  }
+  // ===================================================================================
   // BATTLEFIELD-BUND (23.12.) -- Einnahme durch Ueberzahl, Buendnisse auf Zeit und Verrat.
   //
   // Zwei Ursachen fuer Spiele mit zwei oder mehr Teams ohne Punkte: an einem Ort mit zwei Teams wurde nur gekaempft und nie
@@ -129483,6 +129547,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const stehend=()=>kaempfer.filter(k=>!k.raus);
     // FALLEN UND BEUTE (28.12., 82-08): nur mit Stempel und Kampf-Rollen.
     const F=rollenAn&&mdfAktiv()?mdfStart(P.takte,wurf):null;
+    // BESCHOSSENE UND FREIE GEHEN AUF SCHUETZEN LOS (02.01., 82-16): nur mit Stempel und Kampf-Rollen.
+    const S2=rollenAn&&mdsAktiv()?mdsStart():null;
     for(let t=1;t<=P.takte;t++){
       const ereignisse=[];
       const vorn=stehend();
@@ -129523,12 +129589,14 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         else{
           const feinde=vorn.filter(k=>k!==A&&k.side!==partner);
           if(!feinde.length)continue;
-          if(neu){
+          const groll=S2?mdsGroll(S2,A,feinde,t):null;
+          if(groll)ziel=groll;
+          else if(neu){
             // Vergeltung bleibt (wer zuletzt getroffen hat, wird mit P.vergeltung zurueckgenommen -- wenn er in der Naehe steht),
             // sonst die Abwaegung (Schwachstelle nur auf wirklich Angeschlagene).
             const rache=A.letzterAngreifer!=null&&feinde.includes(kaempfer[A.letzterAngreifer])?kaempfer[A.letzterAngreifer]:null;
             if(rache&&kzwDist(A,rache)<=KZW["mini-dm"].naehe*0.6&&wurf(A.side,t,Z.vergeltung)<P.vergeltung)ziel=rache;
-            else{ ({ziel,schwach}=kzwWahl("mini-dm",A,feinde,kaempfer,t,wurf,A.schwach,rollenAn?krZusatz(A):null)); if(schwach)A.st.schwachstellen++; }
+            else{ ({ziel,schwach}=kzwWahl("mini-dm",A,feinde,kaempfer,t,wurf,A.schwach,rollenAn?(S2?mdsZusatz(A,kaempfer,krZusatz(A)):krZusatz(A)):null)); if(schwach)A.st.schwachstellen++; }
           }else if(wurf(A.side,t,Z.schwachstelle)<A.schwach){
             ziel=feinde.slice().sort((x,y)=>x.stand/x.stand0-y.stand/y.stand0||x.stand-y.stand||x.side-y.side)[0];
             schwach=true; A.st.schwachstellen++;
@@ -129544,7 +129612,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       // BEUTE: wer die Kiste holt, schlaegt in diesem Takt nicht.
       const schadenJe=new Map();
       const schade=(A,ziel,dmg)=>{
-        ziel.stand-=dmg; A.wert+=dmg; A.st.wucht+=dmg; ziel.letzterAngreifer=A.side;
+        const g=S2?mdsSchaden(S2,A,ziel,dmg):dmg;
+        ziel.stand-=dmg; A.wert+=g; A.st.wucht+=g; ziel.letzterAngreifer=A.side;
         const m=schadenJe.get(ziel)||new Map(); m.set(A,(m.get(A)||0)+dmg); schadenJe.set(ziel,m);
       };
       const gestossen=new Map(), stoesse=[];
@@ -129588,7 +129657,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         const p=Math.max(0.05,Math.min(0.98,A.treffer
           +(x.zange?P.buendnis.zange*mdffaGeistFaktor(A):0)
           -(gedeckt?P.buendnis.deckung*mdffaGeistFaktor(ziel):0)));
-        if(wurf(A.side,t,Z.treffer)>=p){ ereignisse.push({typ:"daneben",wer:A.side,ziel:ziel.side}); continue; }
+        // BEDRAENGT (82-16): ein Schuetze mit einem Nahkaempfer im Nacken schiesst schlechter.
+        const eng=!!S2&&mdsBedraengt(A,kaempfer);
+        if(wurf(A.side,t,Z.treffer)>=(eng?Math.max(0.05,p-MDS.bedraengt):p)){ ereignisse.push({typ:"daneben",wer:A.side,ziel:ziel.side,...(eng?{bedraengt:true}:{})}); continue; }
         A.st.treffer++;
         ziel.letzterAngreifer=A.side;
         if(ziel.angeschlagen&&!aufgegebenVon.has(ziel)){
@@ -129607,10 +129678,12 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
           ereignisse.push({typ:"uebersteht",wer:ziel.side,von:A.side});
         }
         const dmg=A.wucht*wuchtFaktor(A)*(x.schwach?1+P.schwachstelle.bonus:1);
-        ziel.stand-=dmg; A.wert+=dmg; A.st.wucht+=dmg;
+        const g=S2?mdsSchaden(S2,A,ziel,dmg):dmg;
+        ziel.stand-=dmg; A.wert+=g; A.st.wucht+=g;
         const m=schadenJe.get(ziel)||new Map(); m.set(A,(m.get(A)||0)+dmg); schadenJe.set(ziel,m);
         ereignisse.push({typ:x.schwach?"schwachstelle":x.zange?"zange":"treffer",wer:A.side,ziel:ziel.side,wucht:+dmg.toFixed(1)});
         sozRuf("angriff",A,ziel,ereignisse);
+        if(S2)mdsTreffer(S2,A,ziel,t,ereignisse);
       }
       // Die Stoesse wirken nach allen Schlaegen (Bild = Wertung: kein Schlag auf einen, der schon in der Platte liegt).
       ereignisse.push(...stoesse);
@@ -129656,14 +129729,18 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         if(aufgegebenVon.has(k)){
           const A=aufgegebenVon.get(k);
           k.raus=true; k.rausTakt=t; k.rausArt="finisher";
-          A.wert+=P.wertung.finish; A.st.finishes++; beute(A,P.wertung.finish);
+          A.st.finishes++;
+          if(S2)mdsTeile(S2,k,A,P.wertung.finish,kaempfer,beute);
+          else{ A.wert+=P.wertung.finish; beute(A,P.wertung.finish); }
         }else if(k.stand<=0){
           k.raus=true; k.rausTakt=t; k.rausArt="schaden";
           const m=schadenJe.get(k);
           if(m){
             let bester=null,bw=-1;
             for(const [A,w] of m)if(w>bw||(w===bw&&A.side<bester.side)){bester=A;bw=w;}
-            bester.wert+=P.wertung.schaden; bester.st.kos++; beute(bester,P.wertung.schaden);
+            if(S2)bester=mdsTeile(S2,k,bester,P.wertung.schaden,kaempfer,beute);
+            else{ bester.wert+=P.wertung.schaden; beute(bester,P.wertung.schaden); }
+            bester.st.kos++;
             ereignisse.push({typ:"ko",wer:bester.side,ziel:k.side});
           }else{
             k.rausArt="ring";
@@ -129719,6 +129796,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
           :e.ausgang==="selbst"?name(e.wer)+" verschätzt sich und tritt selbst in die Stacheln."
           :e.ausgang==="gewarnt"?name(e.retter)+" warnt: "+name(e.ziel)+" weicht der Platte aus."
           :e.ausgang==="rand"?name(e.ziel)+" fängt sich am Rand der Platte.":name(e.ziel)+" hält gegen den Stoß von "+name(e.wer)+"."}); break;
+        case "gegenangriff": z.push({typ:e.typ, text:name(e.wer)+" hat genug und geht auf "+name(e.ziel)+" los."}); break;
         case "deckt": z.push({typ:e.typ, text:name(e.wer)+" stellt sich vor "+name(e.ziel)+"."}); break;
         case "beute-da": z.push({typ:e.typ, text:"Eine Beutekiste fällt in die Grube."}); break;
         case "zerren": z.push({typ:e.typ, text:name(e.wer)+" reißt "+name(e.ziel)+" die Kiste aus den Händen."}); break;
@@ -129957,9 +130035,10 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const opt=optionen||{};
     if(opt.formSaat!=null)mdffaFormkartenFuer(vierTeams,normalisiereSaat(opt.formSaat));
     // GESPIELTE FORMKARTE (18.11.): die `form` aus `platzJeTeam` fuer die Dauer des Events, s. FORM_POD.
-    const formPodVorher=FORM_POD, mdffaBasis=MDFFA, krVorher=KR_LAUF, mdfVorher=MDF_LAUF;
+    const formPodVorher=FORM_POD, mdffaBasis=MDFFA, krVorher=KR_LAUF, mdfVorher=MDF_LAUF, mdsVorher=MDS_LAUF;
     if(opt.kampfRollen!=null)KR_LAUF=opt.kampfRollen;   // KAMPF-ROLLEN: vom Runner aus dem Saison-Stempel
     if(opt.minidmFallen!=null)MDF_LAUF=opt.minidmFallen;
+    if(opt.minidmSchuetzen!=null)MDS_LAUF=opt.minidmSchuetzen;
     FORM_POD=mdffaFormAusPlatz(platzJeTeam)||formPodVorher;
     try{ try{
     const {rollen,rollenDefs}=mdffaRollenFuerK(opt.k);
@@ -130035,7 +130114,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       }))
     };
     } finally { FORM_POD=formPodVorher; MDFFA=mdffaBasis; }
-    } finally { KR_LAUF=krVorher; MDF_LAUF=mdfVorher; }
+    } finally { KR_LAUF=krVorher; MDF_LAUF=mdfVorher; MDS_LAUF=mdsVorher; }
   }
 
   // DAS FINALE (01.12., Dauer-Regel "neu2"). Die besten zwei Teams nach den Rollenrunden schicken je EINEN Kaempfer: den mit der hoechsten Mini-DM-Eignung unter
@@ -131036,6 +131115,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // dieselben Funktionen (Waechter tests/arena-sonden-schluessel.test.ts).
   function sondenMiniDm(){ return {
     // <hash-aus> ISO-ANSICHT (22.12., 61-23): nur Sichtproben, "iso" | "alt" | null (= Adresse). Reine Anzeige.
+    miniDmSchuetzen:(w)=>{ MDS_EXPLIZIT=(w==="an"||w==="alt")?w:null; return mdsAktiv(); },
     miniDmFallen:(w)=>{ MDF_EXPLIZIT=(w==="an"||w==="alt")?w:null; return mdfAktiv(); },
     miniDmAnsicht:(w)=>{ mdiQa=(w==="iso"||w==="alt")?w:null; return mdiWahl(); },
     // </hash-aus>

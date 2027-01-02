@@ -26,6 +26,7 @@ import { readFoundationRoomContextFromLocation, withRoomContextBody } from "@/li
 import { merkeAbschlussWunsch } from "@/lib/foundation/postfach-wunsch";
 
 import "./zu-haben.css";
+import { SpielerLink, TeamLink } from "@/components/foundation/broadcast";
 
 type Stand = ReturnType<typeof useZuHaben>;
 
@@ -63,10 +64,10 @@ export function ZuHabenListe({ props, stand }: { props: WochenSeitenProps; stand
           {stand.eintraege.map((e) => (
             <li key={e.item.playerId}>
               <button type="button" aria-pressed={stand.offen?.item.playerId === e.item.playerId} onClick={() => stand.oeffnen(e.item.playerId)}>
-                <OptimizedMediaImage className="zh-bild" src={bild(props, e)} alt="" fallbackLabel="?" loading="eager" />
+                <SpielerLink id={e.item.playerId} als="span" className="durch-link"><OptimizedMediaImage className="zh-bild" src={bild(props, e)} alt="" fallbackLabel="?" loading="eager" /></SpielerLink>
                 <span>
-                  <b>{e.item.name}</b>
-                  <small>{e.klub}</small>
+                  <b><SpielerLink id={e.item.playerId} als="span">{e.item.name}</SpielerLink></b>
+                  <small><TeamLink id={e.klubId} als="span">{e.klub}</TeamLink></small>
                   <em>{e.angebot ? (e.angebot.status === "angenommen" ? (wartetAufGespraech(props.gameState, e.angebot.id) ? "Gespräch ist offen" : wartetAufBestaetigung(props.gameState, e.angebot.id, props.teamId) ? "bitte bestätigen" : "ihr seid euch einig") : "du bietest") : e.grundKurz}</em>
                 </span>
                 <strong className={e.wahl.bezahlbar ? "is-geht" : undefined}>{c(zuHabenPreis(e))}</strong>
@@ -157,7 +158,7 @@ export function ZuHabenKarte({ props, stand, eintrag, zurueck, onGespraech }: { 
     <section className="dwo-t zh-karte" data-testid="zu-haben-karte">
       <header>
         <h2>
-          {item.name} {weg ? "ist schon weg" : redenOffen ? "wartet auf dein Gespräch" : angebot?.status === "angenommen" ? "kommt zu dir" : "ist zu haben"}
+          <SpielerLink id={item.playerId} als="span">{item.name}</SpielerLink> {weg ? "ist schon weg" : redenOffen ? "wartet auf dein Gespräch" : angebot?.status === "angenommen" ? "kommt zu dir" : "ist zu haben"}
         </h2>
         <button type="button" className="dwo-kn" onClick={() => stand.oeffnen(null)}>
           {zurueck}
@@ -181,7 +182,7 @@ export function ZuHabenKarte({ props, stand, eintrag, zurueck, onGespraech }: { 
           </p>
           <div className="zh-warum">
             {klub || istAuslandKlubId(eintrag.klubId) ? (
-              <OptimizedMediaImage className="zh-logo" src={klub ? getTeamLogoBrowserUrl(klub.teamId, klub.logoPath) : auslandLogoUrl(eintrag.klubId)} alt="" fallbackLabel="" />
+              <TeamLink id={eintrag.klubId} als="span" className="durch-link"><OptimizedMediaImage className="zh-logo" src={klub ? getTeamLogoBrowserUrl(klub.teamId, klub.logoPath) : auslandLogoUrl(eintrag.klubId)} alt="" fallbackLabel="" /></TeamLink>
             ) : null}
             <p>
               <b>Warum {item.name} zu haben ist:</b> {eintrag.grundLang}

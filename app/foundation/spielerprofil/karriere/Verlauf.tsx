@@ -13,6 +13,7 @@ import type { SichtZeile } from "./sicht";
 import { WechselListe } from "./WechselListe";
 import type { KarriereWechsel } from "@/lib/foundation/spielerprofil-karriere-typen";
 import { de, Liste, Tipp, type Eintrag } from "./teile";
+import { TeamLink } from "@/components/foundation/broadcast";
 
 type Art = "pp" | "rang" | "staerke" | "mw" | "wechsel";
 
@@ -185,7 +186,7 @@ export function VerlaufTafel({
           const i = s.nr - erste;
           return i < n ? (
             <span key={`w-${s.nr}`} className="kr-zs__wappen" style={{ gridColumn: spalte(i) }}>
-              {s.zeile.logoUrl ? <OptimizedMediaImage className="kr-zs__logo" src={s.zeile.logoUrl} alt="" fallback={<></>} /> : null}
+              {s.zeile.logoUrl ? <TeamLink id={s.zeile.teamId} als="span" className="durch-link"><OptimizedMediaImage className="kr-zs__logo" src={s.zeile.logoUrl} alt="" fallback={<></>} /></TeamLink> : null}
             </span>
           ) : null;
         })}

@@ -147,7 +147,7 @@ import {
   zeigtArenaDenGebuchtenSieger,
 } from "@/lib/foundation/battle-arena/arena-spieltag-ansicht";
 import { ArenaErneutLadenKnopf, ArenaLadeHinweis } from "./ArenaLadeHinweis";
-import { arenaLadeZustand, naechsteArenaLadeWiederholungMs } from "@/lib/foundation/battle-arena/arena-lade-zustand";
+import { arenaBildWirdNachgeladen, arenaLadeZustand, naechsteArenaBildWiederholungMs, naechsteArenaLadeWiederholungMs } from "@/lib/foundation/battle-arena/arena-lade-zustand";
 import { wirdAusMotorGebucht } from "@/lib/lineups/formkarten-wirkung";
 import { baueWechselSpielliste, waehleWechselStandard } from "@/lib/foundation/battle-arena/arena-wechsel";
 import { baueRegieSchritte, ordneRegieMitspieler } from "@/lib/foundation/battle-arena/arena-regie";
@@ -168,6 +168,7 @@ import { prefetchDisciplineStageMedia } from "@/lib/foundation/foundation-panel-
 import { loescheArenaTakt, setArenaTakt } from "@/lib/foundation/arena-takt-store";
 import type { ArenaReplayAntwort, ArenaReplayZustand } from "@/lib/foundation/battle-arena/arena-replay-umschlag";
 import { traitAnzeige } from "@/lib/traits/trait-anzeige";
+import { SpielerLink } from "@/components/foundation/broadcast";
 
 // Disziplinen mit fertigem nativem Renderer (löst schrittweise das iframe ab).
 // Nativer Renderer je Disziplin. Engine, FX, Sounds, Ticker, Podest, Detail-
@@ -883,6 +884,8 @@ export default function DisciplineStageArena({
   // Erlaubt manuelles Neuladen der Engine-Preview (Retry-Button), falls der erste Versuch
   // fehlschlägt/hängt — ohne den Retry säßen normale Spieler bei „unavailable" still fest.
   const [previewReloadNonce, setPreviewReloadNonce] = useState(0);
+  // „Arena erneut laden“: der nächste Abruf lässt das Arena-Spiel neu rechnen (einmalig, s. `holeArenaSpielNeu`).
+  const arenaErneutRef = useRef(false);
   // Stille Wiederholungen nach einem gescheiterten Abruf (s. arena-lade-zustand.ts), je Spielstand/Spieltag/Team.
   const ladeWiederholungen = useRef<{ schluessel: string; anzahl: number }>({ schluessel: "", anzahl: 0 });
   // Gescheitert, aber die nächste stille Wiederholung ist schon geplant: für den Vorraum lädt es noch.
@@ -959,6 +962,8 @@ export default function DisciplineStageArena({
 
     setPreviewState("loading");
     const query = new URLSearchParams({ saveId, seasonId, matchdayId, teamId: ownTeamId ?? "", source: "sqlite", includeDetails: "1" });
+    if (arenaErneutRef.current) query.set("arenaErneut", "1");
+    arenaErneutRef.current = false;
     const ladeSchluessel = `${saveId}|${seasonId}|${matchdayId}|${ownTeamId ?? ""}`;
     if (ladeWiederholungen.current.schluessel !== ladeSchluessel) {
       ladeWiederholungen.current = { schluessel: ladeSchluessel, anzahl: 0 };
@@ -3133,9 +3138,32 @@ export default function DisciplineStageArena({
     () => (battleModusArena && !battleArenaSpieltag ? findeEigeneWertungsZeilen({ preview, disciplineId, ownTeamId }) : null),
     [battleModusArena, battleArenaSpieltag, preview, disciplineId, ownTeamId],
   );
-  const battleOhneMotorGrund = battleModusArena && !battleArenaSpieltag
+  const ohneMotorGrundRoh = battleModusArena && !battleArenaSpieltag
     ? grundOhneMotorSpiel({ zeilen: battleWertungsZeilen, vorlaufLaeuft: arenaVorlaufStatus === "in_progress" })
     : null;
+  const istSpieltagsDisziplin =
+    matchdaySides.d1?.disciplineId === disciplineId || matchdaySides.d2?.disciplineId === disciplineId;
+  // DAS ARENA-SPIEL FEHLT (02.01.): erst still nachladen, statt gleich „Disziplin werten“ anzubieten (s. arena-lade-zustand.ts).
+  const arenaSpielFehlt =
+    ohneMotorGrundRoh === "bruecke" && wirdAusMotorGebucht(disciplineId) && istSpieltagsDisziplin && !activeSideScoredInSave && !disciplineEnded;
+  const bildSchluessel = `${saveId ?? ""}|${matchdayId ?? ""}|${disciplineId}`;
+  const [bildVersuche, setBildVersuche] = useState({ fuer: bildSchluessel, anzahl: 0 });
+  const bildVersucheHier = bildVersuche.fuer === bildSchluessel ? bildVersuche.anzahl : 0;
+  const arenaSpielWirdGeholt = arenaBildWirdNachgeladen({ spielFehlt: arenaSpielFehlt, laedtGerade: previewState === "loading", wiederholungen: bildVersucheHier });
+  const bildPauseMs = arenaSpielFehlt && previewState === "ready" ? naechsteArenaBildWiederholungMs(bildVersucheHier) : null;
+  useEffect(() => {
+    if (bildPauseMs == null) return undefined;
+    const timer = window.setTimeout(() => {
+      setBildVersuche({ fuer: bildSchluessel, anzahl: bildVersucheHier + 1 });
+      setPreviewReloadNonce((nonce) => nonce + 1);
+    }, bildPauseMs);
+    return () => window.clearTimeout(timer);
+  }, [bildPauseMs, bildSchluessel, bildVersucheHier]);
+  const holeArenaSpielNeu = useCallback(() => {
+    arenaErneutRef.current = true;
+    setPreviewReloadNonce((nonce) => nonce + 1);
+  }, []);
+  const battleOhneMotorGrund = arenaSpielWirdGeholt ? "vorlauf" : ohneMotorGrundRoh;
   // Wertung (noch) nicht da: dann steht nur die Meldung mit „Erneut laden“, keine Vorschau-Marke und kein zweiter Knopf.
   const nurLadeHinweis = battleOhneMotorGrund === "offen";
   // Solange die Wertung der Disziplin geladen wird, sagt es auch der goldene Knopf im Kopf („Arena starten“ führte hierher zurück).
@@ -3171,8 +3199,6 @@ export default function DisciplineStageArena({
   }, [offenesTeamId, offenesTeamName]);
   // Die Disziplin hat ein Arena-Spiel, es liegt aber keines vor: technisch gescheitert, nicht "gibt es noch nicht".
   const arenaBildFehlt = battleOhneMotorGrund === "bruecke" && wirdAusMotorGebucht(disciplineId);
-  const istSpieltagsDisziplin =
-    matchdaySides.d1?.disciplineId === disciplineId || matchdaySides.d2?.disciplineId === disciplineId;
   // DER VORRAUM STEHT SOFORT (25.12., Chris: „nach 30-60 sekunden kommt nun der screen mit den teams -> der sollte eigentlich vorher da
   // sein“): schon während die Wertung geladen wird, nicht erst mit ihrer Antwort. Vorher stand dort eine Zeile Text auf leerer Fläche.
   const vorraumLaedt =
@@ -3694,7 +3720,9 @@ export default function DisciplineStageArena({
                     {athleten.map((athlet) => (
                       <li key={athlet.playerId} className="arena-prematch-athlete" title={athlet.name}>
                         <span className="arena-prematch-athlete-slot nl-tnum">{athlet.slotIndex + 1}</span>
-                        <span className="arena-prematch-athlete-name">{athlet.name}</span>
+                        <span className="arena-prematch-athlete-name">
+                          <SpielerLink id={athlet.playerId} als="span">{athlet.name}</SpielerLink>
+                        </span>
                         {athlet.isCaptain ? (
                           <span className="arena-prematch-athlete-captain" title="Kapitän" aria-label="Kapitän">
                             ★
@@ -4082,15 +4110,28 @@ export default function DisciplineStageArena({
                   }}
                 />
               ) : istSpieltagsDisziplin && !arenaGuestLocked ? (
+                <>
+                {arenaBildFehlt ? (
+                  <button
+                    type="button"
+                    className="ist-akzent"
+                    data-testid="arena-battle-spiel-neu-laden"
+                    onClick={holeArenaSpielNeu}
+                    title="Rechnet das Spiel dieser Disziplin noch einmal und zeigt es in der Arena."
+                  >
+                    Arena erneut laden
+                  </button>
+                ) : null}
                 <button
                   type="button"
-                  className="ist-akzent"
+                  className={arenaBildFehlt ? undefined : "ist-akzent"}
                   data-testid="arena-battle-ohne-motor-werten"
                   onClick={() => beimBattleArenaEnde({ disziplin: disciplineId, sieger: null })}
                   title={arenaBildFehlt ? "Bucht das Ergebnis dieser Disziplin. Das Spiel im Bild ließ sich gerade nicht laden." : "Bucht das Ergebnis dieser Disziplin; ein Spiel im Bild gibt es hier noch nicht."}
                 >
-                  Disziplin werten
+                  {arenaBildFehlt ? "Ohne Spiel werten" : "Disziplin werten"}
                 </button>
+                </>
               ) : null
             }
           >
@@ -4136,7 +4177,7 @@ export default function DisciplineStageArena({
               <ArenaErneutLadenKnopf nachMs={60_000} onErneut={() => setPreviewReloadNonce((nonce) => nonce + 1)} />
             </span>
           ) : arenaBildFehlt ? (
-            <span>Das Spiel im Bild zu {model.disciplineName} ließ sich gerade nicht laden. Gezählt wird das berechnete Ergebnis der Spieler.</span>
+            <span>Das Spiel im Bild zu {model.disciplineName} ließ sich gerade nicht laden. Gezählt wird das berechnete Ergebnis der Spieler. <ArenaErneutLadenKnopf nachMs={0} onErneut={holeArenaSpielNeu} /></span>
           ) : battleOhneMotorGrund === "bruecke" ? (
             <span>
               {model.disciplineName} wird im Battle Mode noch nicht über die Battle Arena gewertet, sondern über die
@@ -4171,7 +4212,7 @@ export default function DisciplineStageArena({
                 cursor: "pointer",
               }}
             >
-              Disziplin werten
+              {arenaBildFehlt ? "Ohne Spiel werten" : "Disziplin werten"}
             </button>
           ) : null}
         </div>

@@ -15,6 +15,7 @@ import { ZONEN_NAME } from "@/lib/season/saisonstand-liga-modell";
 import { teileAuf } from "@/lib/zeitung/seiten";
 import type { Ausgabe, AusblickLiga, Bild, Blatt, Meldung, Text } from "@/lib/zeitung/typen";
 
+import { NamenKarte } from "@/app/foundation/shared/NamenText";
 import "./arenabote.css";
 
 export type ArenaboteSeiteProps = {
@@ -77,12 +78,13 @@ function Schrift({ text, ziele }: { text: Text; ziele: Ziele }) {
         typeof s === "string" ? (
           <span key={i}>{i > 0 && typeof text[i - 1] !== "string" ? s.slice(zeichen(s).length) : s}</span>
         ) : (
-          <span key={i} className="arb-halt">
+          <span key={i} className={`arb-halt${s.info ? " mit-karte" : ""}`}>
             <button type="button" className="arb-name" onClick={() => (s.art === "spieler" ? ziele.onOpenPlayer(s.id) : ziele.onOpenTeam(s.id))}>
               {s.name}
             </button>
             {s.kuerzel ? <small className="arb-kz"> {s.kuerzel}</small> : null}
             {zeichen(text[i + 1])}
+            {s.art === "spieler" && s.info ? <NamenKarte name={s.name} info={s.info} /> : null}
           </span>
         ),
       )}
@@ -260,10 +262,12 @@ function Artikel({ m, ziele, knopf, groesse }: { m: Meldung; ziele: Ziele; knopf
               {absaetze(rest)}
               <Liste m={m} ziele={ziele} hoechstens={5} />
               {zitat}
-              {m.lore ? (
+              {m.lore && groesse === "gross" ? (
                 <div className="arb-person">
                   <div className="arb-rubrik">Wer ist das?</div>
-                  <p>{/[.!?…]$/.test(m.lore) ? m.lore : `${m.lore}.`}</p>
+                  <p>
+                    <Schrift text={typeof m.lore === "string" ? [m.lore] : m.lore} ziele={ziele} />
+                  </p>
                 </div>
               ) : null}
               {knopf(m)}
@@ -326,11 +330,8 @@ const ligaName = (liga: number | null) => (liga ? `Liga ${liga}` : "Liga");
 function Titelseite({ a, b, ziele, knopf, zeige }: { a: Ausgabe; b: Blatt; ziele: Ziele; knopf: Knopf; zeige: (s: Seite) => void }) {
   const s = teileAuf(a.meldungen);
   const [haupt, zweite] = b.tabellen;
-  const hinweise: Array<{ ressort: string; seite: Seite; m: Meldung | undefined }> = [
-    { ressort: "Sport · Seite 2", seite: "sport", m: s.sport.find((m) => !s.mitte.includes(m) && m !== s.aufmacher) },
-    { ressort: "Markt · Seite 3", seite: "markt", m: s.markt.find((m) => !s.mitte.includes(m) && m !== s.aufmacher) },
-    { ressort: "Menschen · Seite 4", seite: "markt", m: s.menschen.find((m) => !s.mitte.includes(m) && m !== s.aufmacher) },
-  ];
+  const seiteVon = (m: Meldung): { ressort: string; seite: Seite } =>
+    s.markt.includes(m) ? { ressort: "Markt · Seite 3", seite: "markt" } : s.menschen.includes(m) ? { ressort: "Menschen · Seite 4", seite: "markt" } : { ressort: "Sport · Seite 2", seite: "sport" };
   return (
     <div className="arb-titelseite">
       <div className="arb-links">
@@ -345,32 +346,24 @@ function Titelseite({ a, b, ziele, knopf, zeige }: { a: Ausgabe; b: Blatt; ziele
           </div>
         ) : null}
         <div className="arb-innen">
-          {hinweise.map((h) =>
-            h.m ? (
-              <div key={h.ressort} className="arb-sp">
+          {s.anreisser.map((m) => {
+            const h = seiteVon(m);
+            return (
+              <div key={m.z} className="arb-sp">
                 <button type="button" className="arb-rubrik" onClick={() => zeige(h.seite)}>
                   {h.ressort}
                 </button>
                 <b>
-                  <Schrift text={h.m.titel} ziele={ziele} />
+                  <Schrift text={m.titel} ziele={ziele} />
                 </b>
-                {h.m.text[0] ? (
+                {m.text[0] ? (
                   <span className="arb-grund">
-                    <Schrift text={h.m.text[0]} ziele={ziele} />
+                    <Schrift text={m.text[0]} ziele={ziele} />
                   </span>
                 ) : null}
               </div>
-            ) : null,
-          )}
-          {b.morgen ? (
-            <div className="arb-sp">
-              <div className="arb-rubrik">Nächster Spieltag</div>
-              <b>
-                <Schrift text={b.morgen.titel} ziele={ziele} />
-              </b>
-              {b.morgen.disziplinen ? <span>Gespielt werden {b.morgen.disziplinen}.</span> : null}
-            </div>
-          ) : null}
+            );
+          })}
         </div>
       </div>
       <aside className="arb-sp arb-rand-tabellen">
@@ -652,7 +645,7 @@ function Marktseite({ a, b, ziele, knopf }: { a: Ausgabe; b: Blatt; ziele: Ziele
                         <Gesicht bild={v.spieler.bild} klasse="mini" ziele={ziele} />
                         <Name art="spieler" id={v.spieler.id} name={v.spieler.name} kuerzel={v.spieler.kuerzel} ziele={ziele} />
                       </td>
-                      <td>{v.spieltage === 1 ? "1 Spieltag" : `${v.spieltage} Spieltage`}</td>
+                      <td>{v.dauer}</td>
                     </tr>
                   ))}
                 </tbody>
