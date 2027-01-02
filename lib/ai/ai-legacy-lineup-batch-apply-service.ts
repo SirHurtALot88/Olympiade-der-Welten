@@ -1,4 +1,5 @@
 import { mitRechenMerker } from "@/lib/foundation/rechen-merker";
+import { herausforderungPflicht } from "@/lib/herausforderung/herausforderung";
 import { listBookedMatchdaySides, repairFrozenAiDraftsWithBlockedPlayers } from "@/lib/ai/ai-frozen-draft-blocked-repair";
 import { entferneKaderFremdeEintraege } from "@/lib/lineups/aufstellung-kader-abgleich";
 import { kartenEffektMitRegel } from "@/lib/lineups/formkarten-wirkung";
@@ -1973,6 +1974,23 @@ export function buildAiLegacyLineupPreviewWithModifiers(
 }
 
 /**
+ * KI-Klub in einer Herausforderung (`lib/herausforderung`): läuft der Beteiligte in der normalen Aufstellung nicht in der
+ * Disziplin, wird er dort gesetzt und die KI füllt den Rest (derselbe Weg wie bei delegierten Teams).
+ */
+export function buildKiLineupPreview(context: LegacyLineupLoadedContext): { preview: AiLegacyLineupPreview; modifiers: LineupDraftModifiers; modifierPlanningMs: number } {
+  const normal = buildAiLegacyLineupPreviewWithModifiers(context, "sqlite");
+  const pflicht = herausforderungPflicht(context.gameState, context.team.id, context.matchday.id);
+  if (!pflicht || normal.preview.entries.some((e) => e.playerId === pflicht.playerId && e.disciplineId === pflicht.disciplineId)) return normal;
+  const ref = context.activePlayers.find((p) => p.playerId === pflicht.playerId);
+  const side = pflicht.disciplineId === context.contextMeta.d1DisciplineId ? "d1" : pflicht.disciplineId === context.contextMeta.d2DisciplineId ? "d2" : null;
+  const verletzt = findStaleAiLineupEntries({ entryPlayerIds: [pflicht.playerId], rosterPlayers: context.rosterPlayers ?? [] }).some((f) => f.reason === "player_unavailable");
+  if (!ref || !side || verletzt) return normal;
+  const gesetzt: LegacyLineupEntryInput = { disciplineId: pflicht.disciplineId, disciplineSide: side, slotIndex: 0, playerId: pflicht.playerId, activePlayerId: ref.id };
+  const mit = buildDelegatedLineupPreview({ ...context, existingDraft: { ...context.existingDraft, entries: [gesetzt], modifiers: undefined } as unknown as LegacyLineupLoadedContext["existingDraft"] });
+  return mit.preview.status === "blocked" ? normal : mit;
+}
+
+/**
  * Delegiertes menschliches Team: die Frische-Pruefung darf nur VERLETZTE ersetzen. Wen der Mensch
  * muede aufgestellt hat, bleibt stehen — das Rotieren ueber die Schonschwelle ist eine
  * Leistungsentscheidung, und die hat der Mensch getroffen.
@@ -2648,7 +2666,7 @@ export function applyAiLegacyLineupBatchLocally(
               .map((finding) => finding.playerId),
           ),
         })
-      : buildAiLegacyLineupPreviewWithModifiers(contextResult.context, "sqlite");
+      : buildKiLineupPreview(contextResult.context);
     // Der Formkarten-Zug steckt jetzt IN der Vorschau (er geht der Kapitaenswahl voraus). Damit
     // die Aufschluesselung weiter zwei getrennte Groessen zeigt, meldet die Vorschau ihre eigene
     // Modifier-Zeit zurueck und wird hier wieder herausgerechnet.

@@ -1,6 +1,6 @@
 import { KI_MITTELRUNDE_LAEUFT, MAX_VERSUCHE } from "@/lib/ai/ki-mittelrunde";
 import { holeMittelRundeNach } from "@/lib/ai/ki-mittelrunde-nachholen";
-import { applyAiLegacyLineupBatchLocally, buildAiLegacyLineupPreviewWithModifiers } from "@/lib/ai/ai-legacy-lineup-batch-apply-service";
+import { applyAiLegacyLineupBatchLocally, buildKiLineupPreview } from "@/lib/ai/ai-legacy-lineup-batch-apply-service";
 import { type GameState, type LineupDraftModifiers, type TeamControlMode } from "@/lib/data/olyDataTypes";
 import { buildTeamControlSettingsMap, isAiLineupBatchApplyEnabled } from "@/lib/foundation/team-control-settings";
 import { buildLegacyMatchdayReadiness } from "@/lib/lineups/legacy-matchday-readiness";
@@ -314,7 +314,7 @@ function simulateAiLineupState(
     }
 
     // Formkarten VOR der Kapitaenswahl — beides kommt deshalb aus einem Aufruf.
-    const { preview, modifiers } = buildAiLegacyLineupPreviewWithModifiers(contextResult.context, "sqlite");
+    const { preview, modifiers } = buildKiLineupPreview(contextResult.context);
     const hasExistingDraft = Boolean(contextResult.context.existingDraft?.entries?.length);
     if (preview.status === "blocked") {
       continue;

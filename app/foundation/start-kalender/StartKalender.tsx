@@ -9,6 +9,7 @@ import { DisziplinIkon } from "@/app/foundation/DisciplineIcon";
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 
 import { AnsageListe, type AnsageAnzeige } from "@/app/foundation/start-kalender/Ansage";
+import Herausforderung from "@/app/foundation/start-kalender/Herausforderung";
 import GeldKacheln from "@/app/foundation/start-kalender/GeldKacheln";
 import { DuellDisziplin, DuellKopf, groesseVon, Sicherheit, VorschauFuss } from "@/app/foundation/start-kalender/GegnerVorschau";
 import StartLeiste, { type StartKachel } from "@/app/foundation/start-kalender/StartLeiste";
@@ -20,6 +21,7 @@ import { TipInhalt, Tz } from "@/app/foundation/bestenliste/teile";
 import { SaisonLauf } from "@/app/foundation/start-kalender/SaisonLauf";
 import type { KartenAktion, KartenInhalt } from "@/app/foundation/start-kalender/karten-inhalt";
 import type { GegnerVorschau } from "@/lib/foundation/start-kalender/gegner-vorschau";
+import type { HerausforderungKarte } from "@/lib/herausforderung/anzeige";
 import type { StartKalenderModell } from "@/lib/foundation/start-kalender/modell";
 import { zonenKlasse, ZONEN_WORT, type LigaZeile, type NaechsterSpieltag, type StartseiteDaten } from "@/lib/foundation/startseite-modern";
 import type { StartseiteNeu, StartSpieler } from "@/lib/foundation/startseite-neu";
@@ -36,9 +38,7 @@ export type StartKalenderProps = {
   leiste: StartKachel[];
   deinTeam: ReactNode;
   training: ReactNode;
-  /** Platz für den Herausforderungs-Kasten (eigener Auftrag). */
-  herausforderung?: ReactNode;
-  sicht: StartSicht;
+    sicht: StartSicht;
   onSicht: (sicht: StartSicht) => void;
   modell: StartKalenderModell;
   eigenesTeam: { name: string; logoUrl: string | null; logoInitials: string };
@@ -65,6 +65,8 @@ export type StartKalenderProps = {
   assistentinKarte: ReactNode;
   /** `null`: diese Woche gibt es keine Ansage (kein Spieltag, oder das Spiel kennt sie nicht). */
   ansage: AnsageAnzeige | null;
+  /** Die Herausforderung, an der ein eigener Spieler beteiligt ist, `null` ohne. */
+  herausforderung: { karte: HerausforderungKarte; onAntwort: (antwort: "staerken" | "bremsen" | null) => void } | null;
   /** Kalender läuft seit dieser Woche bis heute („Die Saison läuft“), `null` = keine Einblendung. */
   laufVon: number | null;
   onLaufEnde: () => void;
@@ -417,14 +419,25 @@ export default function StartKalender(props: StartKalenderProps) {
           <StartLeiste kacheln={props.leiste} />
           <div className={`skal-raster${props.vorschau ? " is-vorschau" : ""}`}>
             <NaechstesSpiel props={props} />
-            <div className="skal-mitte-spalte">
+            <div className={`skal-mitte-spalte${props.herausforderung ? " is-herausforderung" : ""}`}>
+              {props.herausforderung ? (
+                <Herausforderung
+                  k={props.herausforderung.karte}
+                  spieltag={props.naechstes?.nummer ?? null}
+                  bild={props.spielerBild}
+                  gesperrt={props.gesperrt}
+                  onAntwort={props.herausforderung.onAntwort}
+                  onSpieler={props.onSpieler}
+                />
+              ) : null}
               {props.deinTeam}
-              {props.herausforderung}
               {props.training}
-              {props.geld ? <GeldKacheln {...props.geld} onKasse={props.onKasse} onSponsor={props.onSponsor} /> : null}
+              {props.geld && !props.herausforderung ? <GeldKacheln {...props.geld} onKasse={props.onKasse} onSponsor={props.onSponsor} /> : null}
             </div>
             <div className="skal-rechts">
-              <Paarungen props={props} />
+              {/* Mit Herausforderung braucht die Mitte Platz: Kasse und Sponsor rücken anstelle der Paarungen nach rechts (sie stehen auch im Saisonstand). */}
+              {props.herausforderung ? null : <Paarungen props={props} />}
+              {props.herausforderung && props.geld ? <GeldKacheln {...props.geld} onKasse={props.onKasse} onSponsor={props.onSponsor} /> : null}
               <Rechts props={props} />
             </div>
           </div>

@@ -6124,6 +6124,23 @@ export type GmBerichtEintrag = {
   text: string;
 };
 
+/** HERAUSFORDERUNGEN (02.01.2027, lib/herausforderung/herausforderung.ts): ein Spieler fordert einen Spieler des Tagesgegners. */
+export type HerausforderungAnlass = "fehde" | "revanche" | "alterklub" | "zeitung" | "derby" | "lauf" | "nachbarn" | "krise";
+export type HerausforderungAusgang = "forderer" | "gefordert" | "remis" | "dagegen" | "verfallen" | "gebremst";
+export type HerausforderungSeite = { teamId: string; playerId: string; antwort?: "staerken" | "bremsen"; zu?: boolean };
+export type HerausforderungEintrag = {
+  seasonId: string;
+  matchdayId: string;
+  disciplineId: string;
+  anlass: HerausforderungAnlass;
+  art: "augenhoehe" | "david";
+  /** Punkte Vorsprung des Geforderten, wie ihn der Manager sehen kann. */
+  abstand: number;
+  forderer: HerausforderungSeite;
+  gefordert: HerausforderungSeite;
+  ergebnis?: { ausgang: HerausforderungAusgang; ppForderer: number; ppGefordert: number };
+};
+
 export type AnsageEintrag = {
   seasonId: string;
   matchdayId: string;
@@ -6722,6 +6739,9 @@ export type SeasonState = {
   ansprachen?: AnspracheEintrag[];
   /** Ansagen vor dem Spieltag, nur die laufende Saison (lib/ansage/ansage.ts). */
   ansagen?: AnsageEintrag[];
+  herausforderungen?: HerausforderungEintrag[];
+  /** Spieltage (`saison:spieltag`), für die schon gezogen wurde. */
+  herausforderungGezogen?: string[];
   /** M9: angesetzte Formwochen. */
   formwochen?: FormwocheEintrag[];
   /** M9b: Wechselwuensche nach tiefer Moral (lib/season/menschen/moral-verhalten.ts). */

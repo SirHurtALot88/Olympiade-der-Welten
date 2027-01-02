@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 
 import { kiAnsagen, schliesseAnsage, setzeAnsage, type AnsageWahl } from "@/lib/ansage/ansage";
 import { resolveAuthoritativeWriteOwnerId } from "@/lib/auth/session";
+import { schliesseHerausforderung } from "@/lib/herausforderung/herausforderung";
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { notifyRoomGameplayWrite } from "@/lib/room/room-gameplay-write-notifier";
@@ -88,7 +89,7 @@ export async function POST(request: Request) {
       // Mit der ersten Wahl sagen auch die KI-Klubs für diesen Spieltag an (vor Spieltag 1 sonst noch niemand).
       nextGameState = kiAnsagen(ergebnis.gameState, matchdayId, saveId);
     } else {
-      nextGameState = schliesseAnsage(save.gameState, teamId, matchdayId);
+      nextGameState = schliesseHerausforderung(schliesseAnsage(save.gameState, teamId, matchdayId), teamId, matchdayId);
     }
     if (nextGameState === save.gameState) return NextResponse.json({ ok: true, saveVersion: save.gameState.saveVersion });
     const persisted = persistence.saveSingleplayerState(saveId, nextGameState);

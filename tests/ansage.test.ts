@@ -16,7 +16,8 @@ import {
   setzeAnsage,
 } from "@/lib/ansage/ansage";
 import type { GameState } from "@/lib/data/olyDataTypes";
-import { stempleMenschenRegelNeuesSpiel } from "@/lib/resolve/menschen-regel";
+// Ansagen gibt es nur noch in Spielen ohne den Teil „herausforderung“ (02.01.).
+import { MENSCHEN_TEILE, stempleMenschenRegelNeuesSpiel } from "@/lib/resolve/menschen-regel";
 import { stempleSaisonKalenderNeuesSpiel } from "@/lib/resolve/saison-kalender";
 
 vi.mock("@/lib/season/mini-dm-pod-schedule", async (original) => ({
@@ -57,7 +58,7 @@ function stand(opts: { alt?: boolean } = {}): GameState {
       teamControlSettings: { "A-A": { teamId: "A-A", controlMode: "manual", ownerId: "user_local" } },
     },
   } as unknown as GameState;
-  return opts.alt ? roh : stempleSaisonKalenderNeuesSpiel(stempleMenschenRegelNeuesSpiel(roh));
+  return opts.alt ? roh : stempleSaisonKalenderNeuesSpiel(stempleMenschenRegelNeuesSpiel(roh, MENSCHEN_TEILE.filter((t) => t !== "herausforderung")));
 }
 
 function gewertet(gs: GameState, punkteA: number, punkteB: number): GameState {

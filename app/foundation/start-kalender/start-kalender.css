@@ -363,3 +363,9 @@
 .skal .skal-rechts .skal-paartafel { flex: 1.4 1 0; }
 .skal .skal-rechts .skal-tabelle { flex: 0 1 auto; }
 .skal .skal-rechts .skal-letztes { flex: none; }
+/* Neben der Herausforderung stehen Kasse und Sponsorziel untereinander in der rechten Spalte. */
+.skal .skal-rechts > .skal-geldreihe { display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; gap: 0.7em; }
+.skal .skal-rechts > .skal-geldreihe > * { flex: 1 1 0; min-height: 0; }
+/* Erklärungen beim Drüberfahren (Warnung auf den Karten): das gemeinsame Tooltip-Muster gilt nur unter `.bc`. */
+.skal .skal-grosskarten em[data-bc-tip] { position: relative; }
+.skal .skal-grosskarten em[data-bc-tip]:hover::after { content: attr(data-bc-tip); position: absolute; z-index: 90; left: 0; bottom: calc(100% + 0.5em); width: max-content; max-width: 24em; white-space: pre-line; padding: 0.5em 0.7em; border-radius: 0.4em; background: #020305; border: 1px solid #3a4560; color: #eef2fa; font: 500 0.95rem/1.4 var(--schrift-zahl); pointer-events: none; }

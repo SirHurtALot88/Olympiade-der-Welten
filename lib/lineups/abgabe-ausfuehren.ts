@@ -6,6 +6,7 @@
 import { applyAiLegacyLineupBatchLocally, ergaenzeDelegierteFormkarten } from "@/lib/ai/ai-legacy-lineup-batch-apply-service";
 import { mittelRundeOffen } from "@/lib/ai/ki-mittelrunde";
 import { schliesseAnsage } from "@/lib/ansage/ansage";
+import { schliesseHerausforderung } from "@/lib/herausforderung/herausforderung";
 import { gleicheVorstandsVertrauenAb, vertrauenErstAmEnde } from "@/lib/board/vertrauen-abgleich";
 import type { GameState, LineupDraftModifiers } from "@/lib/data/olyDataTypes";
 import { saveLocalLegacyLineupDraft } from "@/lib/lineups/legacy-lineup-local-service";
@@ -48,7 +49,7 @@ function schliesseAnsageNachAbgabe(params: LegacyLineupKeyParams) {
     const persistence = createPersistenceService();
     const stand = persistence.getSaveById(params.saveId)?.gameState;
     if (!stand) return;
-    const geschlossen = schliesseAnsage(stand, params.teamId, params.matchdayId);
+    const geschlossen = schliesseHerausforderung(schliesseAnsage(stand, params.teamId, params.matchdayId), params.teamId, params.matchdayId);
     if (geschlossen !== stand) persistence.saveSingleplayerState(params.saveId, geschlossen);
   } catch {
     // Kippt das Speichern nicht: die Arena schließt die Ansage beim Öffnen wie bisher selbst.
