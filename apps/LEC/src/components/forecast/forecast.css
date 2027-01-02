@@ -145,3 +145,49 @@
 .fc .lever .bench { grid-column: 1 / -1; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 4px; }
 .fc .lever .bench .pill { font-size: 11px; padding: 2px 7px; }
 .fc .lever .benchnote { flex-basis: 100%; font-size: 11.5px; color: var(--muted); line-height: 1.35; }
+
+/* Hochrechnung und Was-wäre-wenn */
+.fc .hr p { margin: 2px 0 6px; }
+.fc .hr-gross { font-size: 17px; }
+.fc .hr-gross b { font-size: 30px; }
+.fc .hr-spanne { font-size: 13.5px; color: var(--muted); }
+.fc .hr-monate { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin: 6px 0 8px; }
+.fc .hr-monat { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel2); font-size: 12.5px; text-align: center; }
+.fc .hr-monat svg { width: 100%; max-width: 150px; height: 100px; }
+.fc .hr-monat > span { font-weight: 700; font-size: 14px; }
+.fc .hr-monat small { color: var(--faint); font-size: 11px; }
+.fc .hr-monat small.hr-annahme { color: var(--market); font-weight: 600; }
+.fc .hr-regeln { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 24px; margin: 6px 0 10px; }
+.fc .hr-regler { display: grid; grid-template-columns: minmax(0, 1fr) 84px 56px; gap: 2px 8px; align-items: center; font-size: 13px; }
+.fc .hr-regler > span { grid-column: 1 / -1; font-weight: 600; }
+.fc .hr-regler select { grid-column: 1 / -1; }
+.fc .hr-regler input[type=range] { width: 100%; min-width: 0; accent-color: var(--accent); }
+.fc .hr-regler small { color: var(--faint); font-size: 11.5px; }
+.fc .hr input[type=number], .fc .hr select { font: inherit; font-size: 13px; color: var(--ink); background: var(--panel2); border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; min-height: 36px; min-width: 0; width: 100%; }
+.fc .hr input[type=number] { text-align: right; }
+.fc .hr input:disabled { opacity: .5; }
+.fc .hr-horizonte { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 8px 0; }
+.fc .hr-kachel { display: flex; flex-direction: column; gap: 6px; border: 1px solid var(--border); border-radius: 10px; background: var(--panel2); padding: 10px 12px; font-size: 13px; }
+.fc .hr-kachel span { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.fc .hr-kachel small { color: var(--muted); font-size: 11.5px; }
+.fc .hr-kachel span b { font-size: 16px; white-space: nowrap; }
+.fc .hr-sets input[type=number] { width: 78px; }
+.fc .hr-sets .p-leise { opacity: .6; }
+.fc .hr-faktoren { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; margin: 4px 0; }
+.fc .hr-faktoren label { display: flex; flex-direction: column; gap: 3px; font-size: 11.5px; color: var(--muted); }
+.fc .hr-annahmen { font-size: 12.5px; color: var(--muted); }
+.fc .hr-annahmen a { color: var(--accent-ink); margin-right: 10px; display: inline-block; }
+@media (max-width: 900px) {
+  .fc .hr-monate { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .fc .hr-regeln, .fc .hr-horizonte { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 700px) {
+  .fc .hr-sets, .fc .hr-sets tbody { display: block; }
+  .fc .hr-sets thead { display: none; }
+  .fc .hr-sets tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 8px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .fc .hr-sets td { border: 0; padding: 0; text-align: left; white-space: normal; }
+  .fc .hr-sets td.hr-name { grid-column: 2 / -1; font-weight: 600; }
+  .fc .hr-sets td[data-label]::before { content: attr(data-label); display: block; font-size: 11px; color: var(--faint); }
+  .fc .hr-sets input[type=number] { width: 100%; }
+}
+@media (max-width: 500px) { .fc .hr-monate { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

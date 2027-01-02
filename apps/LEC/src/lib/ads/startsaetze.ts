@@ -55,7 +55,8 @@ const nf = (n: number) => n.toLocaleString("de-DE", { maximumFractionDigits: 1 }
 function kennzahlen(a: RegelArtikel): StartKennzahlen {
   const days = Math.max(1, a.trafficDays ?? 90);
   const hat = a.organicSold !== null || a.adSold !== null;
-  const tageOhne = a.daysSinceSale ?? (a.listedDays !== null && a.listedDays > REGEL_LADENHUETER_TAGE ? a.listedDays : null);
+  // Das spätere von letztem Verkauf und Einstellen zählt (02.01.2027), wie `tageOhneVerkauf` im Regelwerk.
+  const tageOhne = a.daysSinceSale !== null && a.listedDays !== null ? Math.min(a.daysSinceSale, a.listedDays) : (a.daysSinceSale ?? (a.listedDays !== null && a.listedDays > REGEL_LADENHUETER_TAGE ? a.listedDays : null));
   return {
     verkauft90: hat ? (a.organicSold ?? 0) + (a.adSold ?? 0) : null,
     organisch90: hat ? (a.organicSold ?? 0) : null,
