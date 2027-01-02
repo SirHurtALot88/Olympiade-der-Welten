@@ -3,6 +3,7 @@
  * wird gegen dieselben Fakten geprueft und in die Meldung gesetzt. Claude schreibt nur Ueberschrift und Text; Listen, Tabellen, Bilder
  * und Zitate bleiben, wie das Spiel sie baut. Was nicht zu den Fakten passt, wird verworfen (dann steht die Vorlage da).
  */
+import { ALLTAG } from "@/lib/namen/erkennen";
 import { klartext } from "@/lib/zeitung/sprache";
 import type { Meldung, Text } from "@/lib/zeitung/typen";
 import { verlinkeText } from "@/lib/zeitung/verlinken";
@@ -32,7 +33,7 @@ Verbinde nie zwei Fakten als Ursache und Folge („deshalb“, „nach Pleiten�
 Feste Regeln:
 - Benutze NUR, was in den Fakten der Meldung steht. Erfinde nichts: keine Szenen, keine Zitate, keine Vorgeschichte, keine Gefühle, keine Gründe, keine Prognosen als Tatsache.
 - Jede Zahl als Ziffer und genau so geschrieben wie in den Fakten („1,5“, „Platz 18“). Keine Zahlwörter wie „drei“ oder „sechzehn“, keine selbst errechneten Zahlen.
-- Namen von Spielern und Klubs immer vollständig und unverändert. Nenne keine Namen, die nicht in den Fakten dieser Meldung stehen.
+- Namen von Spielern, Klubs und Managern immer vollständig und unverändert (ein Manager heißt nie nur beim Vornamen oder „der Manager“, wenn sein Name in den Fakten steht). Nenne keine Namen, die nicht in den Fakten dieser Meldung stehen.
 - Die „Bisherige Fassung“ zeigt, worum es geht. Schreibe sie neu, nicht ab.
 - Halte die Längen ein: titel höchstens „titelMax“ Zeichen, alle Absätze zusammen höchstens „textMax“ Zeichen, höchstens „absaetzeMax“ Absätze. Bei absaetzeMax 0 bleibt „absaetze“ leer.
 - Kein Markdown, keine Anführungszeichen um die Überschrift, keine Emojis, keine Gedankenstriche.`;
@@ -105,6 +106,9 @@ export function leseAntwort(text: string): Map<string, RedaktionsText> {
 const ZAHL = /\d+(?:[.,]\d+)*/g;
 const ZAHLWORT: Record<string, string> = { zwei: "2", drei: "3", vier: "4", fünf: "5", sechs: "6", sieben: "7", acht: "8", neun: "9", zehn: "10", elf: "11", zwölf: "12", dreizehn: "13", vierzehn: "14", fünfzehn: "15", sechzehn: "16", siebzehn: "17", achtzehn: "18", neunzehn: "19", zwanzig: "20", dreißig: "30", hundert: "100" };
 
+/** Spielernamen, die auch gewoehnliche Woerter sind („Alarm schlagen“): kein Beleg dafuer, dass der Spieler gemeint ist. */
+const WOERTER = new Set([...ALLTAG, "Alarm"]);
+
 const maskiert = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const alsWort = (name: string) => new RegExp(`(?<![\\p{L}\\p{N}])${maskiert(name)}(?![\\p{L}\\p{N}])`, "u");
 
@@ -131,7 +135,7 @@ export function pruefeText(m: Meldung, t: RedaktionsText, namen: Namen): string 
   const alle = [...new Set([...namen.spieler, ...namen.klubs].map((n) => n.name))].filter((n) => n.length >= 3).sort((a, b) => b.length - a.length);
   let rest = ganz;
   for (const name of alle) if (fakten.includes(name)) rest = rest.replace(new RegExp(alsWort(name), "gu"), " ");
-  for (const name of alle) if (!fakten.includes(name) && alsWort(name).test(rest)) return `Name „${name}“ steht nicht in den Fakten`;
+  for (const name of alle) if (!fakten.includes(name) && !WOERTER.has(name) && alsWort(name).test(rest)) return `Name „${name}“ steht nicht in den Fakten`;
   return null;
 }
 

@@ -35,6 +35,11 @@ describe("Redaktion: Prüfung gegen die Fakten", () => {
     expect(pruefeText(meldung, text("Xavier muss retten helfen", "Die Platinum Pythons stehen nur auf Platz 18."), namen)).toBeNull();
   });
 
+  it("hält ein gewöhnliches Wort nicht für einen Spielernamen", () => {
+    const mit = { ...namen, spieler: [...namen.spieler, { id: "p9", name: "Alarm" }] };
+    expect(pruefeText(meldung, text("Alarm bei den Platinum Pythons", "Xavier soll helfen."), mit)).toBeNull();
+  });
+
   it.each([
     ["fremde Zahl", "Die Platinum Pythons stehen auf Platz 17."],
     ["Zahlwort", "Die Platinum Pythons warten seit sieben Spieltagen."],

@@ -737,6 +737,10 @@ function k10Managerwechsel({ lage, eigene }: Umfeld): Kandidat[] {
             ...(vorher ? [satz`Zuletzt war ${neu.name} ${vorher.bei} im Amt.`] : []),
           ],
           bild: K.bild,
+          fakten: [
+            { feld: "Neuer Manager", wert: neu.name },
+            { feld: "Abgelöster Manager", wert: alt.name },
+          ],
         }),
       },
     ];

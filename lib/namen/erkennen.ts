@@ -8,7 +8,7 @@ import { getPlayerPortraitMediaModel } from "@/lib/data/mediaAssets";
 import { weltKlub } from "@/lib/schatten/schatten-anzeige";
 import type { NamenInfo, Text } from "@/lib/zeitung/typen";
 
-const ALLTAG = new Set(
+export const ALLTAG = new Set(
   "War Golden Lasse Sage Joy Pan Ink Fox Fog Gas Ash Keg Zen Maw Kat Stone Black Savage Greed Pride Splitter Chef Angel Blaze Hollow Watcher Sentinel Blacksmith Smoke Lightning Shadow Kraken Leviathan".split(" "),
 );
 
