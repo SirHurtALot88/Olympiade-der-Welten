@@ -46,7 +46,7 @@ export function offeneBoniFuer(gameState: GameState, teamId: string): OffenerBon
     if (betrag <= 0 || fehlt <= 0) continue;
     let offen = betrag;
     let bisSaisonende = 0;
-    if (v.art === "einsatz_bonus") {
+    if (v.art === "einsatz_bonus" || v.einmalig) {
       if (fehlt <= rest * EINSAETZE_JE_SPIELTAG) bisSaisonende = betrag;
     } else {
       offen = betrag * fehlt;

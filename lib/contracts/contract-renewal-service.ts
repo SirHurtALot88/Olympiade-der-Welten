@@ -2656,7 +2656,7 @@ export function previewContractRenewalAction(eingang: {
   const hoffnungFaktor = frueh && player && hofftAufMehr(input.save.gameState, player) ? 1 + FRUEH_VERLAENGERN.HOFFNUNG_AUFSCHLAG : 1;
   const vertragsPunkte =
     input.action === "renew" && player && rosterEntry && input.vertragsPunkte !== undefined
-      ? verlaengerungsPunkte(input.save.gameState, input.teamId, player, rosterEntry, input.vertragsPunkte)
+      ? verlaengerungsPunkte(input.save.gameState, input.teamId, player, rosterEntry, input.vertragsPunkte, contractLength)
       : null;
   // ERFOLGSGEHALT der KI: ehrgeiziger Spieler in starkem Kader bekommt einen Bonus statt Festgehalt.
   const kiErfolg = input.action === "renew" && player && input.vertragsPunkte === undefined ? kiErfolgsAngebot(input.save.gameState, input.teamId, player.id) : null;

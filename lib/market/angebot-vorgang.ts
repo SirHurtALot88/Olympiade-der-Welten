@@ -105,7 +105,7 @@ import { altePromisedRole, nimmtTieferRolleGelassen, rollenFaktor, rollenInfo } 
 import { ausstiegWirktOhneKlauselStempel } from "@/lib/resolve/vertrags-punkte";
 import { freiwilligePunkte } from "@/lib/contracts/tisch-vertragspunkte";
 import { wendeVertragsPunkteAn } from "@/lib/contracts/vertrags-punkte-rechnung";
-import { ausstiegBisSaisonNr, ausstiegGilt, klauselFaktor, mitGewaehrterForderung, spielerForderungFuer } from "@/lib/market/spieler-klauseln";
+import { ausstiegBisSaisonNr, ausstiegGilt, freiePraemienForderung, klauselFaktor, mitGewaehrterForderung, spielerForderungFuer } from "@/lib/market/spieler-klauseln";
 import { verhandlungNeuFuer } from "@/lib/resolve/verhandlung-regel";
 import { verkaeuferWichtigkeitAktivFuer } from "@/lib/resolve/verkaeufer-wichtigkeit";
 import { istGelistet } from "@/lib/market/transferliste";
@@ -1391,7 +1391,7 @@ function einigKaufParams(
     contractLength: einig.laufzeit,
     contractShape: einig.form,
     promisedRole: altePromisedRole(einig.rolle),
-    rollenFaktor: Math.round(rollenFaktor(angebot.spieler?.erwartet ?? einig.rolle, einig.rolle, nimmtTieferRolleGelassen(spieler)) * klauselFaktor(forderung, Boolean(einig.klausel), einig.klauselVielfaches) * (freiwillig?.faktor ?? 1) * (freiwillig?.erfolg?.faktor ?? 1) * 10000) / 10000,
+    rollenFaktor: Math.round(rollenFaktor(angebot.spieler?.erwartet ?? einig.rolle, einig.rolle, nimmtTieferRolleGelassen(spieler)) * klauselFaktor(freiePraemienForderung(forderung) && einig.klausel !== "praemie" ? null : forderung, Boolean(einig.klausel), einig.klauselVielfaches) * (freiwillig?.faktor ?? 1) * (freiwillig?.erfolg?.faktor ?? 1) * 10000) / 10000,
   };
 }
 
@@ -1407,8 +1407,9 @@ export function angebotBuchungsKonditionen(gameState: GameState, saveId: string,
   try {
     const sicht = sichtFuerVerein(gameState, angebot.verkaeuferTeamId);
     const forderung = einig && verhandlungKlauselnAktiv(gameState) ? spielerForderungFuer(sicht, angebot.playerId, angebot.kaeuferTeamId, angebot.verkaeuferTeamId, angebot.betrag) : null;
-    const freiSpieler = einig?.freiwillig ? sicht.players.find((p) => p.id === angebot.playerId) ?? null : null;
-    const freiwillig = freiSpieler && einig?.freiwillig ? freiwilligePunkte(sicht, angebot.kaeuferTeamId, freiSpieler, angebot.betrag, forderung?.art ?? null, { rolle: null, ...einig.freiwillig }) : null;
+    const freiForderung = einig?.klausel === "praemie" ? null : freiePraemienForderung(forderung);
+    const freiSpieler = einig && (einig.freiwillig || freiForderung) ? sicht.players.find((p) => p.id === angebot.playerId) ?? null : null;
+    const freiwillig = freiSpieler && einig ? freiwilligePunkte(sicht, angebot.kaeuferTeamId, freiSpieler, angebot.betrag, forderung?.art ?? null, { rolle: null, ausstiegVielfaches: null, einsatzPraemie: false, ...einig.freiwillig }, einig.laufzeit, freiForderung) : null;
     const params: Parameters<typeof previewLocalTransfermarktBuy>[0] = {
       saveId,
       seasonId: gameState.season.id,
@@ -1535,8 +1536,9 @@ function fuehreEinsAus(
   // VERHANDLUNG-KLAUSELN (S8): seine Forderung (Ausstiegsklausel, Einsatzpraemie) wirkt auf sein Gehalt: gewaehrt billiger, abgelehnt teurer (wie im Gespraech gezeigt).
   const forderung = einig && verhandlungKlauselnAktiv(snapshot) ? spielerForderungFuer(sicht, angebot.playerId, angebot.kaeuferTeamId, angebot.verkaeuferTeamId, angebot.betrag) : null;
   // VERTRAGS_PUNKTE: was der Mensch ihm von sich aus angeboten hat (gerechnet auf dem Stand vor dem Verkauf, wie im Gespraech).
-  const freiSpieler = einig?.freiwillig ? sicht.players.find((p) => p.id === angebot.playerId) ?? null : null;
-  const freiwillig = freiSpieler && einig?.freiwillig ? freiwilligePunkte(sicht, angebot.kaeuferTeamId, freiSpieler, angebot.betrag, forderung?.art ?? null, { rolle: null, ...einig.freiwillig }) : null;
+  const freiForderung = einig?.klausel === "praemie" ? null : freiePraemienForderung(forderung);
+    const freiSpieler = einig && (einig.freiwillig || freiForderung) ? sicht.players.find((p) => p.id === angebot.playerId) ?? null : null;
+  const freiwillig = freiSpieler && einig ? freiwilligePunkte(sicht, angebot.kaeuferTeamId, freiSpieler, angebot.betrag, forderung?.art ?? null, { rolle: null, ausstiegVielfaches: null, einsatzPraemie: false, ...einig.freiwillig }, einig.laufzeit, freiForderung) : null;
   // STANDARDVERTRAG: ein Mensch bekommt genau die Laufzeit, die ihm vorher gezeigt wurde (gerechnet, solange er noch beim alten Klub ist).
   // Ohne diese Angabe buchte der Kauf den Vertragsvorschlag des Spiels (gezeigt 2 Saisons, gebucht 1). Die KI bleibt beim Vorschlag.
   const standard = !einig && !kiAntwortetFuer(snapshot, angebot.kaeuferTeamId) ? angebotPaketFuer(snapshot, input.saveId, angebot.kaeuferTeamId, angebot.playerId, preis) : null;

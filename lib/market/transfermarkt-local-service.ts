@@ -2093,9 +2093,9 @@ function resolveLocalTransfermarktBuyContext(params: TransfermarktBuyParams): Lo
     params.vertragsPunkte === undefined || !player || !team
       ? null
       : params.draftVerhandlung === true
-        ? draftVertragsPunkte(gameState, params.teamId, player, purchasePrice, params.vertragsPunkte)
+        ? draftVertragsPunkte(gameState, params.teamId, player, purchasePrice, params.vertragsPunkte, contractLength)
         : !params.auslandKlubId && !params.klubAbloese && !params.purchasePriceOverrideReason && istVertragslos(gameState, player.id)
-          ? vertragslosPunkte(gameState, params.teamId, player, purchasePrice, params.vertragsPunkte)
+          ? vertragslosPunkte(gameState, params.teamId, player, purchasePrice, params.vertragsPunkte, contractLength)
           : null;
 
   const { priorRejectedNegotiation, affrontRetreat, priorDefianceSurchargePct, lastCounterSalary, lastNegotiatedSalary, genannteForderungGehalt } = verhandlungsGedaechtnis(

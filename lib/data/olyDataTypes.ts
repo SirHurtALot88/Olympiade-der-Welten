@@ -4306,6 +4306,9 @@ export type KlauselVertrag = {
   basis?: number | null;
   einsaetze?: number | null;
   betrag?: number | null;
+  /** `einsatz_praemie`: vom Menschen frei gewählt; `einmalig` = `betrag` einmal bei `einsaetze` Einsätzen. */
+  frei?: boolean;
+  einmalig?: boolean;
   /** Einsatz-Zaehlung: bisher gezaehlte Einsaetze seit dem Wechsel und Stand der Saison beim letzten Abgleich. */
   gezaehlt?: number | null;
   stand?: { seasonId: string; einsaetze: number } | null;
@@ -4375,7 +4378,7 @@ export type VerhandlungsStand = {
 
 /** VERHANDLUNG-SPIELER (S5): das Gespraech mit dem Spieler nach der Einigung der Klubs; steht am Angebot (`AngebotVorgangRecord.spieler`). */
 /** Von sich aus angeboten, ohne dass er es verlangt (`docs/regeln/vertrags-punkte.md`). */
-export type FreiwilligeKlauseln = { ausstiegVielfaches: number | null; einsatzPraemie: boolean };
+export type FreiwilligeKlauseln = { ausstiegVielfaches: number | null; einsatzPraemie: boolean; praemie?: import("@/lib/contracts/einsatz-praemie").PraemienWahl };
 
 export type SpielerGespraechRecord = {
   /** `offen` = der Mensch redet noch mit ihm (das Geschaeft wartet), `einig` = Bedingungen stehen, `standard` = er nimmt seine Standard-Konditionen (nicht gesprochen oder Frist um), `nein` = er hat abgelehnt. */

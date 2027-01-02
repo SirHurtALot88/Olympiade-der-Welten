@@ -8,6 +8,7 @@
 import type { KaderRolle } from "@/lib/data/olyDataTypes";
 import { istKaderRolle } from "@/lib/market/kaderrolle";
 import { ausstiegVielfachesBegrenzen, AUSSTIEG } from "@/lib/market/klauseln";
+import { lesePraemienWahl, praemienKennung, type PraemienWahl } from "@/lib/contracts/einsatz-praemie";
 import { leseErfolgsBoni, type ErfolgsAnsicht, type ErfolgsBonus } from "@/lib/contracts/erfolgsgehalt";
 
 export const VERTRAGS_PUNKTE = ["gehalt", "laufzeit", "vertragsform", "werbeklausel", "handgeld", "rolle", "ausstiegsklausel", "einsatzpraemie"] as const;
@@ -33,6 +34,8 @@ export type VertragsPunkteWahl = {
   rolle: KaderRolle | null;
   ausstiegVielfaches: number | null;
   einsatzPraemie: boolean;
+  /** Frei gewählte Prämie (nur Stempel `angebotsRegel`); fehlt = Standard je Einsatz. */
+  praemie?: PraemienWahl;
   /** Erfolgsgehalt: Boni nach Endplatz (hoechstens drei). */
   erfolg?: ErfolgsBonus[];
 };
@@ -81,6 +84,10 @@ export type VertragsPunkteAnsicht = {
     gehalt?: number;
     /** Stempel `angebotsRegel`: `einsaetze` sind die garantierten Einsätze je Saison der gewählten Rolle. */
     neu?: boolean;
+    /** Nur mit `neu`: Bezugsgehalt und Spieltage für die freie Wahl (`einsatz-praemie.ts`). */
+    bezug?: number;
+    spieltage?: number;
+    laufzeit?: number;
   } | null;
   erfolg?: ErfolgsAnsicht | null;
   /** Gehaltsfaktor von Rolle und Klauseln (1 = wie ohne), ohne Erfolgsgehalt; zusammen siehe `gesamtPunkteFaktor`. */
@@ -96,7 +103,7 @@ export function gesamtPunkteFaktor(ansicht: VertragsPunkteAnsicht | null | undef
 
 /** Gleiche Zusagen = gleiche Kennung. Aendert sie sich, beginnt die Verhandlung sachlich neu (kein „Rückzieher“). */
 export function vertragsKennung(wahl: VertragsPunkteWahl): string {
-  return `${wahl.rolle ?? "-"}|${wahl.ausstiegVielfaches ?? "-"}|${wahl.einsatzPraemie ? 1 : 0}${wahl.erfolg?.length ? `|${wahl.erfolg.map((b) => `${b.ziel}:${b.betrag}`).join(",")}` : ""}`;
+  return `${wahl.rolle ?? "-"}|${wahl.ausstiegVielfaches ?? "-"}|${wahl.einsatzPraemie ? 1 : 0}${wahl.einsatzPraemie ? praemienKennung(wahl.praemie) : ""}${wahl.erfolg?.length ? `|${wahl.erfolg.map((b) => `${b.ziel}:${b.betrag}`).join(",")}` : ""}`;
 }
 
 /**
@@ -111,6 +118,7 @@ export function leseVertragsPunkteWahl(roh: unknown): VertragsPunkteWahl | undef
     rolle: istKaderRolle(w.rolle) ? w.rolle : null,
     ausstiegVielfaches: v == null ? null : ausstiegVielfachesBegrenzen(v, AUSSTIEG.vielfachesMin),
     einsatzPraemie: w.einsatzPraemie === true,
+    ...(w.einsatzPraemie === true && lesePraemienWahl(w.praemie) ? { praemie: lesePraemienWahl(w.praemie)! } : {}),
     ...(w.erfolg !== undefined ? { erfolg: leseErfolgsBoni(w.erfolg) } : {}),
   };
 }
